@@ -487,7 +487,7 @@ async function checkPorts(domain, F, out) {
       const have = new Set(vulns);
       out.kev = r.data.vulnerabilities.filter(v => have.has(v.cveID));
       const n = out.kev.length;
-      if (n) F.push({ sev: 'crit', area: 'Server', t: `${n} ${pl(n, 'zraniteľnosť útočníci práve zneužívajú', 'zraniteľnosti útočníci práve zneužívajú', 'zraniteľností útočníci práve zneužívajú')}`, d: 'Podľa zoznamu CISA KEV: ' + out.kev.slice(0, 8).map(v => `${v.cveID} (${v.vendorProject} ${v.product})`).join(', ') + (n > 8 ? ` a ďalších ${n - 8}` : '') + '.', fix: 'Opravte ich ako prvé: aktualizujte uvedený softvér ešte dnes alebo pošlite report poskytovateľovi hostingu.' });
+      if (n) F.push({ sev: 'crit', area: 'Server', t: n === 1 ? 'Možná zraniteľnosť, ktorú útočníci zneužívajú' : `Možné zraniteľnosti, ktoré útočníci zneužívajú (${n})`, d: 'Zistené nepriamo podľa verzie softvéru, preto to nemusí platiť. Nech to overí správca. Podľa zoznamu CISA KEV: ' + out.kev.slice(0, 8).map(v => `${v.cveID} (${v.vendorProject} ${v.product})`).join(', ') + (n > 8 ? ` a ďalších ${n - 8}` : '') + '.', fix: 'Čo najskôr overte verziu uvedeného softvéru. Ak je stará, aktualizujte ju. Pri hostingu pošlite report poskytovateľovi.' });
     } catch { F.push({ sev: 'info', area: 'Server', t: 'Zoznam zneužívaných zraniteľností je nedostupný', d: 'Nevedeli sme overiť, či sa niektorá z nájdených zraniteľností práve zneužíva.' }); }
   }
   if (!anyRisk && !vulns.length) {
