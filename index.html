@@ -711,7 +711,7 @@ function shieldPanel(domain, F) {
   if (SHIELD.offer && SHIELD.email) {
     const problems = F.filter(f => ['crit', 'high', 'med', 'low'].includes(f.sev)).map(f => '- ' + f.t).join('\n');
     const href = `mailto:${SHIELD.email}?subject=${encodeURIComponent('RadarC8 – oprava ' + domain)}&body=${encodeURIComponent('Doména: ' + domain + '\n\nNájdené problémy:\n' + problems + '\n')}`;
-    panel.append(el('p', { style: 'margin:20px 0 0' }, el('a', { class: 'cta', href }, 'Neviete si rady? Opravíme to za vás')));
+    panel.append(el('p', { style: 'margin:20px 0 0' }, el('a', { class: 'cta', href }, 'Neviete si rady? Opravíme to za Vás')));
   }
   return panel;
 }
@@ -889,7 +889,7 @@ function render(domain, F, out) {
 
   R.append(answersPanel(F, out));
   /* e-mail sa otvorí, až keď bude vyplnená adresa v SHIELD.email */
-  const fix = el('button', { type: 'button', class: 'fixbtn noprint' }, 'Opravíme to za vás');
+  const fix = el('button', { type: 'button', class: 'fixbtn noprint' }, 'Opravíme to za Vás');
   if (SHIELD.email) fix.addEventListener('click', () => {
     location.href = `mailto:${SHIELD.email}?subject=${encodeURIComponent('RadarC8 – oprava domény ' + domain)}&body=${encodeURIComponent(`Dobrý deň,\n\nmám záujem o opravu nálezov pre doménu ${domain} (skóre ${score} %).\n\nĎakujem`)}`;
   });
