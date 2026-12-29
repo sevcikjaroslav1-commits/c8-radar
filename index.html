@@ -804,7 +804,7 @@ function answersPanel(F, out) {
   const ports = [...new Set([
     ...(out.hosts || []).flatMap(h => h.ports).filter(p => RISKY[p]),
     ...F.flatMap(f => f.ports || [])])].sort((a, b) => a - b);
-  if (ports.length) rows.push(row(q2, 'ÁNO', 'crit', `Niektoré „dvere“ do servera sú otvorené pre celý internet (porty ${ports.join(', ')}). Útočník cez ne môže skúšať heslá, a ak uspeje, ukradnúť údaje alebo vyradiť web.`));
+  if (ports.length) rows.push(row(q2, 'ÁNO', 'crit', `Niektoré „dvere“ do servera sú otvorené pre celý internet (porty ${ports.join(', ')}). Útočník cez ne môže skúšať heslá, a ak uspeje, ukradnúť údaje, zašifrovať ich a žiadať výkupné, alebo vyradiť web.`));
   else if (!out.hosts || !out.hosts.length || out.portsFailed) rows.push(unknown(q2));
   else rows.push(row(q2, 'NENAŠLI', 'ok', 'Vo verejnej databáze nevidno otvorené rizikové služby. Údaje môžu byť niekoľko dní staré.'));
 
