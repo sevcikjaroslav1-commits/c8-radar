@@ -1,6 +1,6 @@
-# C8 Radar – bezplatná kontrola domény
+# RadarC8 – bezplatná kontrola domény
 
-Prvá verzia systému včasného varovania C8 Radar. Celá beží v prehliadači návštevníka – bez servera, bez databázy, bez Firebase. Úplne oddelené od Connect8.
+Prvá verzia systému včasného varovania RadarC8. Celá beží v prehliadači návštevníka – bez servera, bez databázy, bez Firebase. Úplne oddelené od Connect8.
 
 ## Čo kontroluje
 - **Otvorené porty a známe zraniteľnosti servera** – Shodan InternetDB (RDP, SMB, databázy, FTP… + CVE).
@@ -16,7 +16,7 @@ Výsledok: skóre 0–100, zoznam problémov od najzávažnejšieho a návod na 
 
 Odkaz s doménou sa dá zdieľať: `.../?d=vasafirma.sk` spustí kontrolu automaticky.
 
-## C8 Radar Shield
+## RadarC8 Shield
 Návody na opravu pod výsledkami. Tlačidlo „Opravíme to za vás“ je vypnuté. Zapína sa v `index.html`: `const SHIELD = { offer: true, email: '...' };` (až po zápise živnosti).
 
 ## Moje pripojenie

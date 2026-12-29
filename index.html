@@ -7,8 +7,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<meta name="apple-mobile-web-app-title" content="C8 Radar">
-<title>C8 Radar – čo o vašej firme vidí hacker</title>
+<meta name="apple-mobile-web-app-title" content="RadarC8">
+<title>RadarC8 – čo o vašej firme vidí hacker</title>
 <meta name="description" content="Bezplatná kontrola domény: otvorené porty a zraniteľnosti, falošné domény, ochrana e-mailu, certifikáty a expirácia domény. Výsledok aj ako PDF report.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
@@ -102,7 +102,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);font-s
 <header><div class="wrap">
 <a class="logo" href="./">
 <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#22D3EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5"/><path d="M12 12l7-7"/></svg>
-C8 Radar</a>
+RadarC8</a>
 <span class="muted" style="font-size:14px">Bezplatná kontrola domény</span>
 </div></header>
 
@@ -137,7 +137,7 @@ C8 Radar</a>
 </section>
 </main>
 
-<footer><div class="wrap">© 2026 C8 Radar · prevádzkuje VESPAL s. r. o. · Výsledok je orientačný a nenahrádza bezpečnostný audit.</div></footer>
+<footer><div class="wrap">© 2026 RadarC8 · prevádzkuje VESPAL s. r. o. · Výsledok je orientačný a nenahrádza bezpečnostný audit.</div></footer>
 
 <script>
 'use strict';
@@ -499,7 +499,7 @@ async function checkRegistration(domain, F) {
   }
 }
 
-/* ---------- C8 Radar Shield ---------- */
+/* ---------- RadarC8 Shield ---------- */
 /* Ponuka opravy je vypnutá. Po zápise živnosti nastavte offer: true a doplňte email. */
 const SHIELD = { offer: false, email: '' };
 
@@ -543,12 +543,12 @@ const GUIDES = [
 function shieldPanel(domain, F) {
   const list = GUIDES.filter(g => g.always || F.some(g.when));
   const panel = el('div', { class: 'panel noprint' },
-    el('h2', { class: 'sec-title' }, 'C8 Radar Shield – ako to opraviť'),
+    el('h2', { class: 'sec-title' }, 'RadarC8 Shield – ako to opraviť'),
     el('p', { class: 'sec-sub' }, 'Návody krok za krokom podľa toho, čo Radar našiel. Pred každou zmenou si odložte pôvodné nastavenie.'),
     list.map(g => el('details', { class: 'guide' }, el('summary', {}, g.t), el('ol', {}, g.steps.map(x => el('li', {}, x))))));
   if (SHIELD.offer && SHIELD.email) {
     const problems = F.filter(f => ['crit', 'high', 'med', 'low'].includes(f.sev)).map(f => '- ' + f.t).join('\n');
-    const href = `mailto:${SHIELD.email}?subject=${encodeURIComponent('C8 Radar – oprava ' + domain)}&body=${encodeURIComponent('Doména: ' + domain + '\n\nNájdené problémy:\n' + problems + '\n')}`;
+    const href = `mailto:${SHIELD.email}?subject=${encodeURIComponent('RadarC8 – oprava ' + domain)}&body=${encodeURIComponent('Doména: ' + domain + '\n\nNájdené problémy:\n' + problems + '\n')}`;
     panel.append(el('p', { style: 'margin:20px 0 0' }, el('a', { class: 'cta', href }, 'Neviete si rady? Opravíme to za vás')));
   }
   return panel;
@@ -637,13 +637,13 @@ function render(domain, F, out) {
   const when = new Date();
 
   R.append(el('div', { class: 'printhead' },
-    el('h1', {}, 'C8 Radar – bezpečnostný report'),
+    el('h1', {}, 'RadarC8 – bezpečnostný report'),
     el('div', {}, `Doména: ${domain} · Kontrola: ${when.toLocaleString('sk-SK')}`)));
 
   const pdf = el('button', { type: 'button', class: 'small' }, 'Stiahnuť report (PDF)');
   pdf.addEventListener('click', () => {
     const old = document.title;
-    document.title = `C8-Radar-report-${domain}-${when.toISOString().slice(0, 10)}`;
+    document.title = `RadarC8-report-${domain}-${when.toISOString().slice(0, 10)}`;
     window.print();
     setTimeout(() => { document.title = old; }, 1500);
   });
@@ -698,7 +698,7 @@ function render(domain, F, out) {
       el('p', { style: 'margin:0;font-family:ui-monospace,Consolas,monospace;font-size:13px;line-height:1.9' }, list.join(' · '), out.subdomains.length > max ? ` · … a ďalších ${out.subdomains.length - max}` : '')));
   }
 
-  R.append(el('div', { class: 'printfoot' }, `Vygenerované nástrojom C8 Radar · ${location.origin}${location.pathname}?d=${domain} · Výsledok je orientačný a nenahrádza bezpečnostný audit.`));
+  R.append(el('div', { class: 'printfoot' }, `Vygenerované nástrojom RadarC8 · ${location.origin}${location.pathname}?d=${domain} · Výsledok je orientačný a nenahrádza bezpečnostný audit.`));
   R.append(el('p', { class: 'note noprint' }, 'Chcete, aby sme vás upozornili, keď sa objaví nová falošná doména alebo vyprší certifikát? Priebežné sledovanie pripravujeme.'));
   R.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }

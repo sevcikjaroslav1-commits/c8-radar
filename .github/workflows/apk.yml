@@ -16,6 +16,6 @@ jobs:
         with: { gradle-version: '8.9' }
       - run: gradle -p android assembleDebug
       - run: cp android/app/build/outputs/apk/debug/app-debug.apk C8Radar.apk
-      - run: gh release create "v${{ github.run_number }}" C8Radar.apk --title "C8 Radar ${{ github.run_number }}" --notes "Android aplikácia" --latest
+      - run: gh release create "v${{ github.run_number }}" C8Radar.apk --title "RadarC8 ${{ github.run_number }}" --notes "Android aplikácia" --latest
         env:
           GH_TOKEN: ${{ github.token }}
