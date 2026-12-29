@@ -282,10 +282,22 @@ async function checkEmail(domain, F, out) {
   else if (spf.length > 1) F.push({ sev: 'high', area: 'E-mail', t: 'Viac SPF záznamov naraz', d: 'Dva a viac SPF záznamov je podľa štandardu chyba – SPF potom neplatí vôbec. Staré záznamy zmažte a nahraďte jedným zlúčeným.', rec: { type: 'TXT', name: '@', value: spfMerge(spf) } });
   else {
     const s = spf[0];
-    const fixed = /[-~?+]?all\b/i.test(s) ? s.replace(/[+?]?all\b/i, '~all').replace(/~~all/, '~all') : s + ' ~all';
-    if (/\+all\b/i.test(s)) F.push({ sev: 'crit', area: 'E-mail', t: 'SPF povoľuje posielať komukoľvek (+all)', d: 'Súčasný záznam: ' + s, rec: { type: 'TXT', name: '@', value: fixed } });
-    else if (/\?all\b/i.test(s) || !/[-~]all\b/i.test(s)) F.push({ sev: 'med', area: 'E-mail', t: 'SPF je príliš mierny', d: 'Súčasný záznam: ' + s, rec: { type: 'TXT', name: '@', value: fixed } });
-    else F.push({ sev: 'ok', area: 'E-mail', t: 'SPF je nastavený', d: s });
+    /* redirect= : pravidlo (all) je až v odkazovanom zázname */
+    let eff = s, via = 0;
+    while (eff && !/(^|\s)[-~?+]?all(\s|$)/i.test(eff) && /(^|\s)redirect=/i.test(eff) && via < 5) {
+      const target = eff.match(/(?:^|\s)redirect=(\S+)/i)[1];
+      eff = (await records(target, 'TXT').catch(() => [])).map(txtJoin).find(t => /^v=spf1\b/i.test(t)) || '';
+      via++;
+    }
+    const d = via ? `Súčasný záznam: ${s} → ${eff}` : 'Súčasný záznam: ' + s;
+    const fixed = /(^|\s)[-~?+]?all(\s|$)/i.test(s) ? s.replace(/(^|\s)[-~?+]?all(?=\s|$)/i, '$1~all') : s + ' ~all';
+    const bad = (sev, t) => F.push(via
+      ? { sev, area: 'E-mail', t, d, fix: 'Pravidlo je v zázname, na ktorý odkazuje redirect. Upravte ho tam alebo sa obráťte na poskytovateľa pošty.' }
+      : { sev, area: 'E-mail', t, d, rec: { type: 'TXT', name: '@', value: fixed } });
+    if (!eff) F.push({ sev: 'info', area: 'E-mail', t: 'SPF odkazuje inam a cieľ sa nepodarilo overiť', d: 'Súčasný záznam: ' + s });
+    else if (/(^|\s)\+?all(\s|$)/i.test(eff)) bad('crit', 'SPF povoľuje posielať komukoľvek (+all)');
+    else if (!/(^|\s)[-~]all(\s|$)/i.test(eff)) bad('med', 'SPF je príliš mierny');
+    else F.push({ sev: 'ok', area: 'E-mail', t: 'SPF je nastavený', d: via ? `${s} → ${eff}` : s });
   }
 
   let dkimOk = false;
