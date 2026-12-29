@@ -396,9 +396,10 @@ async function checkSubdomains(domain, F, out) {
   if (names.length && failed === names.length) { F.push({ sev: 'info', area: 'Subdomény', t: 'Kontrola subdomén sa nepodarila', d: 'DNS služba neodpovedala.' }); return; }
   out.subdomains = [...new Set([...(out.subdomains || []), ...alive.map(a => a.name)])].sort();
 
-  for (const o of orphans.slice(0, 5)) F.push({ sev: 'high', area: 'Subdomény', t: `Osirelá subdoména ${o.name}`, d: `Ukazuje na ${o.cname}, ktorý už neexistuje. Ak si ho zaregistruje niekto cudzí, môže na vašej adrese zobraziť vlastný obsah.`, fix: 'Ak službu už nepoužívate, zmažte tento CNAME záznam v DNS.' });
+  for (const o of orphans.slice(0, 5)) if (o.cname === domain || o.cname.endsWith('.' + domain)) F.push({ sev: 'info', area: 'Subdomény', t: `${o.name} smeruje na neexistujúcu adresu`, d: `Ukazuje na ${o.cname} vo vašej vlastnej doméne. Cudzí človek ju zaregistrovať nemôže, ide len o neporiadok v DNS.` });
+  else F.push({ sev: 'high', area: 'Subdomény', t: `Osirelá subdoména ${o.name}`, d: `Ukazuje na ${o.cname}, ktorý už neexistuje. Ak si ho zaregistruje niekto cudzí, môže na vašej adrese zobraziť vlastný obsah.`, fix: 'Ak službu už nepoužívate, zmažte tento CNAME záznam v DNS.' });
   const old = alive.filter(a => FORGOTTEN.test(a.name.slice(0, -domain.length - 1)));
-  if (old.length) F.push({ sev: 'med', area: 'Subdomény', t: `${old.length}× možná zabudnutá subdoména`, d: old.slice(0, 8).map(a => a.name).join(', ') + (old.length > 8 ? '…' : '') + '. Testovacie, staré a administračné adresy bývajú slabšie chránené.', fix: 'Overte, či ich ešte potrebujete. Nepotrebné vypnite a zmažte z DNS, ostatné aktualizujte a chráňte silným heslom a dvojfaktorom.' });
+  if (old.length) F.push({ sev: 'low', area: 'Subdomény', t: `${old.length}× možná zabudnutá subdoména`, d: old.slice(0, 8).map(a => a.name).join(', ') + (old.length > 8 ? '…' : '') + '. Zistené len podľa názvu, môžu byť v poriadku. Testovacie, staré a administračné adresy bývajú slabšie chránené.', fix: 'Overte, či ich ešte potrebujete. Nepotrebné vypnite a zmažte z DNS, ostatné aktualizujte a chráňte silným heslom a dvojfaktorom.' });
 
   const mainIps = new Set((out.hosts || []).map(h => h.ip)), others = new Map();
   for (const a of alive) for (const ip of a.ips) if (!mainIps.has(ip) && !/^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip) && !others.has(ip)) others.set(ip, a.name);
@@ -425,7 +426,7 @@ async function checkLookalikes(domain, F, out) {
   });
   out.look = res.filter(Boolean);
   const withMail = out.look.filter(x => x.mail).length;
-  if (withMail) F.push({ sev: 'high', area: 'Falošné domény', t: `${withMail}× podobná doména s e-mailovým serverom`, d: 'Z takej domény sa dajú posielať falošné faktúry a phishing. Ak nie sú vaše, preverte ich v tabuľke nižšie.', fix: 'Nahláste zneužitie registrátorovi a upozornite zákazníkov, z akej adresy píšete.' });
+  if (withMail) F.push({ sev: 'high', area: 'Falošné domény', t: `${withMail}× podobná doména s e-mailovým serverom`, d: 'Z takej domény sa dajú posielať falošné faktúry a phishing. Ak nie sú vaše, preverte ich v tabuľke nižšie.', fix: 'Najprv overte, komu patria – nemusí ísť o podvod. Ak vás niekto napodobňuje, nahláste to registrátorovi a upozornite zákazníkov.' });
   else if (out.look.length) F.push({ sev: 'low', area: 'Falošné domény', t: `${out.look.length}× zaregistrovaná podobná doména`, d: 'Zatiaľ bez e-mailového servera. Môžu byť nevinné, ale oplatí sa ich sledovať.' });
   else F.push({ sev: 'ok', area: 'Falošné domény', t: 'Nenašli sme zaregistrované podobné domény', d: `Skontrolovaných variantov: ${cands.length}.` });
 }
