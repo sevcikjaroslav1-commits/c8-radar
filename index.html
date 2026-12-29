@@ -303,7 +303,7 @@ async function checkDns(domain, F) {
     : { sev: 'low', area: 'DNS', t: 'DNSSEC nie je zapnutý', d: 'Útočník by mohol ľahšie podvrhnúť DNS odpovede.', fix: 'Zapnite DNSSEC u registrátora domény (často jedno kliknutie).' });
   const caa = await records(domain, 'CAA').catch(() => []);
   F.push(caa.length ? { sev: 'ok', area: 'DNS', t: 'CAA záznam je nastavený', d: caa.join(' · ') }
-    : { id: 'caa', sev: 'low', area: 'DNS', t: 'Chýba CAA záznam', d: 'Certifikát pre vašu doménu môže vydať ktorákoľvek certifikačná autorita. Každý riadok pridajte ako samostatný CAA záznam.', rec: { type: 'CAA', name: '@', value: '0 issue "letsencrypt.org"' } });
+    : { id: 'caa', sev: 'low', area: 'DNS', t: 'Chýba CAA záznam', d: 'Certifikát pre vašu doménu môže vydať ktorákoľvek certifikačná autorita.', fix: 'Opýtajte sa poskytovateľa hostingu, ktoré certifikačné autority používa. Nesprávny CAA záznam zablokuje obnovu certifikátu.' });
 }
 
 async function checkCerts(domain, F, out) {
@@ -650,7 +650,10 @@ async function run(input) {
       task('look', () => checkLookalikes(domain, F, out))
     ]);
     const caa = F.find(f => f.id === 'caa');
-    if (caa && out.issuers && out.issuers.length) caa.rec.value = out.issuers.map(i => `0 issue "${i}"`).join('\n');
+    if (caa && out.issuers && out.issuers.length) {
+      caa.rec = { type: 'CAA', name: '@', value: out.issuers.map(i => `0 issue "${i}"`).join('\n') };
+      caa.fix = 'Každý riadok pridajte ako samostatný CAA záznam. Najprv si u hostingu overte, že nepoužíva ešte inú certifikačnú autoritu, inak sa certifikát neobnoví.';
+    }
     render(domain, F, out);
   } catch (e) {
     alertBox('Kontrola sa nepodarila (DNS služba neodpovedá). Skúste to znova o chvíľu.');
