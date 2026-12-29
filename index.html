@@ -537,6 +537,18 @@ async function checkMe() {
 }
 $('#me-go').addEventListener('click', checkMe);
 
+/* zoznam CVE: prvých 15, zvyšok na tlačidlo */
+function cveList(all) {
+  const box = el('div', {});
+  const draw = open => {
+    const list = open ? all : all.slice(0, 15);
+    box.replaceChildren(el('div', {}, list.map((v, i) => [i ? ', ' : '', el('a', { href: `https://nvd.nist.gov/vuln/detail/${encodeURIComponent(v)}`, target: '_blank', rel: 'noopener' }, v)])));
+    if (all.length > 15) box.append(el('button', { type: 'button', class: 'noprint', style: 'margin-top:10px;background:transparent;border:1px solid var(--line2);border-radius:8px;color:var(--text);padding:8px 12px;cursor:pointer;font:inherit', onclick: () => draw(!open) }, open ? 'Zobraziť menej' : `Zobraziť všetky (${all.length})`));
+  };
+  draw(false);
+  return box;
+}
+
 /* ---------- vykreslenie ---------- */
 function copyBtn(text) {
   const b = el('button', { type: 'button', class: 'ghost small noprint' }, 'Kopírovať');
@@ -620,7 +632,7 @@ function render(domain, F, out) {
         el('tbody', {}, hosts.map(h => el('tr', {},
           el('td', {}, el('strong', {}, h.ip)),
           el('td', {}, h.ports.length ? h.ports.slice().sort((a, b) => a - b).map(p => RISKY[p] ? `${p} ⚠` : String(p)).join(', ') : '–'),
-          el('td', {}, h.vulns.length ? [h.vulns.slice(0, 15).map((v, i) => [i ? ', ' : '', el('a', { href: `https://nvd.nist.gov/vuln/detail/${encodeURIComponent(v)}`, target: '_blank', rel: 'noopener' }, v)]), h.vulns.length > 15 ? ` … a ďalších ${h.vulns.length - 15}` : ''] : 'žiadne'))))))));
+          el('td', {}, h.vulns.length ? cveList(h.vulns) : 'žiadne'))))))));
   }
 
   if (out.look && out.look.length) {
