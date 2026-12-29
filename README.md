@@ -22,6 +22,9 @@ Návody na opravu pod výsledkami. Tlačidlo „Opravíme to za vás“ je vypnu
 ## Moje pripojenie
 Tlačidlo zistí verejnú IP (api.ipify.org) a pozrie ju v Shodan InternetDB. Pod ním je zoznam na zabezpečenie Wi-Fi.
 
+## Subdomény
+Hľadá zabudnuté (test, dev, old, admin…) a osirelé (CNAME na neexistujúci cieľ) subdomény: z crt.sh a zoznamu bežných názvov.
+
 ## CISA KEV
 Zraniteľnosti servera sa porovnávajú s verejným zoznamom práve zneužívaných zraniteľností (github.com/cisagov/kev-data). Zadarmo, bez API kľúča.
 

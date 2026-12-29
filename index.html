@@ -357,6 +357,49 @@ async function checkCerts(domain, F, out) {
   out.subdomains = [...names].filter(n => n.endsWith(domain) && !n.startsWith('*.')).sort();
 }
 
+/* zabudnuté a osirelé subdomény */
+const COMMON_SUBS = 'test dev staging stage old new beta demo backup admin portal intranet vpn remote ftp mail webmail shop eshop blog api app cloud files db phpmyadmin crm'.split(' ');
+const FORGOTTEN = /(^|[.-])(test|dev|staging|stage|old|demo|beta|backup|bak|admin|phpmyadmin|db)\d*([.-]|$)/;
+
+async function checkSubdomains(domain, F, out) {
+  const skip = n => n === domain || n === 'www.' + domain;
+  const known = (out.subdomains || []).filter(n => !skip(n));
+  let wildcard = false;
+  try { wildcard = (await records(`x${Math.random().toString(36).slice(2, 10)}.${domain}`, 'A')).length > 0; } catch {}
+  const names = [...new Set([...known, ...(wildcard ? [] : COMMON_SUBS.map(x => x + '.' + domain))])].slice(0, 80);
+  const alive = [], orphans = [];
+  let next = 0, failed = 0;
+  await Promise.all(Array.from({ length: 8 }, async () => {
+    while (next < names.length) {
+      const name = names[next++];
+      try {
+        const j = await dns(name, 'A'), ans = j.Answer || [];
+        const cname = ans.filter(a => a.type === 5).map(a => a.data.replace(/\.$/, '')).pop();
+        const ips = ans.filter(a => a.type === 1).map(a => a.data);
+        if (cname && j.Status === 3) orphans.push({ name, cname });
+        else if (ips.length) alive.push({ name, ips });
+      } catch { failed++; }
+    }
+  }));
+  if (names.length && failed === names.length) { F.push({ sev: 'info', area: 'Subdomény', t: 'Kontrola subdomén sa nepodarila', d: 'DNS služba neodpovedala.' }); return; }
+  out.subdomains = [...new Set([...(out.subdomains || []), ...alive.map(a => a.name)])].sort();
+
+  for (const o of orphans.slice(0, 5)) F.push({ sev: 'high', area: 'Subdomény', t: `Osirelá subdoména ${o.name}`, d: `Ukazuje na ${o.cname}, ktorý už neexistuje. Ak si ho zaregistruje niekto cudzí, môže na vašej adrese zobraziť vlastný obsah.`, fix: 'Ak službu už nepoužívate, zmažte tento CNAME záznam v DNS.' });
+  const old = alive.filter(a => FORGOTTEN.test(a.name.slice(0, -domain.length - 1)));
+  if (old.length) F.push({ sev: 'med', area: 'Subdomény', t: `${old.length}× možná zabudnutá subdoména`, d: old.slice(0, 8).map(a => a.name).join(', ') + (old.length > 8 ? '…' : '') + '. Testovacie, staré a administračné adresy bývajú slabšie chránené.', fix: 'Overte, či ich ešte potrebujete. Nepotrebné vypnite a zmažte z DNS, ostatné aktualizujte a chráňte silným heslom a dvojfaktorom.' });
+
+  const mainIps = new Set((out.hosts || []).map(h => h.ip)), others = new Map();
+  for (const a of alive) for (const ip of a.ips) if (!mainIps.has(ip) && !/^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip) && !others.has(ip)) others.set(ip, a.name);
+  await Promise.all([...others].slice(0, 5).map(async ([ip, name]) => {
+    try {
+      const r = await getJSON(`https://internetdb.shodan.io/${ip}`, 12000);
+      const bad = r.ok ? (r.data.ports || []).filter(x => RISKY[x]) : [];
+      if (bad.length) F.push({ sev: 'high', area: 'Subdomény', t: `${name}: rizikové porty ${bad.join(', ')}`, d: `Subdoména beží na inom serveri (IP ${ip}) a má do internetu otvorené služby, ktoré útočníci skúšajú.`, fix: 'Porty zatvorte alebo sa obráťte na správcu servera.' });
+    } catch {}
+  }));
+  if (!orphans.length && !old.length) F.push({ sev: 'ok', area: 'Subdomény', t: 'Nenašli sme zabudnuté ani osirelé subdomény', d: `Skontrolovaných adries: ${names.length}. Subdomény s neobvyklým názvom sa nemuseli nájsť.` });
+}
+
 async function checkLookalikes(domain, F, out) {
   const cands = lookalikes(domain);
   out.lookTotal = cands.length;
@@ -687,7 +730,7 @@ async function run(input) {
     { k: 'exist', t: 'Overujem doménu' }, { k: 'ports', t: 'Otvorené porty a zraniteľnosti servera' },
     { k: 'mail', t: 'Ochrana e-mailu (SPF, DKIM, DMARC)' }, { k: 'dns', t: 'DNS zabezpečenie' },
     { k: 'cert', t: 'SSL certifikáty' }, { k: 'reg', t: 'Registrácia a expirácia domény' },
-    { k: 'look', t: 'Hľadám falošné podobné domény' }]);
+    { k: 'look', t: 'Hľadám falošné podobné domény' }, { k: 'subs', t: 'Zabudnuté a osirelé subdomény' }]);
   try {
     mark('exist', 'run');
     const ns = await dns(domain, 'NS');
@@ -702,6 +745,7 @@ async function run(input) {
       task('reg', () => checkRegistration(domain, F)),
       task('look', () => checkLookalikes(domain, F, out))
     ]);
+    await task('subs', () => checkSubdomains(domain, F, out));
     const caa = F.find(f => f.id === 'caa');
     if (caa && out.issuers && out.issuers.length) {
       caa.rec = { type: 'CAA', name: '@', value: out.issuers.map(i => `0 issue "${i}"`).join('\n') };
