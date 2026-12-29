@@ -120,6 +120,21 @@ C8 Radar</a>
 <div id="progress" role="status" aria-live="polite"></div>
 </section>
 <section id="results" aria-live="polite"></section>
+<section class="panel noprint">
+<h2 class="sec-title">Skontroluj moje pripojenie</h2>
+<p class="sec-sub">Zistíme, či je z internetu niečo vidieť na sieti, ku ktorej ste práve pripojený (napríklad router alebo kamera). Vašu verejnú IP adresu pošleme službám ipify a Shodan InternetDB, nič neukladáme. Kontrolujte len vlastnú sieť alebo so súhlasom majiteľa.</p>
+<p style="margin:0"><button id="me-go" type="button" class="cta" style="border:0;cursor:pointer;font:inherit;font-weight:600">Skontrolovať pripojenie</button></p>
+<div id="me-out" role="status" aria-live="polite"></div>
+<details class="guide" style="margin-top:16px"><summary>Zabezpečenie Wi-Fi – skontrolujte si v routeri</summary><ol>
+<li>Šifrovanie WPA3, alebo aspoň WPA2. Nie WEP ani pôvodné WPA.</li>
+<li>Heslo k Wi-Fi aspoň 12–16 znakov, nie meno ani telefónne číslo.</li>
+<li>WPS vypnuté.</li>
+<li>Zmenené predvolené heslo do správy routera.</li>
+<li>Vypnutá správa routera z internetu.</li>
+<li>Aktuálny firmvér routera.</li>
+<li>Pre hostí a inteligentné zariadenia samostatná sieť.</li>
+</ol></details>
+</section>
 </main>
 
 <footer><div class="wrap">© 2026 C8 Radar · prevádzkuje VESPAL s. r. o. · Výsledok je orientačný a nenahrádza bezpečnostný audit.</div></footer>
@@ -495,6 +510,32 @@ function shieldPanel(domain, F) {
   }
   return panel;
 }
+
+/* ---------- moje pripojenie ---------- */
+async function checkMe() {
+  const btn = $('#me-go'), out = $('#me-out');
+  const line = (t, c) => el('p', { style: `margin:12px 0 0;color:var(--${c || 'text'})` }, t);
+  btn.disabled = true; out.replaceChildren(line('Kontrolujem…', 'muted'));
+  try {
+    const me = await getJSON('https://api.ipify.org?format=json', 10000);
+    if (!me.ok || !me.data.ip) throw new Error('ip');
+    const ip = me.data.ip;
+    const r = await getJSON('https://internetdb.shodan.io/' + encodeURIComponent(ip), 12000);
+    if (!r.ok && r.status !== 404) throw new Error('shodan');
+    const ports = (r.ok && r.data.ports) || [], vulns = (r.ok && r.data.vulns) || [];
+    const res = [line('Vaša verejná IP adresa: ' + ip, 'white')];
+    if (!ports.length && !vulns.length) res.push(line('Databáza Shodan o tejto adrese neeviduje otvorené porty ani zraniteľnosti. Nie je to záruka, že je sieť bezpečná.', 'ok'));
+    else {
+      if (ports.length) res.push(line('Z internetu viditeľné porty: ' + ports.map(x => RISKY[x] ? `${x} (${RISKY[x][0]} – rizikový)` : x).join(', '), ports.some(x => RISKY[x]) ? 'crit' : 'high'));
+      if (vulns.length) res.push(line(`Možné známe zraniteľnosti: ${vulns.length} (${vulns.slice(0, 8).join(', ')}${vulns.length > 8 ? '…' : ''})`, 'high'));
+      res.push(line('Ak o týchto službách neviete, v routeri vypnite presmerovanie portov, UPnP a správu z internetu, alebo sa opýtajte poskytovateľa.'));
+    }
+    res.push(line('Pri mobilných dátach a niektorých poskytovateľoch je adresa zdieľaná s inými zákazníkmi, výsledok potom nemusí patriť vám.', 'muted'));
+    out.replaceChildren(...res);
+  } catch { out.replaceChildren(line('Kontrola sa nepodarila. Skontrolujte internet alebo vypnite blokovač reklám a skúste znova.', 'high')); }
+  btn.disabled = false;
+}
+$('#me-go').addEventListener('click', checkMe);
 
 /* ---------- vykreslenie ---------- */
 function copyBtn(text) {

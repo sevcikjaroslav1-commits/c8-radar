@@ -19,6 +19,9 @@ Odkaz s doménou sa dá zdieľať: `.../?d=vasafirma.sk` spustí kontrolu automa
 ## C8 Radar Shield
 Návody na opravu pod výsledkami. Tlačidlo „Opravíme to za vás“ je vypnuté. Zapína sa v `index.html`: `const SHIELD = { offer: true, email: '...' };` (až po zápise živnosti).
 
+## Moje pripojenie
+Tlačidlo zistí verejnú IP (api.ipify.org) a pozrie ju v Shodan InternetDB. Pod ním je zoznam na zabezpečenie Wi-Fi.
+
 ## CISA KEV
 Zraniteľnosti servera sa porovnávajú s verejným zoznamom práve zneužívaných zraniteľností (github.com/cisagov/kev-data). Zadarmo, bez API kľúča.
 
