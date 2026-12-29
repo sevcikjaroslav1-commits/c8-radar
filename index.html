@@ -35,10 +35,12 @@ button.small{height:34px;padding:0 12px;font-size:13px;border-radius:8px}
 .note{font-size:14px;color:var(--muted);margin-top:12px}
 .sr{position:absolute;left:-9999px}
 .block[hidden]{display:none}
-#progress{margin:12px 0 0;display:none;flex-wrap:wrap;justify-content:center;gap:8px;font-size:13px;color:var(--muted)}
-#progress .step{border:1px solid var(--line2);border-radius:999px;padding:3px 10px}
-#progress .step.done{color:var(--ok);border-color:#14532D}
-#progress .step.run{color:var(--white)}
+#progress{margin:12px auto 0;display:none;flex-direction:column;gap:5px;width:100%;max-width:320px;font-size:15px;color:var(--muted);text-align:left}
+#progress .bar{height:10px;border-radius:5px;background:var(--panel2);overflow:hidden;margin-bottom:6px}
+#progress .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .4s}
+#progress .step{opacity:.4}
+#progress .step.run{opacity:1;color:var(--white)}
+#progress .step.done{opacity:1;color:var(--ok)}
 #results{display:none;padding:16px 0 64px;flex-direction:column;gap:20px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px}
 .summary{display:flex;flex-wrap:wrap;gap:24px;align-items:center}
@@ -926,11 +928,13 @@ function render(domain, F, out) {
 /* ---------- beh ---------- */
 function progress(steps) {
   const P = $('#progress'); P.style.display = 'flex';
-  P.replaceChildren(...steps.map(s => el('div', { class: 'step', 'data-k': s.k }, '○ ' + s.t)));
+  const fill = el('i');
+  P.replaceChildren(el('div', { class: 'bar' }, fill), ...steps.map(s => el('div', { class: 'step', 'data-k': s.k }, '○ ' + s.t)));
   return (k, state) => {
     const n = P.querySelector(`[data-k="${k}"]`); if (!n) return;
     n.className = 'step ' + state;
     n.textContent = (state === 'done' ? '✓ ' : state === 'run' ? '… ' : '○ ') + n.textContent.slice(2);
+    fill.style.width = P.querySelectorAll('.step.done').length / steps.length * 100 + '%';
   };
 }
 function alertBox(msg) {
@@ -973,6 +977,7 @@ async function run(input) {
       caa.fix = 'Každý riadok pridajte ako samostatný CAA záznam. Najprv si u hostingu overte, že nepoužíva ešte inú certifikačnú autoritu, inak sa certifikát neobnoví.';
     }
     render(domain, F, out);
+    $('#progress').style.display = 'none';
   } catch (e) {
     alertBox('Kontrola sa nepodarila (DNS služba neodpovedá). Skúste to znova o chvíľu.');
   } finally { $('#go').disabled = false; }
