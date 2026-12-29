@@ -96,6 +96,8 @@ tr:last-child td{border-bottom:0}
 .cards{display:flex;flex-wrap:wrap;gap:16px}
 .card{flex:1 1 230px;min-width:0;display:flex;flex-direction:column;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px}
 .card.wide{flex-basis:280px}
+.danger{display:flex;flex-direction:column;gap:8px;border:2px solid var(--crit);background:#2A1215;border-radius:18px;padding:20px 24px;line-height:1.6}
+.danger strong{font-size:19px;color:var(--crit)}
 #checks .card{position:relative;border-width:2px}
 #checks .card.run{border-color:var(--accent)}
 #checks .card.done{border-color:#16A34A}
@@ -144,6 +146,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);font-s
   main.wrap{max-width:none;padding:0}
   #results{display:flex!important;padding:0;gap:12px}
   .printhead,.printfoot{display:block}
+  .danger{background:#fff;color:#111}
   .card{background:#fff;border-color:#ccc;break-inside:avoid;padding:12px;flex-basis:160px}
   .card strong,.answers h2{color:#111}
   .card span{color:#444}
@@ -885,6 +888,9 @@ function render(domain, F, out) {
       el('div', { class: 'counts' }, ['crit', 'high', 'med', 'low'].filter(s => cnt(s)).map(s => el('span', { class: 'chip c-' + s }, `${cnt(s)}× ${SEV[s].label}`)), cnt('ok') ? el('span', { class: 'chip c-ok' }, `${cnt('ok')}× OK`) : null)),
     el('div', { class: 'actions noprint' }, pdf, again)));
 
+  if (score < 30) R.append(el('div', { class: 'danger', role: 'alert' },
+    el('strong', {}, '⚠ Vážne varovanie – riešte to čo najskôr'),
+    el('span', {}, 'Pri takomto stave sa útočník môže dostať k údajom, ukradnúť ich, zašifrovať a žiadať výkupné, alebo vyradiť web. Hneď skontrolujte, či máte funkčné zálohy, a pošlite tento report správcovi alebo poskytovateľovi hostingu.')));
   R.append(answersPanel(F, out));
 
   const items = F.map(f => el('div', { class: 'item' },
