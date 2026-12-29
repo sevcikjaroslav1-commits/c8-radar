@@ -236,7 +236,7 @@ RadarC8</a></div>
 </section>
 </main>
 
-<footer><div class="wrap">© 2026 RadarC8 · prevádzkuje VESPAL s. r. o. · Výsledok je orientačný a nenahrádza bezpečnostný audit.</div></footer>
+<footer><div class="wrap">© 2026 RadarC8 · prevádzkuje VESPAL s. r. o. · Výsledok je orientačný.</div></footer>
 
 <script>
 'use strict';
@@ -900,7 +900,7 @@ function render(domain, F, out) {
       el('p', { style: 'margin:0;font-family:ui-monospace,Consolas,monospace;font-size:13px;line-height:1.9' }, list.join(' · '), out.subdomains.length > max ? ` · … a ďalších ${out.subdomains.length - max}` : '')));
   }
 
-  R.append(el('div', { class: 'printfoot' }, `Vygenerované nástrojom RadarC8 · ${location.origin}${location.pathname}?d=${domain} · Výsledok je orientačný a nenahrádza bezpečnostný audit.`));
+  R.append(el('div', { class: 'printfoot' }, `Vygenerované nástrojom RadarC8 · ${location.origin}${location.pathname}?d=${domain} · Výsledok je orientačný.`));
   R.append(el('p', { class: 'note noprint' }, 'Chcete, aby sme vás upozornili, keď sa objaví nová falošná doména alebo vyprší certifikát? Priebežné sledovanie pripravujeme.'));
   /* posunúť len keď výsledok nie je vidno, aby radar ostal na obrazovke */
   if (R.getBoundingClientRect().top > innerHeight * 0.85) R.scrollIntoView({ behavior: 'smooth', block: 'start' });
