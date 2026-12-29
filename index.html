@@ -439,7 +439,7 @@ async function checkLookalikes(domain, F, out) {
   out.lookFailed = failed;
   out.look = res.filter(Boolean);
   const withMail = out.look.filter(x => x.mail).length;
-  if (withMail) F.push({ sev: 'high', area: 'Falošné domény', t: `${withMail}× podobná doména s e-mailovým serverom`, d: 'Z takej domény sa dajú posielať falošné faktúry a phishing. Ak nie sú vaše, preverte ich v tabuľke nižšie.', fix: 'Najprv overte, komu patria – nemusí ísť o podvod. Ak vás niekto napodobňuje, nahláste to registrátorovi a upozornite zákazníkov.' });
+  if (withMail) F.push({ sev: 'med', area: 'Falošné domény', t: `${withMail}× podobná doména s e-mailovým serverom`, d: 'Z takej domény sa dajú posielať falošné faktúry a phishing. Ak nie sú vaše, preverte ich v tabuľke nižšie.', fix: 'Najprv overte, komu patria – nemusí ísť o podvod. Ak vás niekto napodobňuje, nahláste to registrátorovi a upozornite zákazníkov.' });
   else if (out.look.length) F.push({ sev: 'low', area: 'Falošné domény', t: `${out.look.length}× zaregistrovaná podobná doména`, d: 'Zatiaľ bez e-mailového servera. Môžu byť nevinné, ale oplatí sa ich sledovať.' });
   else F.push({ sev: 'ok', area: 'Falošné domény', t: 'Nenašli sme zaregistrované podobné domény', d: `Skontrolovaných variantov: ${cands.length}.` });
 }
@@ -677,7 +677,7 @@ function answersPanel(F, out) {
 
   const q3 = 'Existujú domény podobné vašej?';
   const look = out.look || [], mail = look.filter(x => x.mail).length;
-  if (mail) rows.push(row(q3, 'ÁNO', 'high', `Našli sme ich ${look.length}, z toho s e-mailom ${mail}. Ak nie sú vaše, môže z nich niekto písať vašim zákazníkom v mene, ktoré si ľahko pomýlia s vaším. Nemusí ísť o podvod, overte, komu patria.`));
+  if (mail) rows.push(row(q3, 'ÁNO', 'med', `Našli sme ich ${look.length}, z toho s e-mailom ${mail}. Ak nie sú vaše, môže z nich niekto písať vašim zákazníkom v mene, ktoré si ľahko pomýlia s vaším. Nemusí ísť o podvod, overte, komu patria.`));
   else if (look.length) rows.push(row(q3, 'ÁNO', 'low', `Našli sme ich ${look.length}, zatiaľ bez e-mailu. Môžu byť nevinné, ale dá sa na nich postaviť aj napodobenina vášho webu.`));
   else if (!out.look || out.lookFailed) rows.push(unknown(q3));
   else rows.push(row(q3, 'NENAŠLI', 'ok', 'Z bežných napodobenín vášho názvu sme nenašli zaregistrovanú žiadnu.'));
