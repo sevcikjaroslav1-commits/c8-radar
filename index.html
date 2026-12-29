@@ -344,6 +344,20 @@ async function checkDns(domain, F) {
     : { id: 'caa', sev: 'low', area: 'DNS', t: 'Chýba CAA záznam', d: 'Certifikát pre vašu doménu môže vydať ktorákoľvek certifikačná autorita.', fix: 'Opýtajte sa poskytovateľa hostingu, ktoré certifikačné autority používa. Nesprávny CAA záznam zablokuje obnovu certifikátu.' });
 }
 
+/* Priame overenie: prehliadač sa cez HTTPS spojí len pri platnom certifikáte */
+async function httpsWorks(domain) {
+  for (const host of [domain, 'www.' + domain]) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 10000);
+    try {
+      await fetch(`https://${host}/`, { mode: 'no-cors', cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: ctl.signal });
+      return host;
+    } catch { /* skúsime ďalšiu adresu */ } finally { clearTimeout(timer); }
+  }
+  return '';
+}
+const httpsOk = host => ({ sev: 'ok', area: 'Certifikáty', t: 'HTTPS funguje, certifikát je platný', d: `Váš prehliadač sa bezpečne spojil s ${host}. Dátum vypršania sa teraz nepodarilo zistiť.` });
+
 async function checkCerts(domain, F, out) {
   let list;
   try {
@@ -351,7 +365,8 @@ async function checkCerts(domain, F, out) {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     list = r.data;
   } catch (e) {
-    F.push({ sev: 'info', area: 'Certifikáty', t: 'Databáza certifikátov je teraz nedostupná', d: 'crt.sh býva preťažené. Skúste kontrolu zopakovať o chvíľu.' });
+    const host = await httpsWorks(domain);
+    F.push(host ? httpsOk(host) : { sev: 'info', area: 'Certifikáty', t: 'Certifikát sa teraz nepodarilo overiť', d: 'Databáza crt.sh býva preťažená. Skúste kontrolu zopakovať o chvíľu.' });
     return;
   }
   const now = Date.now(), names = new Set(), issuers = new Set();
@@ -375,7 +390,8 @@ async function checkCerts(domain, F, out) {
     else if (left < 30) F.push({ sev: 'med', area: 'Certifikáty', t: `SSL certifikát vyprší o ${dni(left)}`, d, fix: 'Overte, že je zapnuté automatické obnovovanie.' });
     else F.push({ sev: 'ok', area: 'Certifikáty', t: 'SSL certifikát je platný', d });
   } else {
-    F.push({ sev: 'med', area: 'Certifikáty', t: 'Nenašli sme platný SSL certifikát', d: 'Web pravdepodobne nebeží cez HTTPS.', fix: 'Zapnite HTTPS (napr. bezplatný certifikát Let’s Encrypt).' });
+    const host = await httpsWorks(domain);
+    F.push(host ? httpsOk(host) : { sev: 'info', area: 'Certifikáty', t: 'Certifikát sa nepodarilo overiť', d: 'V databáze certifikátov sme ho nenašli a priame spojenie cez HTTPS neprešlo. Otvorte svoj web a skontrolujte, či prehliadač nehlási chybu.' });
   }
   out.subdomains = [...names].filter(n => n.endsWith(domain) && !n.startsWith('*.')).sort();
 }
