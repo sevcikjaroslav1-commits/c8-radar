@@ -115,6 +115,9 @@ header .badge{font-size:clamp(13px,3.4vw,18px);padding:9px 20px}
 @media (max-width:900px){.hero-row .radar{width:120px}}
 @media (max-width:560px){header .wrap{justify-content:center}header .side{flex:0 0 auto}header .side.right{display:none}.hero-row{gap:8px}.hero-row .hero-radar{flex-basis:100%}.hero-row .radar{width:90px}}
 .answers{display:flex;flex-direction:column;gap:12px}
+.dot{animation:pop .6s ease-out}
+@keyframes pop{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.dot{animation:none}}
 .answers-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px}
 .answers-head h2{font-size:22px}
 .answers-head a{color:#A78BFA;font-weight:600;text-decoration:none}
@@ -171,15 +174,14 @@ RadarC8</a></div>
 </form>
 <p class="note">Bez registrácie · Nič neukladáme a nič aktívne neskenujeme · Verejné zdroje: Google a Cloudflare DNS, crt.sh, Shodan InternetDB, RDAP</p>
 </div>
-<div class="hero-radar"><svg viewBox="0 0 400 400" width="400" height="400" class="radar" role="img" aria-label="Radar s vyznačenými hrozbami">
+<div class="hero-radar"><svg viewBox="0 0 400 400" width="400" height="400" class="radar" role="img" aria-label="Radar">
 <circle cx="200" cy="200" r="190" fill="#0F172A" stroke="#1E3A4C" stroke-width="2"></circle>
 <circle cx="200" cy="200" r="135" fill="none" stroke="#1E3A4C" stroke-width="2"></circle>
 <circle cx="200" cy="200" r="80" fill="none" stroke="#1E3A4C" stroke-width="2"></circle>
 <path d="M10 200h380M200 10v380" stroke="#1E3A4C" stroke-width="1"></path>
 <g class="sweep"><path d="M200 200L200 10A190 190 0 0 1 334 66z" fill="#22D3EE" fill-opacity=".16"></path><path d="M200 200L334 66" stroke="#22D3EE" stroke-width="3"></path></g>
-<circle cx="292" cy="142" r="9" fill="#F87171"></circle><circle cx="118" cy="252" r="7" fill="#FBBF24"></circle><circle cx="146" cy="104" r="6" fill="#4ADE80"></circle>
 <circle cx="200" cy="200" r="8" fill="#22D3EE"></circle>
-</svg></div>
+<g id="dots"></g></svg></div>
 </div>
 <div id="progress" role="status" aria-live="polite"></div>
 </section>
@@ -805,7 +807,27 @@ function answersPanel(F, out) {
     el('div', { class: 'cards' }, rows));
 }
 
+/* Guličky na radare: jedna za každý kritický, vysoký a stredný nález */
+function radarDots(F) {
+  const G = $('#dots'); G.replaceChildren();
+  const look = { crit: ['#F87171', 20], high: ['#FBBF24', 17], med: ['#FDBA74', 15] };
+  const hits = F.filter(f => look[f.sev]).slice(0, 14);
+  const NS = 'http://www.w3.org/2000/svg';
+  hits.forEach((f, i) => {
+    const [color, r] = look[f.sev];
+    /* čím vážnejší nález, tým bližšie k stredu */
+    const dist = { crit: 65, high: 110, med: 150 }[f.sev], a = (i * 137.5 + 35) * Math.PI / 180;
+    const c = document.createElementNS(NS, 'circle');
+    for (const [k, v] of Object.entries({ cx: (200 + dist * Math.cos(a)).toFixed(1), cy: (200 + dist * Math.sin(a)).toFixed(1), r, fill: color, class: 'dot' })) c.setAttribute(k, v);
+    const t = document.createElementNS(NS, 'title'); t.textContent = f.t; c.append(t);
+    G.append(c);
+  });
+  const n = s => F.filter(f => f.sev === s).length;
+  G.closest('svg').setAttribute('aria-label', `Radar: kritické ${n('crit')}, vysoké ${n('high')}, stredné ${n('med')}`);
+}
+
 function render(domain, F, out) {
+  radarDots(F);
   const R = $('#results'); R.replaceChildren(); R.style.display = 'flex';
   F.sort((a, b) => ORDER.indexOf(a.sev) - ORDER.indexOf(b.sev));
   const score = Math.max(0, 100 - F.reduce((s, f) => s + SEV[f.sev].pts, 0));
@@ -880,7 +902,8 @@ function render(domain, F, out) {
 
   R.append(el('div', { class: 'printfoot' }, `Vygenerované nástrojom RadarC8 · ${location.origin}${location.pathname}?d=${domain} · Výsledok je orientačný a nenahrádza bezpečnostný audit.`));
   R.append(el('p', { class: 'note noprint' }, 'Chcete, aby sme vás upozornili, keď sa objaví nová falošná doména alebo vyprší certifikát? Priebežné sledovanie pripravujeme.'));
-  R.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  /* posunúť len keď výsledok nie je vidno, aby radar ostal na obrazovke */
+  if (R.getBoundingClientRect().top > innerHeight * 0.85) R.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 /* ---------- beh ---------- */
@@ -906,6 +929,7 @@ async function run(input) {
   history.replaceState(null, '', '?d=' + encodeURIComponent(domain));
   $('#go').disabled = true; $('#results').style.display = 'none';
   $('#demo').hidden = true; $('#teaser').hidden = true;
+  $('#dots').replaceChildren(); $('#dots').closest('svg').setAttribute('aria-label', 'Radar');
   const F = [], out = {};
   const mark = progress([
     { k: 'exist', t: 'Doména' }, { k: 'ports', t: 'Server' }, { k: 'mail', t: 'E-mail' }, { k: 'dns', t: 'DNS' },
