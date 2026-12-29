@@ -35,8 +35,9 @@ button.small{height:34px;padding:0 12px;font-size:13px;border-radius:8px}
 .note{font-size:14px;color:var(--muted);margin-top:12px}
 .sr{position:absolute;left:-9999px}
 .block[hidden]{display:none}
-#progress{margin:24px 0 0;display:none;flex-direction:column;gap:8px;font-size:15px;color:var(--muted)}
-#progress .step.done{color:var(--ok)}
+#progress{margin:12px 0 0;display:none;flex-wrap:wrap;justify-content:center;gap:8px;font-size:13px;color:var(--muted)}
+#progress .step{border:1px solid var(--line2);border-radius:999px;padding:3px 10px}
+#progress .step.done{color:var(--ok);border-color:#14532D}
 #progress .step.run{color:var(--white)}
 #results{display:none;padding:16px 0 64px;flex-direction:column;gap:20px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px}
@@ -98,7 +99,25 @@ tr:last-child td{border-bottom:0}
 .step3 strong{display:block;font-size:18px;color:var(--white)}
 .step3 span{font-size:15px;color:var(--muted)}
 .purple{color:#A78BFA}
-.hero p.note{font-size:13px;margin-top:8px}
+.hero{padding:4px 0 12px;text-align:center}
+.hero h1{font-size:clamp(26px,3.4vw,34px);line-height:1.2;margin:0 auto 14px;max-width:none}
+.hero-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:20px}
+.hero-row .hero-main{flex:0 1 700px;min-width:0}
+.spacer,.hero-row .hero-radar{flex:0 0 150px;display:flex;justify-content:center}
+.hero-row .radar{width:150px}
+.hero form{margin:0 auto;justify-content:center}
+.hero p.note{font-size:13px;margin:10px auto 0;max-width:640px}
+header .wrap{padding-top:14px;padding-bottom:14px}
+header .side{flex:1 1 170px}
+header .side.right{text-align:right;font-size:14px}
+header .badge{font-size:clamp(13px,3.4vw,18px);padding:9px 20px}
+@media (max-width:1040px){.spacer{display:none}}
+@media (max-width:900px){.hero-row .radar{width:120px}}
+@media (max-width:560px){header .wrap{justify-content:center}header .side{flex:0 0 auto}header .side.right{display:none}.hero-row{gap:8px}.hero-row .hero-radar{flex-basis:100%}.hero-row .radar{width:90px}}
+.answers{display:flex;flex-direction:column;gap:12px}
+.answers-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px}
+.answers-head h2{font-size:22px}
+.answers-head a{color:#A78BFA;font-weight:600;text-decoration:none}
 main.wrap{padding-bottom:40px}
 footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);font-size:14px}
 @media (max-width:560px){.item{flex-direction:column;gap:8px}.item .chipcol{width:auto}}
@@ -109,6 +128,10 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);font-s
   main.wrap{max-width:none;padding:0}
   #results{display:flex!important;padding:0;gap:12px}
   .printhead,.printfoot{display:block}
+  .card{background:#fff;border-color:#ccc;break-inside:avoid;padding:12px;flex-basis:160px}
+  .card strong,.answers h2{color:#111}
+  .card span{color:#444}
+  .card span.chip{color:#0B1220}
   .printhead{border-bottom:2px solid #0e7490;padding-bottom:10px;margin-bottom:4px}
   .printhead h1{color:#0B1220;font-size:22pt}
   .printfoot{font-size:10pt;color:#444;border-top:1px solid #ccc;padding-top:8px}
@@ -128,26 +151,25 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);font-s
 </head>
 <body>
 <header><div class="wrap">
-<a class="logo" href="./">
+<div class="side"><a class="logo" href="./">
 <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#22D3EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5"/><path d="M12 12l7-7"/></svg>
-RadarC8</a>
-<span class="muted" style="font-size:14px">Bezplatná kontrola domény</span>
+RadarC8</a></div>
+<span class="badge"><i></i>Systém včasného varovania</span>
+<div class="side right muted">Bezplatná kontrola domény</div>
 </div></header>
 
 <main class="wrap">
 <section class="hero">
-<div class="hero-grid">
-<div class="hero-main">
-<span class="badge"><i></i>Systém včasného varovania</span>
 <h1>Zistite, čo o vašej firme vidí hacker – <span>skôr, než to využije.</span></h1>
-<p>Zadajte doménu firmy a zistite, kde má slabé miesta. Jednoducho, po slovensky a zadarmo.</p>
+<div class="hero-row">
+<div class="spacer"></div>
+<div class="hero-main">
 <form id="f">
 <label for="d" class="sr">Doména</label>
 <input id="d" name="d" type="text" placeholder="vasafirma.sk" autocomplete="off" autocapitalize="off" spellcheck="false" required>
 <button id="go" type="submit">Skontrolovať zadarmo</button>
 </form>
-<div class="ticks">✓ Bez registrácie · ✓ Nič neukladáme · ✓ Report v PDF</div>
-<p class="note">Kontrola beží vo vašom prehliadači cez verejné zdroje (Google a Cloudflare DNS, crt.sh, Shodan InternetDB, RDAP). Nič neukladáme a nič aktívne neskenujeme.</p>
+<p class="note">Bez registrácie · Nič neukladáme a nič aktívne neskenujeme · Verejné zdroje: Google a Cloudflare DNS, crt.sh, Shodan InternetDB, RDAP</p>
 </div>
 <div class="hero-radar"><svg viewBox="0 0 400 400" width="400" height="400" class="radar" role="img" aria-label="Radar s vyznačenými hrozbami">
 <circle cx="200" cy="200" r="190" fill="#0F172A" stroke="#1E3A4C" stroke-width="2"></circle>
@@ -665,7 +687,7 @@ const GUIDES = [
 
 function shieldPanel(domain, F) {
   const list = GUIDES.filter(g => g.always || F.some(g.when));
-  const panel = el('div', { class: 'panel noprint shield' },
+  const panel = el('div', { class: 'panel noprint shield', id: 'security' },
     el('h2', { class: 'sec-title' }, 'RadarC8Security – ako to opraviť'),
     el('p', { class: 'sec-sub' }, 'Návody krok za krokom podľa toho, čo Radar našiel. Pred každou zmenou si odložte pôvodné nastavenie.'),
     list.map(g => el('details', { class: 'guide' }, el('summary', {}, g.t), el('ol', {}, g.steps.map(x => el('li', {}, x))))));
@@ -742,18 +764,18 @@ function recBox(rec, domain) {
 function ring(score, color) {
   const NS = 'http://www.w3.org/2000/svg';
   const mk = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
-  const svg = mk('svg', { width: 120, height: 120, viewBox: '0 0 120 120', role: 'img', 'aria-label': `Skóre ${score} zo 100`, class: 'ring' });
+  const svg = mk('svg', { width: 120, height: 120, viewBox: '0 0 120 120', role: 'img', 'aria-label': `Skóre ${score} percent`, class: 'ring' });
   const tx = mk('text', { x: 60, y: 69, 'text-anchor': 'middle', 'font-family': 'Space Grotesk, sans-serif', 'font-size': 32, 'font-weight': 700, fill: '#F8FAFC' });
   tx.textContent = score;
+  const pc = mk('tspan', { 'font-size': 18, dx: 2 }); pc.textContent = '%'; tx.append(pc);
   svg.append(mk('circle', { class: 'track', cx: 60, cy: 60, r: 50, fill: 'none', stroke: '#1E293B', 'stroke-width': 12 }),
     mk('circle', { cx: 60, cy: 60, r: 50, fill: 'none', stroke: color, 'stroke-width': 12, 'stroke-linecap': 'round', 'stroke-dasharray': `${3.14 * score} 314`, transform: 'rotate(-90 60 60)' }), tx);
   return svg;
 }
 
 function answersPanel(F, out) {
-  const row = (q, chip, cls, text) => el('div', { class: 'item' },
-    el('div', { class: 'chipcol' }, el('span', { class: 'chip c-' + cls }, chip)),
-    el('div', { style: 'min-width:0;flex:1' }, el('strong', {}, q), el('div', { class: 'd' }, text)));
+  const row = (q, chip, cls, text) => el('div', { class: 'card wide' },
+    el('span', { class: 'chip c-' + cls }, chip), el('strong', {}, q), el('span', {}, text));
   const unknown = q => row(q, 'NEVIEME', 'info', 'Túto časť sa teraz nepodarilo overiť. Skúste kontrolu zopakovať.');
   const rows = [];
 
@@ -778,8 +800,9 @@ function answersPanel(F, out) {
   else if (!out.look || out.lookFailed) rows.push(unknown(q3));
   else rows.push(row(q3, 'NENAŠLI', 'ok', 'Z bežných napodobenín vášho názvu sme nenašli zaregistrovanú žiadnu.'));
 
-  return el('div', { class: 'panel' }, el('h2', { class: 'sec-title' }, 'Čo vám hrozí'),
-    el('p', { class: 'sec-sub' }, 'Stručne a bez odborných slov. Podrobnosti sú nižšie.'), rows);
+  return el('div', { class: 'answers' },
+    el('div', { class: 'answers-head' }, el('h2', {}, 'Čo vám hrozí'), el('a', { href: '#security', class: 'noprint' }, 'RadarC8Security – ako to opraviť ↓')),
+    el('div', { class: 'cards' }, rows));
 }
 
 function render(domain, F, out) {
@@ -808,7 +831,7 @@ function render(domain, F, out) {
   R.append(el('div', { class: 'panel summary' }, ring(score, color),
     el('div', { class: 'txt' },
       el('h2', {}, `${domain}: ${verdict}`),
-      el('p', {}, `Skóre zabezpečenia ${score}/100 · ${when.toLocaleString('sk-SK')}`),
+      el('p', {}, `Orientačné skóre ${score} % · ${when.toLocaleString('sk-SK')}`),
       el('div', { class: 'counts' }, ['crit', 'high', 'med', 'low'].filter(s => cnt(s)).map(s => el('span', { class: 'chip c-' + s }, `${cnt(s)}× ${SEV[s].label}`)), cnt('ok') ? el('span', { class: 'chip c-ok' }, `${cnt('ok')}× OK`) : null)),
     el('div', { class: 'actions noprint' }, pdf, again)));
 
@@ -885,10 +908,8 @@ async function run(input) {
   $('#demo').hidden = true; $('#teaser').hidden = true;
   const F = [], out = {};
   const mark = progress([
-    { k: 'exist', t: 'Overujem doménu' }, { k: 'ports', t: 'Otvorené porty a zraniteľnosti servera' },
-    { k: 'mail', t: 'Ochrana e-mailu (SPF, DKIM, DMARC)' }, { k: 'dns', t: 'DNS zabezpečenie' },
-    { k: 'cert', t: 'SSL certifikáty' }, { k: 'reg', t: 'Registrácia a expirácia domény' },
-    { k: 'look', t: 'Hľadám falošné podobné domény' }, { k: 'subs', t: 'Zabudnuté a osirelé subdomény' }]);
+    { k: 'exist', t: 'Doména' }, { k: 'ports', t: 'Server' }, { k: 'mail', t: 'E-mail' }, { k: 'dns', t: 'DNS' },
+    { k: 'cert', t: 'Certifikát' }, { k: 'reg', t: 'Expirácia' }, { k: 'look', t: 'Falošné domény' }, { k: 'subs', t: 'Subdomény' }]);
   try {
     mark('exist', 'run');
     const ns = await dns(domain, 'NS');
