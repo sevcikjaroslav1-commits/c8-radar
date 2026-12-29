@@ -96,6 +96,7 @@ tr:last-child td{border-bottom:0}
 .cards{display:flex;flex-wrap:wrap;gap:16px}
 .card{flex:1 1 230px;min-width:0;display:flex;flex-direction:column;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px}
 .card.wide{flex-basis:280px}
+button.fixbtn,button.fixbtn:hover{align-self:center;background:#22C55E;color:#052E16;border:0;border-radius:14px;padding:16px 36px;font-size:18px;font-weight:700;cursor:default;filter:none}
 #checks .card{position:relative;border-width:2px}
 #checks .card.run{border-color:var(--accent)}
 #checks .card.done{border-color:#16A34A}
@@ -886,6 +887,8 @@ function render(domain, F, out) {
     el('div', { class: 'actions noprint' }, pdf, again)));
 
   R.append(answersPanel(F, out));
+  /* platená služba ešte nie je spustená – tlačidlo je zámerne nefunkčné */
+  R.append(el('button', { type: 'button', class: 'fixbtn noprint', 'aria-disabled': 'true' }, 'Opravíme to za vás'));
 
   const items = F.map(f => el('div', { class: 'item' },
     el('div', { class: 'chipcol' }, el('span', { class: 'chip c-' + f.sev }, SEV[f.sev].label)),
