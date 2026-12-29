@@ -312,7 +312,8 @@ async function checkEmail(domain, F, out) {
     else F.push({ sev: 'low', area: 'E-mail', t: 'DKIM sme nenašli', d: 'Skúšali sme bežné selektory. Váš poskytovateľ pošty môže používať iný – overte si v jeho nastaveniach, či je DKIM zapnutý.' });
   }
 
-  const dm = (await records('_dmarc.' + domain, 'TXT').catch(() => [])).map(txtJoin).filter(t => /^v=DMARC1/i.test(t));
+  let dmFailed = false;
+  const dm = (await records('_dmarc.' + domain, 'TXT').catch(() => { dmFailed = true; return []; })).map(txtJoin).filter(t => /^v=DMARC1/i.test(t));
   const ready = spf.length === 1 && dkimOk;
   if (dm.length === 0) {
     const value = !hasMail ? 'v=DMARC1; p=reject;' : ready ? `v=DMARC1; p=quarantine; rua=mailto:dmarc@${domain}` : `v=DMARC1; p=none; rua=mailto:dmarc@${domain}`;
@@ -321,6 +322,15 @@ async function checkEmail(domain, F, out) {
     const p = (dm[0].match(/\bp=(\w+)/i) || [])[1]?.toLowerCase();
     if (p === 'reject' || p === 'quarantine') F.push({ sev: 'ok', area: 'E-mail', t: `DMARC chráni (p=${p})`, d: dm[0] });
     else F.push({ sev: 'med', area: 'E-mail', t: 'DMARC len sleduje (p=none)', d: 'Podvrhnuté e-maily sa stále doručujú. Keď v reportoch neuvidíte problémy s vlastnými e-mailmi, sprísnite ho.', rec: { type: 'TXT', name: '_dmarc', value: dm[0].replace(/\bp=\w+/i, 'p=quarantine') } });
+  }
+  /* jednoduchá odpoveď pre laika */
+  if (!dmFailed) {
+    const policy = dm.length === 1 ? (dm[0].match(/\bp=(\w+)/i) || [])[1]?.toLowerCase() : '';
+    const pct = dm.length === 1 ? Number((dm[0].match(/\bpct=(\d+)/i) || [])[1] ?? 100) : 0;
+    const enforced = policy === 'reject' || policy === 'quarantine';
+    const openSpf = F.some(f => f.area === 'E-mail' && f.t.includes('(+all)'));
+    const strictSpf = F.some(f => f.area === 'E-mail' && f.t === 'SPF je nastavený');
+    out.spoof = openSpf ? 'yes' : enforced && pct >= 100 ? 'no' : enforced || strictSpf ? 'partly' : 'yes';
   }
 }
 
@@ -407,7 +417,7 @@ async function checkSubdomains(domain, F, out) {
     try {
       const r = await getJSON(`https://internetdb.shodan.io/${ip}`, 12000);
       const bad = r.ok ? (r.data.ports || []).filter(x => RISKY[x]) : [];
-      if (bad.length) F.push({ sev: 'high', area: 'Subdomény', t: `${name}: rizikové porty ${bad.join(', ')}`, d: `Subdoména beží na inom serveri (IP ${ip}) a má do internetu otvorené služby, ktoré útočníci skúšajú.`, fix: 'Porty zatvorte alebo sa obráťte na správcu servera.' });
+      if (bad.length) F.push({ ports: bad, sev: 'high', area: 'Subdomény', t: `${name}: rizikové porty ${bad.join(', ')}`, d: `Subdoména beží na inom serveri (IP ${ip}) a má do internetu otvorené služby, ktoré útočníci skúšajú.`, fix: 'Porty zatvorte alebo sa obráťte na správcu servera.' });
     } catch {}
   }));
   if (!orphans.length && !old.length) F.push({ sev: 'ok', area: 'Subdomény', t: 'Nenašli sme zabudnuté ani osirelé subdomény', d: `Skontrolovaných adries: ${names.length}. Subdomény s neobvyklým názvom sa nemuseli nájsť.` });
@@ -416,14 +426,16 @@ async function checkSubdomains(domain, F, out) {
 async function checkLookalikes(domain, F, out) {
   const cands = lookalikes(domain);
   out.lookTotal = cands.length;
+  let failed = 0;
   const res = await pool(cands, 6, async c => {
     try {
       const j = await dns(c.d, 'NS');
       if (j.Status !== 0) return null;
       const [a, mx] = await Promise.all([records(c.d, 'A').catch(() => []), records(c.d, 'MX').catch(() => [])]);
       return { ...c, web: a.length > 0, mail: mx.length > 0 };
-    } catch { return null; }
+    } catch { failed++; return null; }
   });
+  out.lookFailed = failed;
   out.look = res.filter(Boolean);
   const withMail = out.look.filter(x => x.mail).length;
   if (withMail) F.push({ sev: 'high', area: 'Falošné domény', t: `${withMail}× podobná doména s e-mailovým serverom`, d: 'Z takej domény sa dajú posielať falošné faktúry a phishing. Ak nie sú vaše, preverte ich v tabuľke nižšie.', fix: 'Najprv overte, komu patria – nemusí ísť o podvod. Ak vás niekto napodobňuje, nahláste to registrátorovi a upozornite zákazníkov.' });
@@ -454,6 +466,7 @@ async function checkPorts(domain, F, out) {
       out.hosts.push({ ip, ports: r.data.ports || [], vulns: r.data.vulns || [], hostnames: r.data.hostnames || [] });
     } catch { failed++; }
   }
+  out.portsFailed = failed;
   if (failed === ips.length) { F.push({ sev: 'info', area: 'Server', t: 'Kontrola portov je teraz nedostupná', d: 'Zdroj Shodan InternetDB neodpovedal. Skúste to znova neskôr.' }); return; }
 
   const seen = new Set();
@@ -640,6 +653,38 @@ function ring(score, color) {
   return svg;
 }
 
+function answersPanel(F, out) {
+  const row = (q, chip, cls, text) => el('div', { class: 'item' },
+    el('div', { class: 'chipcol' }, el('span', { class: 'chip c-' + cls }, chip)),
+    el('div', { style: 'min-width:0;flex:1' }, el('strong', {}, q), el('div', { class: 'd' }, text)));
+  const unknown = q => row(q, 'NEVIEME', 'info', 'Túto časť sa teraz nepodarilo overiť. Skúste kontrolu zopakovať.');
+  const rows = [];
+
+  const q1 = 'Môže niekto posielať e-maily vo vašom mene?';
+  if (!out.spoof) rows.push(unknown(q1));
+  else if (out.spoof === 'yes') rows.push(row(q1, 'ÁNO', 'crit', 'Podvodník môže poslať e-mail, ktorý vyzerá, že je od vás. Váš zákazník tak môže dostať falošnú faktúru s cudzím číslom účtu a zaplatiť ju.'));
+  else if (out.spoof === 'partly') rows.push(row(q1, 'ČIASTOČNE', 'high', 'Ochrana je nastavená len čiastočne. Niektoré podvodné e-maily vo vašom mene môžu stále prejsť, napríklad falošná faktúra zákazníkovi.'));
+  else rows.push(row(q1, 'NIE', 'ok', 'E-maily, ktoré sa falošne tvária ako z vašej adresy, majú príjemcovia zahodiť alebo dať do spamu.'));
+
+  const q2 = 'Sú na serveri otvorené rizikové služby?';
+  const ports = [...new Set([
+    ...(out.hosts || []).flatMap(h => h.ports).filter(p => RISKY[p]),
+    ...F.flatMap(f => f.ports || [])])].sort((a, b) => a - b);
+  if (ports.length) rows.push(row(q2, 'ÁNO', 'crit', `Niektoré „dvere“ do servera sú otvorené pre celý internet (porty ${ports.join(', ')}). Útočník cez ne môže skúšať heslá, a ak uspeje, ukradnúť údaje alebo vyradiť web.`));
+  else if (!out.hosts || !out.hosts.length || out.portsFailed) rows.push(unknown(q2));
+  else rows.push(row(q2, 'NENAŠLI', 'ok', 'Vo verejnej databáze nevidno otvorené rizikové služby. Údaje môžu byť niekoľko dní staré.'));
+
+  const q3 = 'Existujú domény podobné vašej?';
+  const look = out.look || [], mail = look.filter(x => x.mail).length;
+  if (mail) rows.push(row(q3, 'ÁNO', 'high', `Našli sme ich ${look.length}, z toho s e-mailom ${mail}. Ak nie sú vaše, môže z nich niekto písať vašim zákazníkom v mene, ktoré si ľahko pomýlia s vaším. Nemusí ísť o podvod, overte, komu patria.`));
+  else if (look.length) rows.push(row(q3, 'ÁNO', 'low', `Našli sme ich ${look.length}, zatiaľ bez e-mailu. Môžu byť nevinné, ale dá sa na nich postaviť aj napodobenina vášho webu.`));
+  else if (!out.look || out.lookFailed) rows.push(unknown(q3));
+  else rows.push(row(q3, 'NENAŠLI', 'ok', 'Z bežných napodobenín vášho názvu sme nenašli zaregistrovanú žiadnu.'));
+
+  return el('div', { class: 'panel' }, el('h2', { class: 'sec-title' }, 'Čo vám hrozí'),
+    el('p', { class: 'sec-sub' }, 'Stručne a bez odborných slov. Podrobnosti sú nižšie.'), rows);
+}
+
 function render(domain, F, out) {
   const R = $('#results'); R.replaceChildren(); R.style.display = 'flex';
   F.sort((a, b) => ORDER.indexOf(a.sev) - ORDER.indexOf(b.sev));
@@ -669,6 +714,8 @@ function render(domain, F, out) {
       el('p', {}, `Skóre zabezpečenia ${score}/100 · ${when.toLocaleString('sk-SK')}`),
       el('div', { class: 'counts' }, ['crit', 'high', 'med', 'low'].filter(s => cnt(s)).map(s => el('span', { class: 'chip c-' + s }, `${cnt(s)}× ${SEV[s].label}`)), cnt('ok') ? el('span', { class: 'chip c-ok' }, `${cnt('ok')}× OK`) : null)),
     el('div', { class: 'actions noprint' }, pdf, again)));
+
+  R.append(answersPanel(F, out));
 
   const items = F.map(f => el('div', { class: 'item' },
     el('div', { class: 'chipcol' }, el('span', { class: 'chip c-' + f.sev }, SEV[f.sev].label)),
