@@ -368,6 +368,8 @@ const RISKY = {
   11211: ['Memcached', 'high'], 5985: ['WinRM – vzdialená správa Windows', 'high'], 8291: ['MikroTik Winbox', 'high'],
   161: ['SNMP', 'med'], 1723: ['PPTP VPN (zastaraná)', 'med']
 };
+const KEV_URL = 'https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json';
+
 async function checkPorts(domain, F, out) {
   const ips = [...new Set([...(await records(domain, 'A').catch(() => [])), ...(await records('www.' + domain, 'A').catch(() => []))])].slice(0, 3);
   out.hosts = [];
@@ -393,6 +395,17 @@ async function checkPorts(domain, F, out) {
   }
   const vulns = [...new Set(out.hosts.flatMap(h => h.vulns))];
   if (vulns.length) F.push({ sev: vulns.length >= 10 ? 'crit' : 'high', area: 'Server', t: `Server má ${vulns.length} ${pl(vulns.length, 'známu zraniteľnosť', 'známe zraniteľnosti', 'známych zraniteľností')} (CVE)`, d: 'Zistené podľa verzie softvéru, ktorú server o sebe prezrádza – môže ísť aj o falošný poplach, ak je softvér záplatovaný. Zoznam je nižšie.', fix: 'Aktualizujte softvér servera. Pri hostingu pošlite tento report poskytovateľovi.' });
+  out.kev = [];
+  if (vulns.length) {
+    try {
+      const r = await getJSON(KEV_URL, 15000);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const have = new Set(vulns);
+      out.kev = r.data.vulnerabilities.filter(v => have.has(v.cveID));
+      const n = out.kev.length;
+      if (n) F.push({ sev: 'crit', area: 'Server', t: `${n} ${pl(n, 'zraniteľnosť útočníci práve zneužívajú', 'zraniteľnosti útočníci práve zneužívajú', 'zraniteľností útočníci práve zneužívajú')}`, d: 'Podľa zoznamu CISA KEV: ' + out.kev.slice(0, 8).map(v => `${v.cveID} (${v.vendorProject} ${v.product})`).join(', ') + (n > 8 ? ` a ďalších ${n - 8}` : '') + '.', fix: 'Opravte ich ako prvé: aktualizujte uvedený softvér ešte dnes alebo pošlite report poskytovateľovi hostingu.' });
+    } catch { F.push({ sev: 'info', area: 'Server', t: 'Zoznam zneužívaných zraniteľností je nedostupný', d: 'Nevedeli sme overiť, či sa niektorá z nájdených zraniteľností práve zneužíva.' }); }
+  }
   if (!anyRisk && !vulns.length) {
     const ports = [...new Set(out.hosts.flatMap(h => h.ports))].sort((a, b) => a - b);
     F.push({ sev: 'ok', area: 'Server', t: 'Žiadne rizikové porty ani známe zraniteľnosti', d: ports.length ? 'Otvorené porty: ' + ports.join(', ') : 'Verejná databáza o serveri nemá žiadne záznamy.' });

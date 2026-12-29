@@ -19,6 +19,9 @@ Odkaz s doménou sa dá zdieľať: `.../?d=vasafirma.sk` spustí kontrolu automa
 ## C8 Radar Shield
 Návody na opravu pod výsledkami. Tlačidlo „Opravíme to za vás“ je vypnuté. Zapína sa v `index.html`: `const SHIELD = { offer: true, email: '...' };` (až po zápise živnosti).
 
+## CISA KEV
+Zraniteľnosti servera sa porovnávajú s verejným zoznamom práve zneužívaných zraniteľností (github.com/cisagov/kev-data). Zadarmo, bez API kľúča.
+
 ## Zdroje dát (všetky zadarmo)
 - Google DNS-over-HTTPS (`dns.google`), záloha Cloudflare (`cloudflare-dns.com`)
 - crt.sh – verejná databáza certifikátov
