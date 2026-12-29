@@ -542,7 +542,13 @@ const GUIDES = [
     'Vo firewalle servera alebo routera zakážte prístup z internetu na porty zo zoznamu.',
     'Vzdialenú plochu, databázy a zdieľanie súborov sprístupňujte len cez VPN.',
     'Pozor: ak server spravujete na diaľku, najprv si overte iný prístup, aby ste sa nezamkli vonku.',
-    'Aktualizujte systém, webový server a redakčný systém vrátane doplnkov.' ] },
+    'Aktualizujte systém, webový server a redakčný systém vrátane doplnkov.',
+    'Aktualizujte aj knižnice, ktoré web používa (napr. jQuery aspoň na verziu 3.5.0). Po aktualizácii skontrolujte, že web funguje.' ] },
+  { t: 'Zabudnuté a osirelé subdomény', when: f => f.area === 'Subdomény' && f.sev !== 'ok' && (f.sev !== 'info' || f.t.includes('neexistujúcu')), steps: [
+    'Spíšte si subdomény z výsledkov vyššie a ku každej zistite, na čo slúži a kto ju spravuje.',
+    'Nepotrebnú službu vypnite a jej záznam (A alebo CNAME) zmažte z DNS.',
+    'Pri osirelej subdoméne zmažte CNAME, ktorý ukazuje na neexistujúcu adresu, aby ju nemohol obsadiť niekto cudzí.',
+    'Potrebné testovacie a administračné adresy aktualizujte a chráňte silným heslom a dvojfaktorom alebo ich sprístupnite len cez VPN.' ] },
   { t: 'Falošné domény', when: f => f.area === 'Falošné domény' && f.sev !== 'ok', steps: [
     'Vyraďte domény, ktoré patria vám alebo známym partnerom.',
     'Pri podozrivej doméne si uložte snímky obrazovky a prijaté e-maily.',
