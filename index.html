@@ -75,7 +75,6 @@ tr:last-child td{border-bottom:0}
 .guide ol{margin:0 0 16px;padding-left:22px;color:var(--text);font-size:15px;line-height:1.7}
 .cta{display:inline-block;background:var(--accent);color:var(--bg);font-weight:600;text-decoration:none;padding:14px 22px;border-radius:12px}
 .cta:hover{color:var(--bg)}
-.shield .sec-title{color:#A78BFA}
 .printhead,.printfoot{display:none}
 .hero-grid{display:flex;flex-wrap:wrap;align-items:center;gap:40px}
 .hero-main{flex:1 1 540px;min-width:0}
@@ -99,12 +98,13 @@ tr:last-child td{border-bottom:0}
 #protect .card ul{margin:0;padding-left:18px;line-height:1.6;color:var(--muted)}
 #protect .card li{margin-bottom:6px}
 .protect-note{color:var(--muted);line-height:1.6}
-#protect summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none;border:2px solid var(--accent);background:#0E2A3A;border-radius:18px;padding:18px 22px}
-#protect summary::-webkit-details-marker{display:none}
-#protect summary h2{margin:0;font-size:24px;color:var(--accent)}
-#protect summary::after{content:'▼';color:var(--accent);font-size:18px}
-#protect details[open] summary::after{content:'▲'}
-#protect details[open] summary{margin-bottom:16px}
+#protect summary,.frame>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none;border:2px solid var(--accent);background:#0E2A3A;border-radius:18px;padding:18px 22px;color:var(--accent)}
+#protect summary::-webkit-details-marker,.frame>summary::-webkit-details-marker{display:none}
+#protect summary h2,.frame>summary h2{margin:0;font-size:24px;color:inherit}
+#protect summary::after,.frame>summary::after{content:'▼';font-size:18px}
+#protect details[open] summary::after,.frame[open]>summary::after{content:'▲'}
+#protect details[open] summary,.frame[open]>summary{margin-bottom:16px}
+.shield .frame>summary{border-color:#A78BFA;background:#1E1638;color:#A78BFA}
 button.fixbtn,button.fixbtn:hover{align-self:center;background:#7C3AED;color:#fff;border:0;border-radius:14px;padding:16px 36px;font-size:18px;font-weight:700;cursor:pointer;filter:none}
 button.fixbtn[aria-disabled]{cursor:default}
 #checks .card{position:relative;border-width:2px}
@@ -725,14 +725,15 @@ const GUIDES = [
 
 function shieldPanel(domain, F) {
   const list = GUIDES.filter(g => g.always || F.some(g.when));
-  const panel = el('div', { class: 'panel noprint shield', id: 'security' },
-    el('h2', { class: 'sec-title' }, 'RadarC8Security – ako to opraviť'),
+  const body = el('div', { class: 'panel' },
     el('p', { class: 'sec-sub' }, 'Návody krok za krokom podľa toho, čo Radar našiel. Pred každou zmenou si odložte pôvodné nastavenie.'),
     list.map(g => el('details', { class: 'guide' }, el('summary', {}, g.t), el('ol', {}, g.steps.map(x => el('li', {}, x))))));
+  const panel = el('div', { class: 'noprint shield', id: 'security' },
+    el('details', { class: 'frame' }, el('summary', {}, el('h2', {}, 'RadarC8Security – ako to opraviť')), body));
   if (SHIELD.offer && SHIELD.email) {
     const problems = F.filter(f => ['crit', 'high', 'med', 'low'].includes(f.sev)).map(f => '- ' + f.t).join('\n');
     const href = `mailto:${SHIELD.email}?subject=${encodeURIComponent('RadarC8 – oprava ' + domain)}&body=${encodeURIComponent('Doména: ' + domain + '\n\nNájdené problémy:\n' + problems + '\n')}`;
-    panel.append(el('p', { style: 'margin:20px 0 0' }, el('a', { class: 'cta', href }, 'Neviete si rady? Opravíme to za Vás')));
+    body.append(el('p', { style: 'margin:20px 0 0' }, el('a', { class: 'cta', href }, 'Neviete si rady? Opravíme to za Vás')));
   }
   return panel;
 }
@@ -839,7 +840,7 @@ function answersPanel(F, out) {
   else rows.push(row(q3, 'NENAŠLI', 'ok', 'Z bežných napodobenín vášho názvu sme nenašli zaregistrovanú žiadnu.'));
 
   return el('div', { class: 'answers' },
-    el('div', { class: 'answers-head' }, el('h2', {}, 'Čo vám hrozí'), el('a', { href: '#security', class: 'noprint' }, 'RadarC8Security – ako to opraviť ↓')),
+    el('div', { class: 'answers-head' }, el('h2', {}, 'Čo vám hrozí'), el('a', { href: '#security', class: 'noprint', onclick: () => { const d = $('#security details'); if (d) d.open = true; } }, 'RadarC8Security – ako to opraviť ↓')),
     el('div', { class: 'cards' }, rows));
 }
 
