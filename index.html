@@ -705,7 +705,8 @@ function askForm(domain, score) {
   const send = el('button', { type: 'submit' }, 'Odoslať');
   const close = el('button', { type: 'button', class: 'x' }, 'Zavrieť');
   const subject = 'RadarC8 – oprava domény ' + domain;
-  const form = el('form', {}, el('h3', {}, 'Opravíme to za Vás'),
+  const form = el('form', { action: 'https://formsubmit.co/' + SHIELD.email, method: 'POST', target: '_blank' }, el('h3', {}, 'Opravíme to za Vás'),
+    el('input', { type: 'hidden', name: '_subject', value: subject }),
     el('label', {}, 'Vaše meno', name), el('label', {}, 'Váš e-mail', mail), el('label', {}, 'Správa', text), trap,
     el('div', { class: 'row' }, send, close), info,
     el('p', { class: 'small' }, 'Meno, e-mail a správa sa nám pošlú cez službu FormSubmit a použijeme ich len na odpoveď. Môžete napísať aj priamo na ',
@@ -713,23 +714,9 @@ function askForm(domain, score) {
   const box = el('dialog', { class: 'ask noprint' }, form);
   close.addEventListener('click', () => box.close());
   box.addEventListener('close', () => box.remove());
-  form.addEventListener('submit', async e => {
-    e.preventDefault();
-    send.disabled = true;
-    info.textContent = 'Odosielam…';
-    try {
-      const res = await fetch('https://formsubmit.co/ajax/' + SHIELD.email, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ name: name.value, email: mail.value, message: text.value, _subject: subject, _honey: trap.value })
-      });
-      const out = await res.json();
-      if (!res.ok || String(out.success) !== 'true') throw new Error(out.message || 'chyba ' + res.status);
-      info.textContent = 'Správa bola odoslaná. Ozveme sa vám e-mailom.';
-    } catch (err) {
-      info.textContent = 'Správu sa nepodarilo odoslať. Napíšte nám, prosím, priamo na ' + SHIELD.email + '. (Dôvod: ' + String(err.message).slice(0, 200) + ')';
-      send.disabled = false;
-    }
+  /* obyčajné odoslanie formulára: FormSubmit otvorí vlastnú stránku na novej karte */
+  form.addEventListener('submit', () => {
+    info.textContent = 'Odoslanie pokračuje na novej karte. Ak sa nič neotvorilo, napíšte nám priamo na ' + SHIELD.email + '.';
   });
   document.body.append(box);
   box.showModal();
