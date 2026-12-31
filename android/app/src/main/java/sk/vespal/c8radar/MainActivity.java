@@ -19,9 +19,11 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowManager;
+import android.view.animation.OvershootInterpolator;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -47,7 +49,10 @@ public class MainActivity extends Activity {
     private RadarView radar;
     private ScrollView scroll;
     private LinearLayout intro, progress, results;
-    private final Map<String, TextView> steps = new LinkedHashMap<>();
+    private LinearLayout checks;
+    private TextView checkStatus;
+    private final Map<String, LinearLayout> cards = new LinkedHashMap<>();
+    private final Map<String, View> ticks = new LinkedHashMap<>();
     private volatile int run;
     private Scanner.Result last;
 
@@ -136,6 +141,7 @@ public class MainActivity extends Activity {
         root.addView(intro);
         buildIntro();
 
+        addChecks(root);
         addProtection(root);
         TextView footer = text("© 2026 RadarC8 · prevádzkuje VESPAL s. r. o. · Výsledok je orientačný.", 12, MUTED, false);
         footer.setGravity(Gravity.CENTER);
@@ -174,6 +180,74 @@ public class MainActivity extends Activity {
         }
     }
 
+    /* karty, na ktorých počas kontroly naskakujú zelené fajky */
+    private void addChecks(LinearLayout root) {
+        Object[][] items = {
+                {"ports", R.drawable.ic_server, "Server", "Otvorené porty a známe zraniteľnosti."},
+                {"mail", R.drawable.ic_mail, "E-mail", "Či sa dá poslať správa vo vašom mene."},
+                {"dns", R.drawable.ic_dns, "DNS", "Ochrana záznamov vašej domény."},
+                {"cert", R.drawable.ic_cert, "Certifikát", "Či web beží bezpečne cez HTTPS."},
+                {"reg", R.drawable.ic_reg, "Expirácia", "Kedy vyprší registrácia domény."},
+                {"look", R.drawable.ic_look, "Falošné domény", "Napodobeniny názvu vašej firmy."},
+                {"subs", R.drawable.ic_subs, "Subdomény", "Zabudnuté a osirelé adresy."},
+                {"", R.drawable.ic_guide, "Návody", "Ako nájdené problémy opraviť."}};
+        checks = column();
+        checks.addView(heading("Čo skontrolujeme"));
+        checkStatus = text("", 15, CYAN, true);
+        checkStatus.setVisibility(View.GONE);
+        checks.addView(checkStatus, gap(6));
+        LinearLayout line = null;
+        for (int i = 0; i < items.length; i++) {
+            if (i % 2 == 0) {
+                line = new LinearLayout(this);
+                checks.addView(line, gap(12));
+            }
+            LinearLayout c = card();
+            c.setPadding(dp(14), dp(14), dp(14), dp(14));
+            LinearLayout top = row();
+            ImageView icon = new ImageView(this);
+            icon.setImageResource((Integer) items[i][1]);
+            top.addView(icon, new LinearLayout.LayoutParams(dp(30), dp(30)));
+            top.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
+            TextView tick = centered(text("✓", 18, BG, true));
+            tick.setIncludeFontPadding(false);
+            tick.setBackground(box(SEV_COLOR[Scanner.OK], SEV_COLOR[Scanner.OK], 17));
+            tick.setVisibility(View.INVISIBLE);
+            top.addView(tick, new LinearLayout.LayoutParams(dp(34), dp(34)));
+            c.addView(top);
+            c.addView(text((String) items[i][2], 16, TEXT, true), gap(8));
+            c.addView(text((String) items[i][3], 14, MUTED, false), gap(4));
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1);
+            if (i % 2 == 1) p.leftMargin = dp(12);
+            line.addView(c, p);
+            String key = (String) items[i][0];
+            if (!key.isEmpty()) {
+                cards.put(key, c);
+                ticks.put(key, tick);
+            }
+        }
+        root.addView(checks, gap(24));
+    }
+
+    private void cardState(String key, boolean running, boolean done) {
+        LinearLayout c = cards.get(key);
+        View tick = ticks.get(key);
+        if (c == null || tick == null) return;
+        c.setBackground(box(PANEL, done ? 0xFF16A34A : running ? CYAN : LINE, 16, done || running ? 2 : 1));
+        boolean was = tick.getVisibility() == View.VISIBLE;
+        tick.setVisibility(done ? View.VISIBLE : View.INVISIBLE);
+        if (done && !was) {
+            tick.setScaleX(0.3f);
+            tick.setScaleY(0.3f);
+            tick.animate().scaleX(1f).scaleY(1f).setDuration(350).setInterpolator(new OvershootInterpolator()).start();
+        }
+    }
+
+    private void resetCards() {
+        for (String k : cards.keySet()) cardState(k, false, false);
+        checkStatus.setVisibility(View.GONE);
+    }
+
     private void addProtection(LinearLayout root) {
         LinearLayout body = column();
         for (String[] group : Texts.PROTECT) {
@@ -202,15 +276,17 @@ public class MainActivity extends Activity {
         intro.setVisibility(View.GONE);
         radar.show(null);
         progress.removeAllViews();
-        steps.clear();
-        for (String[] s : Scanner.STEPS) {
-            TextView t = text("○  " + s[1], 15, MUTED, false);
-            steps.put(s[0], t);
-            progress.addView(t, gap(4));
-        }
+        resetCards();
+        checkStatus.setText("Kontrolujem…");
+        checkStatus.setVisibility(View.VISIBLE);
+        /* posun ku kartám, aby bolo vidieť, čo je už skontrolované */
+        scroll.postDelayed(() -> {
+            if (id == run && !go.isEnabled()) scroll.smoothScrollTo(0, Math.max(0, checks.getTop() - dp(12)));
+        }, 250);
         new Thread(() -> {
             try {
                 Scanner.Result r = new Scanner().scan(value, (key, done) -> runOnUiThread(() -> step(id, key, done)));
+                Thread.sleep(900);  // chvíľu nechá vidieť aj poslednú fajku
                 runOnUiThread(() -> finishRun(id, r, null));
             } catch (Scanner.ScanException e) {
                 runOnUiThread(() -> finishRun(id, null, e.getMessage()));
@@ -221,13 +297,11 @@ public class MainActivity extends Activity {
     }
 
     private void step(int id, String key, boolean done) {
-        TextView t = steps.get(key);
-        if (id != run || t == null) return;
-        for (String[] s : Scanner.STEPS) {
-            if (!s[0].equals(key)) continue;
-            t.setText((done ? "✓  " : "●  ") + s[1]);
-            t.setTextColor(done ? SEV_COLOR[Scanner.OK] : CYAN);
-        }
+        if (id != run) return;
+        cardState(key, !done, done);
+        int n = 0;
+        for (View t : ticks.values()) if (t.getVisibility() == View.VISIBLE) n++;
+        checkStatus.setText("Kontrolujem… hotové " + n + " z " + ticks.size());
     }
 
     private void finishRun(int id, Scanner.Result r, String error) {
@@ -236,12 +310,19 @@ public class MainActivity extends Activity {
         go.setAlpha(1f);
         progress.removeAllViews();
         if (r == null) {
+            resetCards();
             intro.setVisibility(View.VISIBLE);
             message(error);
+            scroll.smoothScrollTo(0, 0);
             return;
         }
         last = r;
         input.setText(r.domain);
+        /* fajku nedostane časť, ktorú sa nepodarilo overiť */
+        if (r.portsFailed) cardState("ports", false, false);
+        if (r.lookFailed) cardState("look", false, false);
+        if (r.spoof == null) cardState("mail", false, false);
+        checkStatus.setVisibility(View.GONE);
         render(r);
     }
 
@@ -410,6 +491,7 @@ public class MainActivity extends Activity {
         if (last != null && results.getChildCount() > 0) {
             results.removeAllViews();
             intro.setVisibility(View.VISIBLE);
+            resetCards();
             radar.show(null);
             last = null;
             scroll.smoothScrollTo(0, 0);
