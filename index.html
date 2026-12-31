@@ -107,6 +107,18 @@ tr:last-child td{border-bottom:0}
 .shield .frame>summary{border-color:#A78BFA;background:#1E1638;color:#A78BFA}
 button.fixbtn,button.fixbtn:hover{align-self:center;background:#7C3AED;color:#fff;border:0;border-radius:14px;padding:16px 36px;font-size:18px;font-weight:700;cursor:pointer;filter:none}
 button.fixbtn[aria-disabled]{cursor:default}
+dialog.ask{width:min(520px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;background:#111A2E;color:#E2E8F0;border:1px solid #7C3AED;border-radius:16px;padding:22px}
+dialog.ask::backdrop{background:rgba(3,7,18,.75)}
+dialog.ask form{display:block;margin:0;max-width:none}
+dialog.ask h3{margin:0 0 14px}
+dialog.ask label{display:block;margin:0 0 12px;font-size:14px;color:#94A3B8}
+dialog.ask input,dialog.ask textarea{flex:none;height:auto;min-height:44px;display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:10px 12px;font:inherit;font-size:16px;color:#E2E8F0;background:#0B1220;border:1px solid #334155;border-radius:10px}
+dialog.ask .hp{position:absolute;left:-9999px}
+dialog.ask .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+dialog.ask button{height:46px;border:0;border-radius:10px;padding:11px 22px;font-weight:700;cursor:pointer;background:#7C3AED;color:#fff}
+dialog.ask button.x{background:#334155}
+dialog.ask .small{font-size:12px;color:#94A3B8;margin:12px 0 0}
+dialog.ask .small a{color:#A78BFA}
 #checks .card{position:relative;border-width:2px}
 #checks .card.run{border-color:var(--accent)}
 #checks .card.done{border-color:#16A34A}
@@ -680,6 +692,50 @@ async function checkRegistration(domain, F) {
 /* Ponuka opravy je vypnutá. Po zápise živnosti nastavte offer: true a doplňte email. */
 const SHIELD = { offer: false, email: 'radarc8security@gmail.com' };
 
+/* formulár pre záujemcu o opravu; správu doručí služba FormSubmit na SHIELD.email */
+function askForm(domain, score) {
+  const old = document.querySelector('dialog.ask');
+  if (old) old.remove();
+  const name = el('input', { name: 'name', required: '', maxlength: '80', autocomplete: 'name' });
+  const mail = el('input', { name: 'email', type: 'email', required: '', maxlength: '120', autocomplete: 'email' });
+  const text = el('textarea', { name: 'message', rows: '7', required: '', maxlength: '2000' });
+  text.value = `Dobrý deň,\n\nmám záujem o opravu nálezov pre doménu ${domain} (skóre ${score} %).\n\nĎakujem`;
+  const trap = el('input', { class: 'hp', name: '_honey', tabindex: '-1', autocomplete: 'off', 'aria-hidden': 'true' });
+  const info = el('p', { class: 'small', role: 'status' });
+  const send = el('button', { type: 'submit' }, 'Odoslať');
+  const close = el('button', { type: 'button', class: 'x' }, 'Zavrieť');
+  const subject = 'RadarC8 – oprava domény ' + domain;
+  const form = el('form', {}, el('h3', {}, 'Opravíme to za Vás'),
+    el('label', {}, 'Vaše meno', name), el('label', {}, 'Váš e-mail', mail), el('label', {}, 'Správa', text), trap,
+    el('div', { class: 'row' }, send, close), info,
+    el('p', { class: 'small' }, 'Meno, e-mail a správa sa nám pošlú cez službu FormSubmit a použijeme ich len na odpoveď. Môžete napísať aj priamo na ',
+      el('a', { href: `mailto:${SHIELD.email}?subject=${encodeURIComponent(subject)}` }, SHIELD.email), '.'));
+  const box = el('dialog', { class: 'ask noprint' }, form);
+  close.addEventListener('click', () => box.close());
+  box.addEventListener('close', () => box.remove());
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    send.disabled = true;
+    info.textContent = 'Odosielam…';
+    try {
+      const res = await fetch('https://formsubmit.co/ajax/' + SHIELD.email, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ name: name.value, email: mail.value, message: text.value, _subject: subject, _honey: trap.value })
+      });
+      const out = await res.json();
+      if (!res.ok || String(out.success) !== 'true') throw new Error();
+      info.textContent = 'Správa bola odoslaná. Ozveme sa vám e-mailom.';
+    } catch {
+      info.textContent = 'Správu sa nepodarilo odoslať. Napíšte nám, prosím, priamo na ' + SHIELD.email + '.';
+      send.disabled = false;
+    }
+  });
+  document.body.append(box);
+  box.showModal();
+}
+
+
 const GUIDES = [
   { t: 'Ochrana e-mailu (SPF, DKIM, DMARC)', when: f => f.area === 'E-mail' && f.sev !== 'ok', steps: [
     'Prihláste sa tam, kde spravujete DNS domény (registrátor alebo hosting).',
@@ -910,11 +966,9 @@ function render(domain, F, out) {
     el('div', { class: 'actions noprint' }, pdf, again)));
 
   R.append(answersPanel(F, out));
-  /* e-mail sa otvorí, až keď bude vyplnená adresa v SHIELD.email */
+  /* tlačidlo otvorí formulár, keď je vyplnená adresa v SHIELD.email */
   const fix = el('button', { type: 'button', class: 'fixbtn noprint' }, 'Opravíme to za Vás');
-  if (SHIELD.email) fix.addEventListener('click', () => {
-    location.href = `mailto:${SHIELD.email}?subject=${encodeURIComponent('RadarC8 – oprava domény ' + domain)}&body=${encodeURIComponent(`Dobrý deň,\n\nmám záujem o opravu nálezov pre doménu ${domain} (skóre ${score} %).\n\nĎakujem`)}`;
-  });
+  if (SHIELD.email) fix.addEventListener('click', () => askForm(domain, score));
   else fix.setAttribute('aria-disabled', 'true');
   R.append(fix);
 
