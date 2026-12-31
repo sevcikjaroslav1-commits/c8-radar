@@ -143,7 +143,7 @@ public class MainActivity extends Activity {
 
         addChecks(root);
         addProtection(root);
-        TextView footer = text("© 2026 RadarC8 · prevádzkuje VESPAL s. r. o. · Výsledok je orientačný.", 12, MUTED, false);
+        TextView footer = text("© 2026 RadarC8 · prevádzkuje VESPAL s. r. o. · Výsledok je orientačný. · verzia " + version(), 12, MUTED, false);
         footer.setGravity(Gravity.CENTER);
         root.addView(footer, gap(24));
 
@@ -511,6 +511,14 @@ public class MainActivity extends Activity {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
         return l;
+    }
+
+    private String version() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+            return "?";
+        }
     }
 
     private Typeface font(String file, Typeface fallback) {

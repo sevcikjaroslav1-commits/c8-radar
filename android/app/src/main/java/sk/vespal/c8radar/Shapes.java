@@ -77,6 +77,8 @@ final class Shapes {
             if (score > 0) canvas.drawArc(r, -90, 3.6f * score, false, p);
             p.setStyle(Paint.Style.FILL);
             p.setTypeface(face);
+            p.setFontFeatureSettings("'kern' 0");  // číslice sa nesmú dotýkať
+            p.setLetterSpacing(0.03f);
             p.setColor(0xFFF8FAFC);
             String n = String.valueOf(score);
             p.setTextSize(32 * k);
