@@ -392,12 +392,25 @@ public class MainActivity extends Activity {
 
     /* zapamätané zariadenie; ak na tej istej adrese zrazu vyzerá inak, treba ho overiť */
     private String[] known(LanScanner.Device d, String gateway) {
-        String[] v = getSharedPreferences("siet", MODE_PRIVATE).getString(gateway + "|" + d.ip, "").split("\t", 2);
-        return v.length == 2 ? v : null;
+        String key = gateway + "|" + d.ip, now = getSharedPreferences("siet2", MODE_PRIVATE).getString(key, "");
+        if (now.isEmpty()) {
+            /* záznam zo staršej verzie, ktorá zariadenia popisovala inak */
+            String[] old = getSharedPreferences("siet", MODE_PRIVATE).getString(key, "").split("\t", 2);
+            if (old.length != 2) return null;
+            remember(d, gateway, old[1]);
+            return new String[]{d.label(), old[1]};
+        }
+        String[] v = now.split("\t", 2);
+        if (v.length != 2) return null;
+        if (LanScanner.same(v[0], d.label()) && d.label().length() > v[0].length()) {
+            remember(d, gateway, v[1]);
+            v[0] = d.label();
+        }
+        return v;
     }
 
     private void remember(LanScanner.Device d, String gateway, String name) {
-        getSharedPreferences("siet", MODE_PRIVATE).edit().putString(gateway + "|" + d.ip, d.label() + "\t" + name.replace("\t", " ")).apply();
+        getSharedPreferences("siet2", MODE_PRIVATE).edit().putString(gateway + "|" + d.ip, d.label() + "\t" + name.replace("\t", " ")).apply();
     }
 
     private TextView cell(String t, int sp, int color, boolean bold) {
@@ -422,12 +435,12 @@ public class MainActivity extends Activity {
         int height = dp(list.size() > 10 ? 44 : 52);
         for (LanScanner.Device d : list) {
             String[] k = known(d, gateway);
-            boolean changed = k != null && !k[0].equals(d.label()), isNew = !d.router && !d.self && (k == null || changed);
+            boolean changed = k != null && !LanScanner.same(k[0], d.label()), isNew = !d.router && !d.self && (k == null || changed);
             boolean named = k != null && !k[1].isEmpty();
             if (isNew) fresh++;
             String kind = d.type.isEmpty() || d.type.startsWith("neodpovedá") ? "neznáme zariadenie" : d.type;
             String name = named ? k[1] : kind.substring(0, 1).toUpperCase(Locale.ROOT) + kind.substring(1);
-            String more = named ? kind + (d.name.isEmpty() ? "" : ", " + d.name) : !d.name.isEmpty() ? d.name : d.silent ? "neodpovedá, možno telefón" : "";
+            String more = k != null && !changed && d.name.isEmpty() && !d.router ? k[0] : named ? kind + (d.name.isEmpty() ? "" : ", " + d.name) : !d.name.isEmpty() ? d.name : d.silent ? "neodpovedá, možno telefón" : "";
 
             LinearLayout r = row();
             r.setPadding(dp(10), 0, dp(10), 0);
