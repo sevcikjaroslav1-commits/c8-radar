@@ -2,12 +2,14 @@ package sk.vespal.c8radar;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.net.ConnectivityManager;
 import android.net.LinkAddress;
@@ -18,17 +20,20 @@ import android.net.RouteInfo;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.SpannableString;
+import android.text.TextUtils;
 import android.text.InputType;
 import android.text.style.ForegroundColorSpan;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.animation.OvershootInterpolator;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -158,7 +163,11 @@ public class MainActivity extends Activity {
         footer.setGravity(Gravity.CENTER);
         root.addView(footer, gap(24));
 
-        setContentView(scroll);
+        FrameLayout pages = new FrameLayout(this);
+        pages.addView(scroll);
+        buildNetworkPage();
+        pages.addView(netPage);
+        setContentView(pages);
         root.requestFocus();
     }
 
@@ -265,25 +274,66 @@ public class MainActivity extends Activity {
     private LinearLayout netList;
     private TextView netStatus, netGo;
 
+    private ScrollView netPage;
+
     private void addNetwork(LinearLayout root) {
-        LinearLayout body = card();
-        body.addView(text("Ukáže router a zariadenia, ktoré sú práve v tej istej Wi-Fi ako váš telefón. Kontrolujte len svoju sieť alebo sieť, kde to máte dovolené. Zoznam ostáva v telefóne, nikam ho neposielame.", 14, MUTED, false));
-        netGo = button("Hľadať zariadenia", SEV_COLOR[Scanner.OK], BG);
+        TextView open = title("📶 Moja sieť  ›", 18, SEV_COLOR[Scanner.OK]);
+        open.setBackground(box(0xFF0F2A22, SEV_COLOR[Scanner.OK], 14));
+        open.setPadding(dp(14), dp(14), dp(14), dp(14));
+        open.setClickable(true);
+        open.setFocusable(true);
+        open.setOnClickListener(v -> {
+            scroll.setVisibility(View.GONE);
+            netPage.setVisibility(View.VISIBLE);
+        });
+        root.addView(open, gap(20));
+    }
+
+    private void closeNetwork() {
+        netPage.setVisibility(View.GONE);
+        scroll.setVisibility(View.VISIBLE);
+    }
+
+    /* samostatná stránka: všetky zariadenia v jednej tabuľke bez posúvania */
+    private void buildNetworkPage() {
+        netPage = new ScrollView(this);
+        netPage.setBackgroundColor(BG);
+        netPage.setFillViewport(true);
+        netPage.setVisibility(View.GONE);
+        netPage.setOnApplyWindowInsetsListener((v, in) -> {
+            v.setPadding(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(), in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom());
+            return in;
+        });
+        LinearLayout page = column();
+        page.setPadding(dp(14), dp(8), dp(14), dp(12));
+        netPage.addView(page);
+
+        LinearLayout head = row();
+        TextView back = centered(text("←", 26, TEXT, false));
+        back.setContentDescription("Späť");
+        back.setClickable(true);
+        back.setFocusable(true);
+        back.setOnClickListener(v -> closeNetwork());
+        head.addView(back, new LinearLayout.LayoutParams(dp(44), dp(48)));
+        head.addView(title("Moja sieť", 21, TEXT), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        netGo = small("Hľadať", SEV_COLOR[Scanner.OK], SEV_COLOR[Scanner.OK], BG);
         netGo.setOnClickListener(v -> scanNetwork());
-        body.addView(netGo, gap(12));
-        netStatus = text("", 14, CYAN, true);
-        netStatus.setVisibility(View.GONE);
-        body.addView(netStatus, gap(10));
+        head.addView(netGo);
+        page.addView(head);
+
+        netStatus = text("Ukáže router a zariadenia, ktoré sú práve v tej istej Wi-Fi ako váš telefón. Kontrolujte len svoju sieť alebo sieť, kde to máte dovolené. Zoznam ostáva v telefóne, nikam ho neposielame.", 14, MUTED, false);
+        netStatus.setPadding(dp(6), dp(4), dp(6), dp(8));
+        page.addView(netStatus);
         netList = column();
-        body.addView(netList);
-        body.addView(text("Vypnuté a spiace zariadenia sa nemusia ukázať. Android appkám neukazuje MAC adresy, preto sa výrobca nedá zistiť vždy. Cudzie zariadenie: zmeňte heslo Wi-Fi a vypnite WPS v routeri.", 13, MUTED, false), gap(12));
-        root.addView(foldable("📶 Moja sieť", SEV_COLOR[Scanner.OK], 0xFF0F2A22, body, false), gap(20));
+        page.addView(netList);
+        TextView note = text("Ťuknite na zariadenie a označte ho ako svoje alebo ho pomenujte. Vypnuté a spiace sa nemusia ukázať. Cudzie zariadenie: zmeňte heslo Wi-Fi a vypnite WPS.", 12, MUTED, false);
+        note.setPadding(dp(6), dp(8), dp(6), 0);
+        page.addView(note);
     }
 
     private void netSay(String s, int color) {
         netStatus.setText(s);
         netStatus.setTextColor(color);
-        netStatus.setVisibility(View.VISIBLE);
     }
 
     private void scanNetwork() {
@@ -333,6 +383,7 @@ public class MainActivity extends Activity {
                 if (isFinishing()) return;
                 netGo.setEnabled(true);
                 netGo.setAlpha(1f);
+                netGo.setText("Hľadať znova");
                 if (list == null) netSay("Hľadanie sa nepodarilo. Skúste to znova.", SEV_COLOR[Scanner.CRIT]);
                 else showDevices(list, gateway == null ? "" : gateway);
             });
@@ -349,56 +400,106 @@ public class MainActivity extends Activity {
         getSharedPreferences("siet", MODE_PRIVATE).edit().putString(gateway + "|" + d.ip, d.label() + "\t" + name.replace("\t", " ")).apply();
     }
 
+    private TextView cell(String t, int sp, int color, boolean bold) {
+        TextView v = text(t, sp, color, bold);
+        v.setSingleLine(true);
+        v.setEllipsize(TextUtils.TruncateAt.END);
+        v.setIncludeFontPadding(false);
+        return v;
+    }
+
     private void showDevices(List<LanScanner.Device> list, String gateway) {
         netList.removeAllViews();
         int fresh = 0;
+        LinearLayout head = row();
+        head.setBackground(box(LINE, LINE, 8));
+        head.setPadding(dp(10), dp(6), dp(10), dp(6));
+        head.addView(cell("Stav", 12, 0xFFA9B6C8, false), new LinearLayout.LayoutParams(dp(60), ViewGroup.LayoutParams.WRAP_CONTENT));
+        head.addView(cell("Čo to asi je", 12, 0xFFA9B6C8, false), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        head.addView(cell("IP adresa", 12, 0xFFA9B6C8, false));
+        netList.addView(head);
+        /* pri väčšom počte sa riadky zúžia, aby sa zmestili na jednu stránku */
+        int height = dp(list.size() > 10 ? 44 : 52);
         for (LanScanner.Device d : list) {
             String[] k = known(d, gateway);
             boolean changed = k != null && !k[0].equals(d.label()), isNew = !d.router && !d.self && (k == null || changed);
             boolean named = k != null && !k[1].isEmpty();
             if (isNew) fresh++;
-            LinearLayout c = column();
-            c.setBackground(box(0xFF0F172A, LINE, 12));
-            c.setPadding(dp(14), dp(12), dp(14), dp(12));
-            LinearLayout top = row();
-            top.addView(chip(d.router ? "ROUTER" : d.self ? "TENTO TELEFÓN" : changed ? "OVERTE, VYZERÁ INAK" : isNew ? "NOVÉ" : "MOJE", d.router || d.self ? Scanner.LOW : isNew ? Scanner.HIGH : Scanner.OK));
-            TextView ip = text(d.ip, 13, MUTED, false);
-            ip.setPadding(dp(10), 0, 0, 0);
-            top.addView(ip);
-            c.addView(top);
-            if (!d.self) c.addView(text(named ? k[1] : d.label(), 16, TEXT, true), gap(6));
-            String more = (named ? d.label() : "") + (d.info.isEmpty() ? "" : (named ? " · " : "") + d.info);
-            if (!more.isEmpty()) c.addView(text(more, 13, MUTED, false), gap(2));
-            if (!d.router && !d.self) {
-                LinearLayout actions = row();
-                if (isNew) {
-                    TextView mine = small("Je moje", LINE, LINE, TEXT);
-                    mine.setOnClickListener(v -> {
-                        remember(d, gateway, named ? k[1] : "");
-                        showDevices(list, gateway);
-                    });
-                    actions.addView(mine);
-                }
-                TextView rename = small("Pomenovať", LINE, LINE, TEXT);
-                rename.setOnClickListener(v -> {
-                    EditText e = new EditText(this);
-                    e.setSingleLine(true);
-                    e.setHint("napr. kamera na dvore");
-                    if (named) e.setText(k[1]);
-                    new AlertDialog.Builder(this).setTitle("Pomenovať " + d.ip).setView(e)
-                            .setPositiveButton("Uložiť", (dl, w) -> {
-                                remember(d, gateway, e.getText().toString().trim());
-                                showDevices(list, gateway);
-                            }).setNegativeButton("Zrušiť", null).show();
-                });
-                LinearLayout.LayoutParams l = wrap();
-                if (isNew) l.leftMargin = dp(8);
-                actions.addView(rename, l);
-                c.addView(actions, gap(10));
+            String kind = d.type.isEmpty() || d.type.startsWith("neodpovedá") ? "neznáme zariadenie" : d.type;
+            String name = named ? k[1] : kind.substring(0, 1).toUpperCase(Locale.ROOT) + kind.substring(1);
+            String more = named ? kind + (d.name.isEmpty() ? "" : ", " + d.name) : !d.name.isEmpty() ? d.name : d.silent ? "neodpovedá, možno telefón" : "";
+
+            LinearLayout r = row();
+            r.setPadding(dp(10), 0, dp(10), 0);
+            r.setMinimumHeight(height);
+            int color = d.router || d.self ? CYAN : isNew ? SEV_COLOR[Scanner.HIGH] : SEV_COLOR[Scanner.OK];
+            r.addView(cell(d.router ? "router" : d.self ? "ja" : changed ? "OVERTE" : isNew ? "NOVÉ" : "moje", 13, color, isNew), new LinearLayout.LayoutParams(dp(60), ViewGroup.LayoutParams.WRAP_CONTENT));
+            LinearLayout what = column();
+            what.addView(cell(name, 15, TEXT, true));
+            if (!more.isEmpty()) what.addView(cell(more, 12, MUTED, false), gap(2));
+            LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+            wl.rightMargin = dp(8);
+            r.addView(what, wl);
+            r.addView(cell(d.ip, 13, 0xFFCBD5E1, false));
+            if (!d.self) {
+                r.setClickable(true);
+                r.setFocusable(true);
+                r.setOnClickListener(v -> deviceSheet(d, name, more, k, changed, isNew, list, gateway));
             }
-            netList.addView(c, gap(8));
+            netList.addView(r);
+            View line = new View(this);
+            line.setBackgroundColor(LINE);
+            netList.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
         }
-        netSay("Nájdené: " + list.size() + " vrátane telefónu. Neoznačené ako moje: " + fresh + ".", fresh > 0 ? SEV_COLOR[Scanner.HIGH] : SEV_COLOR[Scanner.OK]);
+        netSay("Nájdené " + list.size() + " · nové " + fresh, fresh > 0 ? SEV_COLOR[Scanner.HIGH] : SEV_COLOR[Scanner.OK]);
+    }
+
+    /* okno, ktoré sa po ťuknutí na riadok vysunie zdola */
+    private void deviceSheet(LanScanner.Device d, String name, String more, String[] k, boolean changed, boolean isNew, List<LanScanner.Device> list, String gateway) {
+        Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout c = column();
+        c.setBackground(box(PANEL, 0xFF334155, 20));
+        c.setPadding(dp(18), dp(20), dp(18), dp(16));
+        c.addView(title(name, 20, TEXT));
+        c.addView(text(d.ip + (more.isEmpty() ? "" : " · " + more) + (d.info.isEmpty() ? "" : " · " + d.info), 14, MUTED, false), gap(4));
+        if (changed) c.addView(text("Na tejto adrese bolo predtým: " + k[0] + ". Overte, či je to stále vaše zariadenie.", 14, SEV_COLOR[Scanner.HIGH], false), gap(10));
+        else if (isNew) c.addView(text("Je to vaše zariadenie? Ak ho poznáte, označte ho, aby už nebolo medzi novými.", 14, 0xFFCBD5E1, false), gap(10));
+        String custom = k == null ? "" : k[1];
+        if (isNew) {
+            TextView mine = button("Je moje", SEV_COLOR[Scanner.OK], BG);
+            mine.setOnClickListener(v -> {
+                remember(d, gateway, custom);
+                dialog.dismiss();
+                showDevices(list, gateway);
+            });
+            c.addView(mine, gap(14));
+        }
+        if (!d.router) {
+            TextView rename = button("Pomenovať", LINE, TEXT);
+            rename.setOnClickListener(v -> {
+                dialog.dismiss();
+                EditText e = new EditText(this);
+                e.setSingleLine(true);
+                e.setHint("napr. kamera na dvore");
+                e.setText(custom);
+                new AlertDialog.Builder(this).setTitle("Pomenovať " + d.ip).setView(e)
+                        .setPositiveButton("Uložiť", (dl, w) -> {
+                            remember(d, gateway, e.getText().toString().trim());
+                            showDevices(list, gateway);
+                        }).setNegativeButton("Zrušiť", null).show();
+            });
+            c.addView(rename, gap(10));
+        }
+        TextView close = button("Zavrieť", PANEL, 0xFFCBD5E1);
+        close.setOnClickListener(v -> dialog.dismiss());
+        c.addView(close, gap(4));
+        dialog.setContentView(c);
+        Window w = dialog.getWindow();
+        w.setBackgroundDrawable(new ColorDrawable(0));
+        w.setGravity(Gravity.BOTTOM);
+        w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dialog.show();
     }
 
     private void addProtection(LinearLayout root) {
@@ -640,6 +741,10 @@ public class MainActivity extends Activity {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
+        if (netPage.getVisibility() == View.VISIBLE) {
+            closeNetwork();
+            return;
+        }
         /* z výsledkov sa Späť vráti na úvod, až potom zavrie appku */
         if (last != null && results.getChildCount() > 0) {
             results.removeAllViews();
