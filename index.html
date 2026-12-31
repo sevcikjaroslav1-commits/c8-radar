@@ -678,7 +678,7 @@ async function checkRegistration(domain, F) {
 
 /* ---------- RadarC8Security ---------- */
 /* Ponuka opravy je vypnutá. Po zápise živnosti nastavte offer: true a doplňte email. */
-const SHIELD = { offer: false, email: '' };
+const SHIELD = { offer: false, email: 'radarc8security@gmail.com' };
 
 const GUIDES = [
   { t: 'Ochrana e-mailu (SPF, DKIM, DMARC)', when: f => f.area === 'E-mail' && f.sev !== 'ok', steps: [
