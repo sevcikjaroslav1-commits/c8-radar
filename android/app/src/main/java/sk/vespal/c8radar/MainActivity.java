@@ -183,7 +183,7 @@ public class MainActivity extends Activity {
             body.addView(c, gap(8));
         }
         body.addView(text("Tieto kroky riziko výrazne znižujú, úplnú istotu však nedá nič. Ak vám už ukradli peniaze, hneď volajte banku a políciu (158).", 13, MUTED, false), gap(10));
-        root.addView(foldable("🛡️ Ako sa chrániť pred útokom", CYAN, 0xFF0E2A3A, body, true), gap(20));
+        root.addView(foldable("🛡️ Ako sa chrániť pred útokom", CYAN, 0xFF0E2A3A, body, false), gap(20));
     }
 
     /* ---------- kontrola ---------- */
