@@ -206,7 +206,10 @@ public class Scanner {
 
     private JSONObject dns(String name, String type) throws Exception {
         Exception last = null;
-        for (String url : DOH) {
+        /* každú službu skúsime dvakrát, aby krátky výpadok nezmenil skóre */
+        for (int i = 0; i < DOH.length * 2; i++) {
+            String url = DOH[i % DOH.length];
+            if (i == DOH.length) Thread.sleep(500);
             try {
                 Response r = net.get(url + "?name=" + URLEncoder.encode(name, "UTF-8") + "&type=" + type, 8000, "application/dns-json");
                 if (!r.ok()) { last = new IOException("HTTP " + r.code); continue; }
@@ -374,7 +377,7 @@ public class Scanner {
 
     private void checkEmail(Result r) throws Exception {
         String domain = r.domain;
-        List<String> mx = safe(domain, "MX");
+        List<String> mx = records(domain, "MX");
         List<String> all;
         all = txt(domain);
         List<String> spf = new ArrayList<>();
@@ -432,12 +435,17 @@ public class Scanner {
             for (String sel : sels)
                 jobs.add(() -> {
                     for (String t : txt(sel + "._domainkey." + domain)) if (t.contains("p=")) return sel;
-                    return null;
+                    return "";
                 });
             List<String> found = new ArrayList<>();
-            for (String s : parallel(4, jobs)) if (s != null) found.add(s);
+            boolean dkimFailed = false;
+            for (String s : parallel(4, jobs)) {
+                if (s == null) dkimFailed = true;
+                else if (!s.isEmpty()) found.add(s);
+            }
             dkimOk = !found.isEmpty();
             if (dkimOk) add(r, OK, "E-mail", "DKIM podpis nájdený", "Selektor: " + String.join(", ", found));
+            else if (dkimFailed) add(r, INFO, "E-mail", "DKIM sa nepodarilo overiť", "DNS služba neodpovedala. Skúste kontrolu zopakovať.");
             else add(r, LOW, "E-mail", "DKIM sme nenašli", "Skúšali sme bežné selektory. Váš poskytovateľ pošty môže používať iný – overte si v jeho nastaveniach, či je DKIM zapnutý.");
         }
 
@@ -475,12 +483,16 @@ public class Scanner {
 
     /* ---------- DNS ---------- */
     private void checkDns(Result r) {
-        List<String> ds = safe(r.domain, "DS");
-        if (!ds.isEmpty()) add(r, OK, "DNS", "DNSSEC je zapnutý", "DNS odpovede sú podpísané.");
+        String again = "DNS služba neodpovedala. Skúste kontrolu zopakovať.";
+        List<String> ds = null, caa = null;
+        try { ds = records(r.domain, "DS"); } catch (Exception ignored) { }
+        try { caa = records(r.domain, "CAA"); } catch (Exception ignored) { }
+        if (ds == null) add(r, INFO, "DNS", "DNSSEC sa nepodarilo overiť", again);
+        else if (!ds.isEmpty()) add(r, OK, "DNS", "DNSSEC je zapnutý", "DNS odpovede sú podpísané.");
         else r.findings.add(new Finding(LOW, "DNS", "DNSSEC nie je zapnutý", "Útočník by mohol ľahšie podvrhnúť DNS odpovede.")
                 .fix("Zapnite DNSSEC u registrátora domény (často jedno kliknutie)."));
-        List<String> caa = safe(r.domain, "CAA");
-        if (!caa.isEmpty()) add(r, OK, "DNS", "CAA záznam je nastavený", String.join(" · ", caa));
+        if (caa == null) add(r, INFO, "DNS", "CAA záznam sa nepodarilo overiť", again);
+        else if (!caa.isEmpty()) add(r, OK, "DNS", "CAA záznam je nastavený", String.join(" · ", caa));
         else r.findings.add(new Finding(LOW, "DNS", "Chýba CAA záznam", "Certifikát pre vašu doménu môže vydať ktorákoľvek certifikačná autorita.")
                 .fix("Opýtajte sa poskytovateľa hostingu, ktoré certifikačné autority používa. Nesprávny CAA záznam zablokuje obnovu certifikátu."));
     }
@@ -516,9 +528,10 @@ public class Scanner {
 
     private void checkCerts(Result r) {
         String domain = r.domain;
+        boolean listed = false;
         /* crt.sh: zoznam subdomén a vydavateľov; býva preťažený, bez neho sa zaobídeme */
         try {
-            Response res = net.get("https://crt.sh/?q=" + URLEncoder.encode(domain, "UTF-8") + "&output=json&exclude=expired", 20000, null);
+            Response res = net.get("https://crt.sh/?q=" + URLEncoder.encode(domain, "UTF-8") + "&output=json&exclude=expired", 25000, null);
             if (res.ok()) {
                 JSONArray list = new JSONArray(res.body);
                 for (int i = 0; i < list.length(); i++) {
@@ -531,8 +544,10 @@ public class Scanner {
                     }
                     if (main) for (String[] is : ISSUERS) if (has(c.optString("issuer_name"), is[0])) r.issuers.add(is[1]);
                 }
+                listed = true;
             }
         } catch (Exception ignored) { }
+        if (!listed) add(r, INFO, "Subdomény", "Zoznam subdomén nemusí byť úplný", "Databáza crt.sh teraz neodpovedala, preto sme skúsili len bežné názvy. Pri ďalšej kontrole sa môže výsledok mierne líšiť.");
 
         boolean badCert = false;
         for (String host : new String[]{domain, "www." + domain}) {
@@ -541,7 +556,7 @@ public class Scanner {
                 long left = Math.floorDiv(exp - System.currentTimeMillis(), DAY);
                 String d = "Certifikát pre " + host + " platí do " + date(exp) + " (" + days(left) + ").";
                 if (left < 14) r.findings.add(new Finding(HIGH, "Certifikáty", "SSL certifikát vyprší o " + days(left), d).fix("Obnovte certifikát alebo zapnite automatické obnovovanie."));
-                else if (left < 30) r.findings.add(new Finding(MED, "Certifikáty", "SSL certifikát vyprší o " + days(left), d).fix("Overte, že je zapnuté automatické obnovovanie."));
+                else if (left < 30) add(r, OK, "Certifikáty", "SSL certifikát je platný", d + " Zvyčajne sa obnoví sám, overte si automatické obnovovanie.");
                 else add(r, OK, "Certifikáty", "SSL certifikát je platný", d);
                 return;
             } catch (SSLException e) {
@@ -619,8 +634,18 @@ public class Scanner {
 
     private static final String KEV = "https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json";
 
+    /* zdroj, ktorý práve neodpovedal, skúsime po chvíli ešte raz */
+    private Response getRetry(String url, int ms) throws Exception {
+        try {
+            Response r = net.get(url, ms, null);
+            if (r.ok() || (r.code != 429 && r.code < 500)) return r;
+        } catch (IOException ignored) { }
+        Thread.sleep(1500);
+        return net.get(url, ms, null);
+    }
+
     private Host shodan(String ip) throws Exception {
-        Response res = net.get("https://internetdb.shodan.io/" + ip, 12000, null);
+        Response res = getRetry("https://internetdb.shodan.io/" + ip, 12000);
         Host h = new Host();
         h.ip = ip;
         if (res.code == 404) return h;
@@ -637,6 +662,7 @@ public class Scanner {
         Set<String> ips = new LinkedHashSet<>(safe(r.domain, "A"));
         ips.addAll(safe("www." + r.domain, "A"));
         List<String> list = new ArrayList<>(ips);
+        Collections.sort(list);
         if (list.size() > 3) list = list.subList(0, 3);
         if (list.isEmpty()) {
             add(r, INFO, "Server", "Doména nemá IP adresu servera", "Kontrolu portov sme preskočili.");
@@ -673,7 +699,7 @@ public class Scanner {
                     "Zistené podľa verzie softvéru, ktorú server o sebe prezrádza – môže ísť aj o falošný poplach, ak je softvér záplatovaný. Zoznam je nižšie.")
                     .fix("Aktualizujte softvér servera. Pri hostingu pošlite tento report poskytovateľovi."));
             try {
-                Response res = net.get(KEV, 15000, null);
+                Response res = getRetry(KEV, 15000);
                 if (!res.ok()) throw new IOException("HTTP " + res.code);
                 JSONArray a = new JSONObject(res.body).getJSONArray("vulnerabilities");
                 List<String> hit = new ArrayList<>();
@@ -776,6 +802,10 @@ public class Scanner {
         synchronized (r.subdomains) {
             for (String n : r.subdomains) if (!n.equals(domain) && !n.equals("www." + domain)) names.add(n);
         }
+        /* rovnaké poradie pri každej kontrole */
+        List<String> sorted = new ArrayList<>(names);
+        Collections.sort(sorted);
+        names = new LinkedHashSet<>(sorted);
         boolean wildcard = !safe("x" + Long.toString(System.nanoTime(), 36) + "." + domain, "A").isEmpty();
         if (!wildcard) for (String c : COMMON.split(" ")) names.add(c + "." + domain);
         List<Callable<Sub>> jobs = new ArrayList<>();
@@ -788,6 +818,7 @@ public class Scanner {
                     JSONObject j = dns(name, "A");
                     for (String c : answers(j, "CNAME")) s.cname = c.replaceFirst("\\.$", "");
                     s.ips.addAll(answers(j, "A"));
+                    Collections.sort(s.ips);
                     s.orphan = s.cname != null && j.optInt("Status") == 3;
                 } catch (Exception e) {
                     s.failed = true;

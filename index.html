@@ -323,7 +323,9 @@ const DOH = [
 ];
 async function dns(name, type) {
   let lastErr;
-  for (const url of DOH) {
+  /* každú službu skúsime dvakrát, aby krátky výpadok nezmenil skóre */
+  for (const [i, url] of [...DOH, ...DOH].entries()) {
+    if (i === DOH.length) await new Promise(r => setTimeout(r, 500));
     try {
       const r = await getJSON(url(name, type), 8000, { headers: { accept: 'application/dns-json' } });
       if (!r.ok) { lastErr = new Error('HTTP ' + r.status); continue; }
@@ -415,8 +417,8 @@ const ISSUERS = [[/let'?s encrypt/i, 'letsencrypt.org'], [/sectigo|zerossl|comod
 
 /* ---------- kontroly ---------- */
 async function checkEmail(domain, F, out) {
-  const mx = await records(domain, 'MX').catch(() => []);
-  const txt = (await records(domain, 'TXT').catch(() => [])).map(txtJoin);
+  const mx = await records(domain, 'MX');
+  const txt = (await records(domain, 'TXT')).map(txtJoin);
   const spf = txt.filter(t => /^v=spf1\b/i.test(t));
   const hasMail = mx.length > 0;
   out.mail = { hasMail };
@@ -450,19 +452,22 @@ async function checkEmail(domain, F, out) {
   let dkimOk = false;
   if (hasMail) {
     const sels = ['selector1', 'selector2', 'google', 'default', 'k1', 'k2', 'mail', 'dkim', 's1', 's2', 'smtp'];
+    let dkimFailed = false;
     const found = (await pool(sels, 4, async s => {
-      const r = (await records(`${s}._domainkey.${domain}`, 'TXT').catch(() => [])).map(txtJoin);
+      const r = (await records(`${s}._domainkey.${domain}`, 'TXT').catch(() => { dkimFailed = true; return []; })).map(txtJoin);
       return r.some(t => /p=/.test(t)) ? s : null;
     })).filter(Boolean);
     dkimOk = found.length > 0;
     if (dkimOk) F.push({ sev: 'ok', area: 'E-mail', t: 'DKIM podpis nájdený', d: 'Selektor: ' + found.join(', ') });
+    else if (dkimFailed) F.push({ sev: 'info', area: 'E-mail', t: 'DKIM sa nepodarilo overiť', d: 'DNS služba neodpovedala. Skúste kontrolu zopakovať.' });
     else F.push({ sev: 'low', area: 'E-mail', t: 'DKIM sme nenašli', d: 'Skúšali sme bežné selektory. Váš poskytovateľ pošty môže používať iný – overte si v jeho nastaveniach, či je DKIM zapnutý.' });
   }
 
   let dmFailed = false;
   const dm = (await records('_dmarc.' + domain, 'TXT').catch(() => { dmFailed = true; return []; })).map(txtJoin).filter(t => /^v=DMARC1/i.test(t));
   const ready = spf.length === 1 && dkimOk;
-  if (dm.length === 0) {
+  if (dmFailed) F.push({ sev: 'info', area: 'E-mail', t: 'DMARC sa nepodarilo overiť', d: 'DNS služba neodpovedala. Skúste kontrolu zopakovať.' });
+  else if (dm.length === 0) {
     const value = !hasMail ? 'v=DMARC1; p=reject;' : ready ? `v=DMARC1; p=quarantine; rua=mailto:dmarc@${domain}` : `v=DMARC1; p=none; rua=mailto:dmarc@${domain}`;
     F.push({ sev: hasMail ? 'high' : 'med', area: 'E-mail', t: 'Chýba DMARC', d: 'Prijímajúce servery nevedia, čo robiť s podvrhnutými e-mailmi z vašej domény.' + (hasMail ? ' Adresa v rua= dostáva reporty – použite existujúcu schránku alebo časť rua= vynechajte.' : ''), rec: { type: 'TXT', name: '_dmarc', value } });
   } else {
@@ -482,11 +487,12 @@ async function checkEmail(domain, F, out) {
 }
 
 async function checkDns(domain, F) {
-  const ds = await records(domain, 'DS').catch(() => []);
-  F.push(ds.length ? { sev: 'ok', area: 'DNS', t: 'DNSSEC je zapnutý', d: 'DNS odpovede sú podpísané.' }
+  const failed = t => ({ sev: 'info', area: 'DNS', t: `${t} sa nepodarilo overiť`, d: 'DNS služba neodpovedala. Skúste kontrolu zopakovať.' });
+  const ds = await records(domain, 'DS').catch(() => null);
+  F.push(!ds ? failed('DNSSEC') : ds.length ? { sev: 'ok', area: 'DNS', t: 'DNSSEC je zapnutý', d: 'DNS odpovede sú podpísané.' }
     : { sev: 'low', area: 'DNS', t: 'DNSSEC nie je zapnutý', d: 'Útočník by mohol ľahšie podvrhnúť DNS odpovede.', fix: 'Zapnite DNSSEC u registrátora domény (často jedno kliknutie).' });
-  const caa = await records(domain, 'CAA').catch(() => []);
-  F.push(caa.length ? { sev: 'ok', area: 'DNS', t: 'CAA záznam je nastavený', d: caa.join(' · ') }
+  const caa = await records(domain, 'CAA').catch(() => null);
+  F.push(!caa ? failed('CAA záznam') : caa.length ? { sev: 'ok', area: 'DNS', t: 'CAA záznam je nastavený', d: caa.join(' · ') }
     : { id: 'caa', sev: 'low', area: 'DNS', t: 'Chýba CAA záznam', d: 'Certifikát pre vašu doménu môže vydať ktorákoľvek certifikačná autorita.', fix: 'Opýtajte sa poskytovateľa hostingu, ktoré certifikačné autority používa. Nesprávny CAA záznam zablokuje obnovu certifikátu.' });
 }
 
@@ -511,6 +517,7 @@ async function checkCerts(domain, F, out) {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     list = r.data;
   } catch (e) {
+    F.push({ sev: 'info', area: 'Subdomény', t: 'Zoznam subdomén nemusí byť úplný', d: 'Databáza crt.sh teraz neodpovedala, preto sme skúsili len bežné názvy. Pri ďalšej kontrole sa môže výsledok mierne líšiť.' });
     const host = await httpsWorks(domain);
     F.push(host ? httpsOk(host) : { sev: 'info', area: 'Certifikáty', t: 'Certifikát sa teraz nepodarilo overiť', d: 'Databáza crt.sh býva preťažená. Skúste kontrolu zopakovať o chvíľu.' });
     return;
@@ -533,13 +540,13 @@ async function checkCerts(domain, F, out) {
     const left = Math.floor((mainExp - now) / DAY);
     const d = `Platný do ${fmtDate(mainExp)} (${dni(left)}).`;
     if (left < 14) F.push({ sev: 'high', area: 'Certifikáty', t: `SSL certifikát vyprší o ${dni(left)}`, d, fix: 'Obnovte certifikát alebo zapnite automatické obnovovanie.' });
-    else if (left < 30) F.push({ sev: 'med', area: 'Certifikáty', t: `SSL certifikát vyprší o ${dni(left)}`, d, fix: 'Overte, že je zapnuté automatické obnovovanie.' });
+    else if (left < 30) F.push({ sev: 'ok', area: 'Certifikáty', t: 'SSL certifikát je platný', d: d + ' Zvyčajne sa obnoví sám, overte si automatické obnovovanie.' });
     else F.push({ sev: 'ok', area: 'Certifikáty', t: 'SSL certifikát je platný', d });
   } else {
     const host = await httpsWorks(domain);
     F.push(host ? httpsOk(host) : { sev: 'info', area: 'Certifikáty', t: 'Certifikát sa nepodarilo overiť', d: 'V databáze certifikátov sme ho nenašli a priame spojenie cez HTTPS neprešlo. Otvorte svoj web a skontrolujte, či prehliadač nehlási chybu.' });
   }
-  out.subdomains = [...names].filter(n => n.endsWith(domain) && !n.startsWith('*.')).sort();
+  out.subdomains = [...names].filter(n => n.endsWith('.' + domain) && !n.startsWith('*.')).sort();
 }
 
 /* zabudnuté a osirelé subdomény */
@@ -560,12 +567,15 @@ async function checkSubdomains(domain, F, out) {
       try {
         const j = await dns(name, 'A'), ans = j.Answer || [];
         const cname = ans.filter(a => a.type === 5).map(a => a.data.replace(/\.$/, '')).pop();
-        const ips = ans.filter(a => a.type === 1).map(a => a.data);
+        const ips = ans.filter(a => a.type === 1).map(a => a.data).sort();
         if (cname && j.Status === 3) orphans.push({ name, cname });
         else if (ips.length) alive.push({ name, ips });
       } catch { failed++; }
     }
   }));
+  /* rovnaké poradie pri každej kontrole */
+  const byName = (a, b) => names.indexOf(a.name) - names.indexOf(b.name);
+  alive.sort(byName); orphans.sort(byName);
   if (names.length && failed === names.length) { F.push({ sev: 'info', area: 'Subdomény', t: 'Kontrola subdomén sa nepodarila', d: 'DNS služba neodpovedala.' }); return; }
   out.subdomains = [...new Set([...(out.subdomains || []), ...alive.map(a => a.name)])].sort();
 
@@ -578,7 +588,7 @@ async function checkSubdomains(domain, F, out) {
   for (const a of alive) for (const ip of a.ips) if (!mainIps.has(ip) && !/^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip) && !others.has(ip)) others.set(ip, a.name);
   await Promise.all([...others].slice(0, 5).map(async ([ip, name]) => {
     try {
-      const r = await getJSON(`https://internetdb.shodan.io/${ip}`, 12000);
+      const r = await getRetry(`https://internetdb.shodan.io/${ip}`, 12000);
       const bad = r.ok ? (r.data.ports || []).filter(x => RISKY[x]) : [];
       if (bad.length) F.push({ ports: bad, sev: 'high', area: 'Subdomény', t: `${name}: rizikové porty ${bad.join(', ')}`, d: `Subdoména beží na inom serveri (IP ${ip}) a má do internetu otvorené služby, ktoré útočníci skúšajú.`, fix: 'Porty zatvorte alebo sa obráťte na správcu servera.' });
     } catch {}
@@ -603,9 +613,19 @@ async function checkLookalikes(domain, F, out) {
   const withMail = out.look.filter(x => x.mail).length;
   if (withMail) F.push({ sev: 'low', area: 'Falošné domény', t: `${withMail}× podobná doména s e-mailovým serverom`, d: 'Z takej domény sa dajú posielať falošné faktúry a phishing. Ak nie sú vaše, preverte ich v tabuľke nižšie.', fix: 'Najprv overte, komu patria – nemusí ísť o podvod. Ak vás niekto napodobňuje, nahláste to registrátorovi a upozornite zákazníkov.' });
   else if (out.look.length) F.push({ sev: 'low', area: 'Falošné domény', t: `${out.look.length}× zaregistrovaná podobná doména`, d: 'Zatiaľ bez e-mailového servera. Môžu byť nevinné, ale oplatí sa ich sledovať.' });
+  else if (failed) F.push({ sev: 'info', area: 'Falošné domény', t: 'Podobné domény sa nepodarilo overiť celé', d: 'Časť dopytov zlyhala. Skúste kontrolu zopakovať.' });
   else F.push({ sev: 'ok', area: 'Falošné domény', t: 'Nenašli sme zaregistrované podobné domény', d: `Skontrolovaných variantov: ${cands.length}.` });
 }
 
+/* zdroj, ktorý práve neodpovedal, skúsime po chvíli ešte raz */
+async function getRetry(url, ms) {
+  try {
+    const r = await getJSON(url, ms);
+    if (r.ok || (r.status !== 429 && r.status < 500)) return r;
+  } catch {}
+  await new Promise(r => setTimeout(r, 1500));
+  return getJSON(url, ms);
+}
 const RISKY = {
   23: ['Telnet', 'crit'], 445: ['SMB – zdieľanie súborov Windows', 'crit'], 3389: ['RDP – vzdialená plocha Windows', 'crit'],
   5900: ['VNC – vzdialená plocha', 'crit'], 27017: ['MongoDB databáza', 'crit'], 6379: ['Redis', 'crit'],
@@ -617,13 +637,13 @@ const RISKY = {
 const KEV_URL = 'https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json';
 
 async function checkPorts(domain, F, out) {
-  const ips = [...new Set([...(await records(domain, 'A').catch(() => [])), ...(await records('www.' + domain, 'A').catch(() => []))])].slice(0, 3);
+  const ips = [...new Set([...(await records(domain, 'A').catch(() => [])), ...(await records('www.' + domain, 'A').catch(() => []))])].sort().slice(0, 3);
   out.hosts = [];
   if (!ips.length) { F.push({ sev: 'info', area: 'Server', t: 'Doména nemá IP adresu servera', d: 'Kontrolu portov sme preskočili.' }); return; }
   let failed = 0;
   for (const ip of ips) {
     try {
-      const r = await getJSON(`https://internetdb.shodan.io/${ip}`, 12000);
+      const r = await getRetry(`https://internetdb.shodan.io/${ip}`, 12000);
       if (r.status === 404) { out.hosts.push({ ip, ports: [], vulns: [], none: true }); continue; }
       if (!r.ok) throw new Error('HTTP ' + r.status);
       out.hosts.push({ ip, ports: r.data.ports || [], vulns: r.data.vulns || [], hostnames: r.data.hostnames || [] });
@@ -645,7 +665,7 @@ async function checkPorts(domain, F, out) {
   out.kev = [];
   if (vulns.length) {
     try {
-      const r = await getJSON(KEV_URL, 15000);
+      const r = await getRetry(KEV_URL, 15000);
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const have = new Set(vulns);
       out.kev = r.data.vulnerabilities.filter(v => have.has(v.cveID));
