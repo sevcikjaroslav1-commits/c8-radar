@@ -2,6 +2,6 @@ plugins { id 'com.android.application' }
 android {
   namespace 'sk.vespal.c8radar'
   compileSdk 36
-  defaultConfig { applicationId 'sk.vespal.c8radar'; minSdk 24; targetSdk 36; versionCode 11; versionName '2.8' }
+  defaultConfig { applicationId 'sk.vespal.c8radar'; minSdk 24; targetSdk 36; versionCode 12; versionName '2.9' }
   compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

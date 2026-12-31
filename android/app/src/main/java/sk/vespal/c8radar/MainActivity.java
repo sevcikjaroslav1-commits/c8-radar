@@ -9,6 +9,12 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.net.ConnectivityManager;
+import android.net.LinkAddress;
+import android.net.LinkProperties;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.RouteInfo;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.SpannableString;
@@ -29,6 +35,10 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.IOException;
+import java.net.DatagramSocket;
+import java.net.Inet4Address;
+import java.net.Socket;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.LinkedHashMap;
@@ -142,6 +152,7 @@ public class MainActivity extends Activity {
         buildIntro();
 
         addChecks(root);
+        addNetwork(root);
         addProtection(root);
         TextView footer = text("© 2026 RadarC8 · prevádzkuje VESPAL s. r. o. · Výsledok je orientačný. · verzia " + version(), 12, MUTED, false);
         footer.setGravity(Gravity.CENTER);
@@ -248,6 +259,146 @@ public class MainActivity extends Activity {
     private void resetCards() {
         for (String k : cards.keySet()) cardState(k, false, false);
         checkStatus.setVisibility(View.GONE);
+    }
+
+    /* ---------- Moja sieť ---------- */
+    private LinearLayout netList;
+    private TextView netStatus, netGo;
+
+    private void addNetwork(LinearLayout root) {
+        LinearLayout body = card();
+        body.addView(text("Ukáže router a zariadenia, ktoré sú práve v tej istej Wi-Fi ako váš telefón. Kontrolujte len svoju sieť alebo sieť, kde to máte dovolené. Zoznam ostáva v telefóne, nikam ho neposielame.", 14, MUTED, false));
+        netGo = button("Hľadať zariadenia", SEV_COLOR[Scanner.OK], BG);
+        netGo.setOnClickListener(v -> scanNetwork());
+        body.addView(netGo, gap(12));
+        netStatus = text("", 14, CYAN, true);
+        netStatus.setVisibility(View.GONE);
+        body.addView(netStatus, gap(10));
+        netList = column();
+        body.addView(netList);
+        body.addView(text("Vypnuté a spiace zariadenia sa nemusia ukázať. Android appkám neukazuje MAC adresy, preto sa výrobca nedá zistiť vždy. Cudzie zariadenie: zmeňte heslo Wi-Fi a vypnite WPS v routeri.", 13, MUTED, false), gap(12));
+        root.addView(foldable("📶 Moja sieť", SEV_COLOR[Scanner.OK], 0xFF0F2A22, body, false), gap(20));
+    }
+
+    private void netSay(String s, int color) {
+        netStatus.setText(s);
+        netStatus.setTextColor(color);
+        netStatus.setVisibility(View.VISIBLE);
+    }
+
+    private void scanNetwork() {
+        ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+        Network wifi = null;
+        String own = null, gate = null;
+        for (Network n : cm.getAllNetworks()) {
+            NetworkCapabilities c = cm.getNetworkCapabilities(n);
+            LinkProperties p = cm.getLinkProperties(n);
+            if (c == null || p == null || c.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) continue;
+            if (!c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) && !c.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) continue;
+            for (LinkAddress a : p.getLinkAddresses())
+                if (a.getAddress() instanceof Inet4Address && a.getAddress().isSiteLocalAddress()) {
+                    wifi = n;
+                    own = a.getAddress().getHostAddress();
+                }
+            for (RouteInfo r : p.getRoutes())
+                if (r.isDefaultRoute() && r.getGateway() instanceof Inet4Address && !r.getGateway().isAnyLocalAddress()) gate = r.getGateway().getHostAddress();
+            if (own != null) break;
+        }
+        netList.removeAllViews();
+        if (own == null) {
+            netSay("Telefón nie je pripojený na Wi-Fi. Pripojte sa a skúste znova.", SEV_COLOR[Scanner.HIGH]);
+            return;
+        }
+        final Network net = wifi;
+        final String ip = own, gateway = gate;
+        netGo.setEnabled(false);
+        netGo.setAlpha(0.5f);
+        netSay("Hľadám zariadenia… 0 %", CYAN);
+        new Thread(() -> {
+            List<LanScanner.Device> found = null;
+            try {
+                found = new LanScanner(new LanScanner.Binder() {
+                    @Override
+                    public void bind(Socket s) throws IOException { net.bindSocket(s); }
+
+                    @Override
+                    public void bind(DatagramSocket s) throws IOException { net.bindSocket(s); }
+                }).scan(ip, gateway, (done, total) -> {
+                    int pct = done * 100 / total;
+                    if (done % 10 == 0) runOnUiThread(() -> { if (!netGo.isEnabled()) netSay(pct >= 98 ? "Zisťujem, čo sú zač…" : "Hľadám zariadenia… " + pct + " %", CYAN); });
+                });
+            } catch (InterruptedException | RuntimeException ignored) { }
+            final List<LanScanner.Device> list = found;
+            runOnUiThread(() -> {
+                if (isFinishing()) return;
+                netGo.setEnabled(true);
+                netGo.setAlpha(1f);
+                if (list == null) netSay("Hľadanie sa nepodarilo. Skúste to znova.", SEV_COLOR[Scanner.CRIT]);
+                else showDevices(list, gateway == null ? "" : gateway);
+            });
+        }).start();
+    }
+
+    /* zapamätané zariadenie; ak na tej istej adrese zrazu vyzerá inak, treba ho overiť */
+    private String[] known(LanScanner.Device d, String gateway) {
+        String[] v = getSharedPreferences("siet", MODE_PRIVATE).getString(gateway + "|" + d.ip, "").split("\t", 2);
+        return v.length == 2 ? v : null;
+    }
+
+    private void remember(LanScanner.Device d, String gateway, String name) {
+        getSharedPreferences("siet", MODE_PRIVATE).edit().putString(gateway + "|" + d.ip, d.label() + "\t" + name.replace("\t", " ")).apply();
+    }
+
+    private void showDevices(List<LanScanner.Device> list, String gateway) {
+        netList.removeAllViews();
+        int fresh = 0;
+        for (LanScanner.Device d : list) {
+            String[] k = known(d, gateway);
+            boolean changed = k != null && !k[0].equals(d.label()), isNew = !d.router && !d.self && (k == null || changed);
+            boolean named = k != null && !k[1].isEmpty();
+            if (isNew) fresh++;
+            LinearLayout c = column();
+            c.setBackground(box(0xFF0F172A, LINE, 12));
+            c.setPadding(dp(14), dp(12), dp(14), dp(12));
+            LinearLayout top = row();
+            top.addView(chip(d.router ? "ROUTER" : d.self ? "TENTO TELEFÓN" : changed ? "OVERTE, VYZERÁ INAK" : isNew ? "NOVÉ" : "MOJE", d.router || d.self ? Scanner.LOW : isNew ? Scanner.HIGH : Scanner.OK));
+            TextView ip = text(d.ip, 13, MUTED, false);
+            ip.setPadding(dp(10), 0, 0, 0);
+            top.addView(ip);
+            c.addView(top);
+            if (!d.self) c.addView(text(named ? k[1] : d.label(), 16, TEXT, true), gap(6));
+            String more = (named ? d.label() : "") + (d.info.isEmpty() ? "" : (named ? " · " : "") + d.info);
+            if (!more.isEmpty()) c.addView(text(more, 13, MUTED, false), gap(2));
+            if (!d.router && !d.self) {
+                LinearLayout actions = row();
+                if (isNew) {
+                    TextView mine = small("Je moje", LINE, LINE, TEXT);
+                    mine.setOnClickListener(v -> {
+                        remember(d, gateway, named ? k[1] : "");
+                        showDevices(list, gateway);
+                    });
+                    actions.addView(mine);
+                }
+                TextView rename = small("Pomenovať", LINE, LINE, TEXT);
+                rename.setOnClickListener(v -> {
+                    EditText e = new EditText(this);
+                    e.setSingleLine(true);
+                    e.setHint("napr. kamera na dvore");
+                    if (named) e.setText(k[1]);
+                    new AlertDialog.Builder(this).setTitle("Pomenovať " + d.ip).setView(e)
+                            .setPositiveButton("Uložiť", (dl, w) -> {
+                                remember(d, gateway, e.getText().toString().trim());
+                                showDevices(list, gateway);
+                            }).setNegativeButton("Zrušiť", null).show();
+                });
+                LinearLayout.LayoutParams l = wrap();
+                if (isNew) l.leftMargin = dp(8);
+                actions.addView(rename, l);
+                c.addView(actions, gap(10));
+            }
+            netList.addView(c, gap(8));
+        }
+        netSay("Nájdené: " + list.size() + " vrátane telefónu. Neoznačené ako moje: " + fresh + ".", fresh > 0 ? SEV_COLOR[Scanner.HIGH] : SEV_COLOR[Scanner.OK]);
     }
 
     private void addProtection(LinearLayout root) {
