@@ -205,7 +205,7 @@ RadarC8</a></div>
 <div class="hero-main">
 <form id="f">
 <label for="d" class="sr">Doména</label>
-<input id="d" name="d" type="text" placeholder="vasafirma.sk" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+<input id="d" name="d" type="text" inputmode="url" placeholder="vasafirma.sk" autocomplete="off" autocapitalize="off" spellcheck="false" required>
 <button id="go" type="submit">Skontrolovať zadarmo</button>
 </form>
 <p class="note">Bez registrácie · Nič neukladáme a nič aktívne neskenujeme · Verejné zdroje: Google a Cloudflare DNS, crt.sh, Shodan InternetDB, RDAP</p>
@@ -343,7 +343,8 @@ const txtJoin = s => s.replace(/^"|"$/g, '').replace(/"\s*"/g, '');
 
 /* ---------- vstup ---------- */
 function normalize(input) {
-  let s = input.trim().toLowerCase();
+  /* klávesnica v mobile rada vloží medzeru za bodku alebo čiarku namiesto bodky */
+  let s = input.replace(/[\s\u200B]+/g, '').replace(/,/g, '.').toLowerCase();
   if (!s) return null;
   if (!/^[a-z]+:\/\//.test(s)) s = 'http://' + s;
   let host;
