@@ -205,7 +205,7 @@ RadarC8</a></div>
 <div class="hero-main">
 <form id="f">
 <label for="d" class="sr">Doména</label>
-<input id="d" name="d" type="text" inputmode="url" placeholder="vasafirma.sk" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+<input id="d" name="d" type="text" inputmode="url" placeholder="vasafirma.sk" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" required>
 <button id="go" type="submit">Skontrolovať zadarmo</button>
 </form>
 <p class="note">Bez registrácie · Nič neukladáme a nič aktívne neskenujeme · Verejné zdroje: Google a Cloudflare DNS, crt.sh, Shodan InternetDB, RDAP</p>
@@ -1053,7 +1053,7 @@ function alertBox(msg) {
 async function run(input) {
   const host = normalize(input);
   if (!host) { alertBox('Zadajte platnú doménu, napr. vasafirma.sk'); return; }
-  const domain = baseDomain(host);
+  let domain = baseDomain(host);
   $('#d').value = domain;
   history.replaceState(null, '', '?d=' + encodeURIComponent(domain));
   $('#go').disabled = true; $('#results').style.display = 'none';
@@ -1066,8 +1066,20 @@ async function run(input) {
     { k: 'cert', t: 'Certifikát' }, { k: 'reg', t: 'Expirácia' }, { k: 'look', t: 'Falošné domény' }, { k: 'subs', t: 'Subdomény' }]);
   try {
     mark('exist', 'run');
-    const ns = await dns(domain, 'NS');
-    if (ns.Status === 3) { alertBox(`Doména ${domain} neexistuje.`); return; }
+    let ns = await dns(domain, 'NS');
+    /* klávesnica v mobile rada doplní diakritiku (cas.sk → čas.sk), vtedy skúsime meno bez nej */
+    if (ns.Status === 3) {
+      const plain = normalize(input.normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+      if (plain && baseDomain(plain) !== domain) {
+        const again = await dns(baseDomain(plain), 'NS');
+        if (again.Status !== 3) {
+          ns = again; domain = baseDomain(plain);
+          $('#d').value = domain;
+          history.replaceState(null, '', '?d=' + encodeURIComponent(domain));
+        }
+      }
+    }
+    if (ns.Status === 3) { alertBox(`Doména „${input.trim()}“ neexistuje. Skontrolujte, či ju klávesnica nezmenila.`); return; }
     mark('exist', 'done');
     const task = async (k, fn) => { mark(k, 'run'); try { await fn(); } catch (e) { broken.push(k); F.push({ sev: 'info', area: 'Kontrola', t: 'Časť kontroly zlyhala', d: String(e.message || e) }); } mark(k, 'done'); };
     await Promise.all([
