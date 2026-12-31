@@ -724,10 +724,10 @@ function askForm(domain, score) {
         body: JSON.stringify({ name: name.value, email: mail.value, message: text.value, _subject: subject, _honey: trap.value })
       });
       const out = await res.json();
-      if (!res.ok || String(out.success) !== 'true') throw new Error();
+      if (!res.ok || String(out.success) !== 'true') throw new Error(out.message || 'chyba ' + res.status);
       info.textContent = 'Správa bola odoslaná. Ozveme sa vám e-mailom.';
-    } catch {
-      info.textContent = 'Správu sa nepodarilo odoslať. Napíšte nám, prosím, priamo na ' + SHIELD.email + '.';
+    } catch (err) {
+      info.textContent = 'Správu sa nepodarilo odoslať. Napíšte nám, prosím, priamo na ' + SHIELD.email + '. (Dôvod: ' + String(err.message).slice(0, 200) + ')';
       send.disabled = false;
     }
   });
