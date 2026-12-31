@@ -692,7 +692,9 @@ async function checkRegistration(domain, F) {
 /* Ponuka opravy je vypnutá. Po zápise živnosti nastavte offer: true a doplňte email. */
 const SHIELD = { offer: false, email: 'radarc8security@gmail.com' };
 
-/* formulár pre záujemcu o opravu; správu doručí služba FormSubmit na SHIELD.email */
+/* formulár pre záujemcu o opravu; správu doručí služba Web3Forms na SHIELD.email */
+/* prístupový kľúč Web3Forms je verejný, patrí do kódu stránky */
+const FORM_KEY = '30b2fe49-5bbc-4ba1-98ee-619d9610352d';
 function askForm(domain, score) {
   const old = document.querySelector('dialog.ask');
   if (old) old.remove();
@@ -700,23 +702,36 @@ function askForm(domain, score) {
   const mail = el('input', { name: 'email', type: 'email', required: '', maxlength: '120', autocomplete: 'email' });
   const text = el('textarea', { name: 'message', rows: '7', required: '', maxlength: '2000' });
   text.value = `Dobrý deň,\n\nmám záujem o opravu nálezov pre doménu ${domain} (skóre ${score} %).\n\nĎakujem`;
-  const trap = el('input', { class: 'hp', name: '_honey', tabindex: '-1', autocomplete: 'off', 'aria-hidden': 'true' });
+  const trap = el('input', { class: 'hp', name: 'botcheck', tabindex: '-1', autocomplete: 'off', 'aria-hidden': 'true' });
   const info = el('p', { class: 'small', role: 'status' });
   const send = el('button', { type: 'submit' }, 'Odoslať');
   const close = el('button', { type: 'button', class: 'x' }, 'Zavrieť');
   const subject = 'RadarC8 – oprava domény ' + domain;
-  const form = el('form', { action: 'https://formsubmit.co/' + SHIELD.email, method: 'POST', target: '_blank' }, el('h3', {}, 'Opravíme to za Vás'),
-    el('input', { type: 'hidden', name: '_subject', value: subject }),
+  const form = el('form', {}, el('h3', {}, 'Opravíme to za Vás'),
     el('label', {}, 'Vaše meno', name), el('label', {}, 'Váš e-mail', mail), el('label', {}, 'Správa', text), trap,
     el('div', { class: 'row' }, send, close), info,
-    el('p', { class: 'small' }, 'Meno, e-mail a správa sa nám pošlú cez službu FormSubmit a použijeme ich len na odpoveď. Môžete napísať aj priamo na ',
+    el('p', { class: 'small' }, 'Meno, e-mail a správa sa nám pošlú cez službu Web3Forms a použijeme ich len na odpoveď. Môžete napísať aj priamo na ',
       el('a', { href: `mailto:${SHIELD.email}?subject=${encodeURIComponent(subject)}` }, SHIELD.email), '.'));
   const box = el('dialog', { class: 'ask noprint' }, form);
   close.addEventListener('click', () => box.close());
   box.addEventListener('close', () => box.remove());
-  /* obyčajné odoslanie formulára: FormSubmit otvorí vlastnú stránku na novej karte */
-  form.addEventListener('submit', () => {
-    info.textContent = 'Odoslanie pokračuje na novej karte. Ak sa nič neotvorilo, napíšte nám priamo na ' + SHIELD.email + '.';
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    send.disabled = true;
+    info.textContent = 'Odosielam…';
+    try {
+      const res = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ access_key: FORM_KEY, subject, from_name: 'RadarC8', name: name.value, email: mail.value, message: text.value, botcheck: trap.value })
+      });
+      const out = await res.json();
+      if (!res.ok || out.success !== true) throw new Error(out.message || 'chyba ' + res.status);
+      info.textContent = 'Správa bola odoslaná. Ozveme sa vám e-mailom.';
+    } catch (err) {
+      info.textContent = 'Správu sa nepodarilo odoslať. Napíšte nám, prosím, priamo na ' + SHIELD.email + '. (Dôvod: ' + String(err.message).slice(0, 200) + ')';
+      send.disabled = false;
+    }
   });
   document.body.append(box);
   box.showModal();
