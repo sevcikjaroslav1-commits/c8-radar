@@ -158,6 +158,9 @@ public class MainActivity extends Activity {
         intro.addView(answer("Môže niekto posielať e-maily vo vašom mene?", "NIE", Scanner.OK, "Falošné e-maily z vašej adresy majú príjemcovia zahodiť alebo dať do spamu."), gap(8));
         intro.addView(answer("Sú na serveri otvorené rizikové služby?", "ÁNO", Scanner.CRIT, "Útočník cez ne môže skúšať heslá a dostať sa k údajom."), gap(8));
         intro.addView(answer("Existujú domény podobné vašej?", "ÁNO", Scanner.MED, "Niekto z nich môže písať vašim zákazníkom. Overte, komu patria."), gap(8));
+        intro.addView(answer("Má server známe bezpečnostné chyby?", "MOŽNO", Scanner.CRIT, "Cez neaktualizovaný softvér sa dá dostať dnu aj bez hesla."), gap(8));
+        intro.addView(answer("Dajú sa zneužiť zabudnuté adresy vášho webu?", "ÁNO", Scanner.HIGH, "Podvodník môže na starej adrese zobraziť falošnú stránku pod vaším menom."), gap(8));
+        intro.addView(answer("Môže vám vypadnúť web alebo doména?", "NIE", Scanner.OK, "Certifikát platí a registrácia domény čoskoro nekončí."), gap(8));
     }
 
     /* postup v jednom nízkom riadku, aby nezaberal miesto */

@@ -876,6 +876,43 @@ public class Scanner {
         else if (!r.looks.isEmpty()) a.add(new Answer(q3, "ÁNO", LOW, "Našli sme ich " + r.looks.size() + ", zatiaľ bez e-mailu. Môžu byť nevinné, ale dá sa na nich postaviť aj napodobenina vášho webu."));
         else if (r.lookFailed) a.add(unknown(q3));
         else a.add(new Answer(q3, "NENAŠLI", OK, "Z bežných napodobenín vášho názvu sme nenašli zaregistrovanú žiadnu."));
+
+        boolean exploited = false, orphan = false, old = false, subsOk = false, certOk = false, regOk = false;
+        int worst = OK;
+        StringBuilder expiry = new StringBuilder();
+        for (Finding f : r.findings) {
+            if (f.area.equals("Server") && f.sev == CRIT && f.title.contains("zneužívajú")) exploited = true;
+            if (f.area.equals("Subdomény")) {
+                if (f.title.startsWith("Osirelá")) orphan = true;
+                if (f.title.contains("zabudnutá")) old = true;
+                if (f.sev == OK || f.title.contains("neexistujúcu")) subsOk = true;
+            }
+            if (f.area.equals("Certifikáty") && f.sev == OK) certOk = true;
+            if (f.title.equals("Registrácia domény je v poriadku")) regOk = true;
+            if (f.sev <= MED && (f.area.equals("Certifikáty") || f.area.equals("Doména"))) {
+                worst = Math.min(worst, f.sev);
+                expiry.append(f.title).append(". ");
+            }
+        }
+        String q4 = "Má server známe bezpečnostné chyby?";
+        Set<String> cves = new LinkedHashSet<>();
+        for (Host h : r.hosts) cves.addAll(h.vulns);
+        if (exploited) a.add(new Answer(q4, "MOŽNO", CRIT, "Podľa verzie softvéru môže mať server chybu, ktorú útočníci práve zneužívajú. Cez takú chybu sa dá dostať dnu aj bez hesla. Nech to čo najskôr overí správca."));
+        else if (!cves.isEmpty()) a.add(new Answer(q4, "MOŽNO", HIGH, "Podľa verzie softvéru môže mať server známe chyby (" + cves.size() + "). Ak nie je aktualizovaný, útočník ich môže využiť na prienik. Nech to overí správca."));
+        else if (r.hosts.isEmpty() || r.portsFailed) a.add(unknown(q4));
+        else a.add(new Answer(q4, "NENAŠLI", OK, "Vo verejnej databáze nie sú pri serveri zapísané žiadne známe chyby. Aj tak ho pravidelne aktualizujte."));
+
+        String q5 = "Dajú sa zneužiť zabudnuté adresy vášho webu?";
+        if (orphan) a.add(new Answer(q5, "ÁNO", HIGH, "Adresa pod vašou doménou ukazuje na službu, ktorá už neexistuje. Ak ju obsadí podvodník, môže na nej zobraziť falošnú prihlasovaciu stránku pod vaším menom."));
+        else if (old) a.add(new Answer(q5, "MOŽNO", LOW, "Našli sme adresy, ktoré vyzerajú ako testovacie alebo staré. Bývajú slabšie chránené a útočník ich skúša ako prvé. Overte, či ich ešte potrebujete."));
+        else if (subsOk) a.add(new Answer(q5, "NENAŠLI", OK, "Medzi bežnými názvami sme nenašli zabudnutú adresu, ktorú by mohol niekto zneužiť."));
+        else a.add(unknown(q5));
+
+        String q6 = "Môže vám vypadnúť web alebo doména?";
+        if (expiry.length() > 0) a.add(new Answer(q6, "ÁNO", worst, expiry + "Ak to nevyriešite, návštevníci uvidia varovanie alebo prestane fungovať web aj pošta."));
+        else if (certOk && regOk) a.add(new Answer(q6, "NIE", OK, "Certifikát teraz platí a registrácia domény nekončí v najbližších 60 dňoch."));
+        else if (certOk) a.add(new Answer(q6, "OVERTE SI", INFO, "Certifikát teraz platí, ale dátum, dokedy máte zaplatenú doménu, nie je verejný. Pozrite si ho u registrátora a zapnite automatické predlžovanie."));
+        else a.add(unknown(q6));
         return a;
     }
 }

@@ -232,6 +232,9 @@ RadarC8</a></div>
 <div class="card wide"><span class="chip c-ok">NIE</span><strong>Môže niekto posielať e-maily vo vašom mene?</strong><span>Falošné e-maily z vašej adresy majú príjemcovia zahodiť alebo dať do spamu.</span></div>
 <div class="card wide"><span class="chip c-crit">ÁNO</span><strong>Sú na serveri otvorené rizikové služby?</strong><span>Útočník cez ne môže skúšať heslá a dostať sa k údajom.</span></div>
 <div class="card wide"><span class="chip c-med">ÁNO</span><strong>Existujú domény podobné vašej?</strong><span>Niekto z nich môže písať vašim zákazníkom. Overte, komu patria.</span></div>
+<div class="card wide"><span class="chip c-crit">MOŽNO</span><strong>Má server známe bezpečnostné chyby?</strong><span>Cez neaktualizovaný softvér sa dá dostať dnu aj bez hesla.</span></div>
+<div class="card wide"><span class="chip c-high">ÁNO</span><strong>Dajú sa zneužiť zabudnuté adresy vášho webu?</strong><span>Podvodník môže na starej adrese zobraziť falošnú stránku pod vaším menom.</span></div>
+<div class="card wide"><span class="chip c-ok">NIE</span><strong>Môže vám vypadnúť web alebo doména?</strong><span>Certifikát platí a registrácia domény čoskoro nekončí.</span></div>
 </div>
 </section>
 <section class="block noprint">
@@ -896,6 +899,29 @@ function answersPanel(F, out) {
   else if (look.length) rows.push(row(q3, 'ÁNO', 'low', `Našli sme ich ${look.length}, zatiaľ bez e-mailu. Môžu byť nevinné, ale dá sa na nich postaviť aj napodobenina vášho webu.`));
   else if (!out.look || out.lookFailed) rows.push(unknown(q3));
   else rows.push(row(q3, 'NENAŠLI', 'ok', 'Z bežných napodobenín vášho názvu sme nenašli zaregistrovanú žiadnu.'));
+
+  const q4 = 'Má server známe bezpečnostné chyby?';
+  const cves = new Set((out.hosts || []).flatMap(h => h.vulns)).size;
+  if (F.some(f => f.area === 'Server' && f.sev === 'crit' && f.t.includes('zneužívajú'))) rows.push(row(q4, 'MOŽNO', 'crit', 'Podľa verzie softvéru môže mať server chybu, ktorú útočníci práve zneužívajú. Cez takú chybu sa dá dostať dnu aj bez hesla. Nech to čo najskôr overí správca.'));
+  else if (cves) rows.push(row(q4, 'MOŽNO', 'high', `Podľa verzie softvéru môže mať server známe chyby (${cves}). Ak nie je aktualizovaný, útočník ich môže využiť na prienik. Nech to overí správca.`));
+  else if (!out.hosts || !out.hosts.length || out.portsFailed) rows.push(unknown(q4));
+  else rows.push(row(q4, 'NENAŠLI', 'ok', 'Vo verejnej databáze nie sú pri serveri zapísané žiadne známe chyby. Aj tak ho pravidelne aktualizujte.'));
+
+  const q5 = 'Dajú sa zneužiť zabudnuté adresy vášho webu?';
+  const subs = F.filter(f => f.area === 'Subdomény');
+  if (subs.some(f => f.t.startsWith('Osirelá'))) rows.push(row(q5, 'ÁNO', 'high', 'Adresa pod vašou doménou ukazuje na službu, ktorá už neexistuje. Ak ju obsadí podvodník, môže na nej zobraziť falošnú prihlasovaciu stránku pod vaším menom.'));
+  else if (subs.some(f => f.t.includes('zabudnutá'))) rows.push(row(q5, 'MOŽNO', 'low', 'Našli sme adresy, ktoré vyzerajú ako testovacie alebo staré. Bývajú slabšie chránené a útočník ich skúša ako prvé. Overte, či ich ešte potrebujete.'));
+  else if (subs.some(f => f.sev === 'ok' || f.t.includes('neexistujúcu'))) rows.push(row(q5, 'NENAŠLI', 'ok', 'Medzi bežnými názvami sme nenašli zabudnutú adresu, ktorú by mohol niekto zneužiť.'));
+  else rows.push(unknown(q5));
+
+  const q6 = 'Môže vám vypadnúť web alebo doména?';
+  const rank = ['crit', 'high', 'med'];
+  const expiry = F.filter(f => rank.includes(f.sev) && (f.area === 'Certifikáty' || f.area === 'Doména')).sort((a, b) => rank.indexOf(a.sev) - rank.indexOf(b.sev));
+  const certOk = F.some(f => f.area === 'Certifikáty' && f.sev === 'ok'), regOk = F.some(f => f.t === 'Registrácia domény je v poriadku');
+  if (expiry.length) rows.push(row(q6, 'ÁNO', expiry[0].sev, `${expiry.map(f => f.t).join('. ')}. Ak to nevyriešite, návštevníci uvidia varovanie alebo prestane fungovať web aj pošta.`));
+  else if (certOk && regOk) rows.push(row(q6, 'NIE', 'ok', 'Certifikát teraz platí a registrácia domény nekončí v najbližších 60 dňoch.'));
+  else if (certOk) rows.push(row(q6, 'OVERTE SI', 'info', 'Certifikát teraz platí, ale dátum, dokedy máte zaplatenú doménu, nie je verejný. Pozrite si ho u registrátora a zapnite automatické predlžovanie.'));
+  else rows.push(unknown(q6));
 
   return el('div', { class: 'answers' },
     el('div', { class: 'answers-head' }, el('h2', {}, 'Čo vám hrozí'), el('a', { href: '#security', class: 'noprint', onclick: () => { const d = $('#security details'); if (d) d.open = true; } }, 'RadarC8Security – ako to opraviť ↓')),
