@@ -128,10 +128,11 @@ dialog.ask .small a{color:#A78BFA}
 .card strong{font-size:17px;line-height:1.35;color:var(--white)}
 .card span{font-size:15px;line-height:1.6;color:var(--muted)}
 .card span.chip{align-self:flex-start;font-size:12px;line-height:1.5;color:var(--bg)}
-.step3{flex:1 1 280px;min-width:0;display:flex;gap:16px;align-items:flex-start}
-.step3 b{flex:none;width:44px;height:44px;border-radius:50%;background:var(--accent);color:var(--bg);display:flex;align-items:center;justify-content:center;font-size:18px}
-.step3 strong{display:block;font-size:18px;color:var(--white)}
-.step3 span{font-size:15px;color:var(--muted)}
+.how{list-style:none;display:flex;justify-content:center;gap:28px;margin:0 0 24px;padding:0;font-size:14px;line-height:1.25;color:var(--text)}
+.how li{display:flex;align-items:center;gap:8px}
+.how li:last-child{white-space:nowrap}
+.how b{flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--bg);font-size:13px;line-height:22px;text-align:center}
+@media (max-width:560px){.how{gap:10px;font-size:12px}.how li{gap:5px}.how b{width:18px;height:18px;font-size:11px;line-height:18px}}
 .purple{color:#A78BFA}
 .hero{padding:4px 0 12px;text-align:center}
 .hero h1{font-size:clamp(26px,3.4vw,34px);line-height:1.2;margin:0 auto 14px;max-width:none}
@@ -221,13 +222,8 @@ RadarC8</a></div>
 </div>
 <div id="progress" role="status" aria-live="polite"></div>
 </section>
-<section class="block noprint">
-<h2>Ako to funguje</h2>
-<div class="cards">
-<div class="step3"><b>1</b><div><strong>Zadajte doménu</strong><span>Napríklad vasafirma.sk a stlačte „Skontrolovať zadarmo“.</span></div></div>
-<div class="step3"><b>2</b><div><strong>Pozrite si výsledok</strong><span>Skóre a tri jasné odpovede bežnou rečou.</span></div></div>
-<div class="step3"><b>3</b><div><strong>Opravte to</strong><span>Podľa návodu sami alebo so správcom.</span></div></div>
-</div>
+<section class="noprint" aria-label="Ako to funguje">
+<ol class="how"><li><b>1</b>Zadajte doménu</li><li><b>2</b>Pozrite si výsledok</li><li><b>3</b>Opravte to</li></ol>
 </section>
 <section id="results" aria-live="polite"></section>
 <section id="demo" class="block noprint">

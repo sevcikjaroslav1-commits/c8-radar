@@ -160,24 +160,23 @@ public class MainActivity extends Activity {
         intro.addView(answer("Existujú domény podobné vašej?", "ÁNO", Scanner.MED, "Niekto z nich môže písať vašim zákazníkom. Overte, komu patria."), gap(8));
     }
 
+    /* postup v jednom nízkom riadku, aby nezaberal miesto */
     private void addHow(LinearLayout root) {
-        root.addView(heading("Ako to funguje"), gap(20));
-        String[][] how = {{"Zadajte doménu", "Napríklad vasafirma.sk a stlačte „Skontrolovať zadarmo“."},
-                {"Pozrite si výsledok", "Skóre a tri jasné odpovede bežnou rečou."},
-                {"Opravte to", "Podľa návodu sami alebo so správcom."}};
+        String[] how = {"Zadajte doménu", "Pozrite si výsledok", "Opravte to"};
+        float[] weight = {14, 17, 11};
+        LinearLayout line = row();
         for (int i = 0; i < how.length; i++) {
             LinearLayout r = row();
-            r.setGravity(Gravity.TOP);
-            TextView n = centered(text(String.valueOf(i + 1), 17, BG, true));
-            n.setBackground(box(CYAN, CYAN, 22));
-            r.addView(n, new LinearLayout.LayoutParams(dp(44), dp(44)));
-            LinearLayout t = column();
-            t.setPadding(dp(16), 0, 0, 0);
-            t.addView(text(how[i][0], 18, TEXT, true));
-            t.addView(text(how[i][1], 15, MUTED, false), gap(2));
+            TextView n = centered(text(String.valueOf(i + 1), 11, BG, true));
+            n.setIncludeFontPadding(false);
+            n.setBackground(box(CYAN, CYAN, 9));
+            r.addView(n, new LinearLayout.LayoutParams(dp(18), dp(18)));
+            TextView t = text(how[i], 12, TEXT, false);
+            t.setPadding(dp(5), 0, dp(4), 0);
             r.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-            root.addView(r, gap(16));
+            line.addView(r, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, weight[i]));
         }
+        root.addView(line, gap(10));
     }
 
     /* karty, na ktorých počas kontroly naskakujú zelené fajky */
