@@ -1,59 +1,473 @@
 package sk.vespal.c8radar;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Bundle;
-import android.print.PrintAttributes;
-import android.print.PrintManager;
-import android.webkit.JavascriptInterface;
-import android.webkit.WebResourceError;
-import android.webkit.WebResourceRequest;
-import android.webkit.WebView;
-import android.webkit.WebViewClient;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
 
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Natívna aplikácia RadarC8 – všetko sa kreslí priamo v Androide, bez webovej stránky. */
 public class MainActivity extends Activity {
-    private static final String HOME = "https://sevcikjaroslav1-commits.github.io/c8-radar/";
-    private WebView web;
+    private static final int BG = 0xFF0B1320, PANEL = 0xFF121B2F, LINE = 0xFF1E293B, TEXT = 0xFFF8FAFC,
+            MUTED = 0xFF94A3B8, CYAN = 0xFF22D3EE, PURPLE = 0xFF7C3AED, LILAC = 0xFFA78BFA;
+    private static final int[] SEV_COLOR = {0xFFF87171, 0xFFFBBF24, 0xFFF97316, 0xFFFACC15, 0xFF94A3B8, 0xFF4ADE80};
+    private static final String EMAIL = "radarc8security@gmail.com";
+
+    private EditText input;
+    private TextView go;
+    private RadarView radar;
+    private ScrollView scroll;
+    private LinearLayout intro, progress, results;
+    private final Map<String, TextView> steps = new LinkedHashMap<>();
+    private volatile int run;
+    private Scanner.Result last;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setStatusBarColor(0xFF0B1220);
-        getWindow().setNavigationBarColor(0xFF0B1220);
-        web = new WebView(this);
-        web.setBackgroundColor(0xFF0B1220);
-        web.getSettings().setJavaScriptEnabled(true);
-        web.getSettings().setDomStorageEnabled(true);
-        web.addJavascriptInterface(this, "C8App");
-        web.setWebViewClient(new WebViewClient() {
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-                if (r.getUrl().toString().startsWith(HOME)) return false;
-                try { startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl())); } catch (Exception ignored) { }
-                return true;
-            }
-            @Override
-            public void onPageFinished(WebView v, String url) {
-                v.evaluateJavascript("window.print=function(){C8App.print(document.title)}", null);
-            }
-            @Override
-            public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
-                if (r.isForMainFrame()) v.loadData("<body style='background:#0B1220;color:#E2E8F0;font-family:sans-serif;padding:32px'><h2>Bez pripojenia</h2><p>Zapnite internet a skúste znova.</p><p><a style='color:#22D3EE' href='" + HOME + "'>Skúsiť znova</a></p>", "text/html; charset=utf-8", "utf-8");
-            }
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        getWindow().setStatusBarColor(BG);
+        getWindow().setNavigationBarColor(BG);
+
+        scroll = new ScrollView(this);
+        scroll.setBackgroundColor(BG);
+        LinearLayout root = column();
+        root.setPadding(dp(16), dp(12), dp(16), dp(32));
+        root.setFocusableInTouchMode(true);
+        scroll.addView(root);
+        /* obsah nesmie zasahovať pod lištu hore, dole ani pod klávesnicu */
+        scroll.setOnApplyWindowInsetsListener((v, in) -> {
+            v.setPadding(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(), in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom());
+            return in;
         });
-        setContentView(web);
-        web.loadUrl(HOME);
+
+        TextView logo = text("RadarC8", 24, TEXT, true);
+        logo.setGravity(Gravity.CENTER);
+        root.addView(logo);
+        TextView badge = text("●  SYSTÉM VČASNÉHO VAROVANIA", 13, 0xFFA5F3FC, true);
+        badge.setBackground(box(0xFF0E2A3A, CYAN, 30));
+        badge.setPadding(dp(16), dp(8), dp(16), dp(8));
+        LinearLayout.LayoutParams bl = wrap();
+        bl.gravity = Gravity.CENTER_HORIZONTAL;
+        bl.topMargin = dp(8);
+        root.addView(badge, bl);
+
+        TextView h1 = text("Zistite, čo o vašej firme vidí hacker – skôr, než to využije.", 22, TEXT, true);
+        h1.setGravity(Gravity.CENTER);
+        root.addView(h1, gap(16));
+
+        radar = new RadarView(this);
+        root.addView(radar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(180)));
+
+        input = new EditText(this);
+        input.setHint("vasafirma.sk");
+        input.setHintTextColor(0xFF64748B);
+        input.setTextColor(TEXT);
+        input.setTextSize(18);
+        input.setSingleLine(true);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        input.setImeOptions(EditorInfo.IME_ACTION_GO);
+        input.setBackground(box(PANEL, 0xFF334155, 12));
+        input.setPadding(dp(16), dp(14), dp(16), dp(14));
+        input.setOnEditorActionListener((v, id, ev) -> {
+            start();
+            return true;
+        });
+        root.addView(input, gap(12));
+
+        go = button("Skontrolovať zadarmo", CYAN, BG);
+        go.setOnClickListener(v -> start());
+        root.addView(go, gap(10));
+        TextView note = text("Bez registrácie · Nič neukladáme a nič aktívne neskenujeme · Verejné zdroje: Google a Cloudflare DNS, crt.sh, Shodan InternetDB, RDAP", 12, MUTED, false);
+        note.setGravity(Gravity.CENTER);
+        root.addView(note, gap(8));
+
+        progress = column();
+        root.addView(progress, gap(8));
+        results = column();
+        root.addView(results);
+
+        intro = column();
+        root.addView(intro);
+        buildIntro();
+
+        addProtection(root);
+        TextView footer = text("© 2026 RadarC8 · prevádzkuje VESPAL s. r. o. · Výsledok je orientačný.", 12, MUTED, false);
+        footer.setGravity(Gravity.CENTER);
+        root.addView(footer, gap(24));
+
+        setContentView(scroll);
+        root.requestFocus();
     }
 
-    @JavascriptInterface
-    public void print(final String title) {
-        runOnUiThread(() -> ((PrintManager) getSystemService(Context.PRINT_SERVICE))
-            .print(title, web.createPrintDocumentAdapter(title), new PrintAttributes.Builder().build()));
+    /* ---------- úvodná obrazovka ---------- */
+    private void buildIntro() {
+        intro.addView(heading("Ako to funguje"), gap(20));
+        String[][] how = {{"1  Zadajte doménu", "Napríklad vasafirma.sk a stlačte „Skontrolovať zadarmo“."},
+                {"2  Pozrite si výsledok", "Skóre a tri jasné odpovede bežnou rečou."},
+                {"3  Opravte to", "Podľa návodu sami alebo so správcom."}};
+        for (String[] s : how) {
+            LinearLayout c = card();
+            c.addView(text(s[0], 16, CYAN, true));
+            c.addView(text(s[1], 14, MUTED, false), gap(4));
+            intro.addView(c, gap(8));
+        }
+        intro.addView(heading("Čo vám hrozí"), gap(20));
+        intro.addView(text("Ukážka výsledku pre vymyslenú firmu vasafirma.sk", 13, MUTED, false));
+        intro.addView(answer("Môže niekto posielať e-maily vo vašom mene?", "NIE", Scanner.OK, "Falošné e-maily z vašej adresy majú príjemcovia zahodiť alebo dať do spamu."), gap(8));
+        intro.addView(answer("Sú na serveri otvorené rizikové služby?", "ÁNO", Scanner.CRIT, "Útočník cez ne môže skúšať heslá a dostať sa k údajom."), gap(8));
+        intro.addView(answer("Existujú domény podobné vašej?", "ÁNO", Scanner.MED, "Niekto z nich môže písať vašim zákazníkom. Overte, komu patria."), gap(8));
+    }
+
+    private void addProtection(LinearLayout root) {
+        LinearLayout body = column();
+        for (String[] group : Texts.PROTECT) {
+            LinearLayout c = card();
+            c.addView(text(group[0], 16, TEXT, true));
+            for (int i = 1; i < group.length; i++) c.addView(text("•  " + group[i], 14, MUTED, false), gap(6));
+            body.addView(c, gap(8));
+        }
+        body.addView(text("Tieto kroky riziko výrazne znižujú, úplnú istotu však nedá nič. Ak vám už ukradli peniaze, hneď volajte banku a políciu (158).", 13, MUTED, false), gap(10));
+        root.addView(foldable("🛡️ Ako sa chrániť pred útokom", CYAN, 0xFF0E2A3A, body, true), gap(20));
+    }
+
+    /* ---------- kontrola ---------- */
+    private void start() {
+        final String value = input.getText().toString();
+        if (Scanner.normalize(value) == null) {
+            message("Zadajte platnú doménu, napr. vasafirma.sk");
+            return;
+        }
+        InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+        imm.hideSoftInputFromWindow(input.getWindowToken(), 0);
+        final int id = ++run;
+        go.setEnabled(false);
+        go.setAlpha(0.5f);
+        results.removeAllViews();
+        intro.setVisibility(View.GONE);
+        radar.show(null);
+        progress.removeAllViews();
+        steps.clear();
+        for (String[] s : Scanner.STEPS) {
+            TextView t = text("○  " + s[1], 15, MUTED, false);
+            steps.put(s[0], t);
+            progress.addView(t, gap(4));
+        }
+        new Thread(() -> {
+            try {
+                Scanner.Result r = new Scanner().scan(value, (key, done) -> runOnUiThread(() -> step(id, key, done)));
+                runOnUiThread(() -> finishRun(id, r, null));
+            } catch (Scanner.ScanException e) {
+                runOnUiThread(() -> finishRun(id, null, e.getMessage()));
+            } catch (Exception e) {
+                runOnUiThread(() -> finishRun(id, null, "Kontrola sa nepodarila. Skúste to znova."));
+            }
+        }).start();
+    }
+
+    private void step(int id, String key, boolean done) {
+        TextView t = steps.get(key);
+        if (id != run || t == null) return;
+        for (String[] s : Scanner.STEPS) {
+            if (!s[0].equals(key)) continue;
+            t.setText((done ? "✓  " : "●  ") + s[1]);
+            t.setTextColor(done ? SEV_COLOR[Scanner.OK] : CYAN);
+        }
+    }
+
+    private void finishRun(int id, Scanner.Result r, String error) {
+        if (id != run || isFinishing()) return;
+        go.setEnabled(true);
+        go.setAlpha(1f);
+        progress.removeAllViews();
+        if (r == null) {
+            intro.setVisibility(View.VISIBLE);
+            message(error);
+            return;
+        }
+        last = r;
+        input.setText(r.domain);
+        render(r);
+    }
+
+    private void message(String m) {
+        progress.removeAllViews();
+        progress.addView(text(m, 15, SEV_COLOR[Scanner.CRIT], false));
+    }
+
+    /* ---------- výsledky ---------- */
+    private void render(Scanner.Result r) {
+        radar.show(r);
+        results.removeAllViews();
+        int score = r.score();
+        int color = score >= 80 ? SEV_COLOR[Scanner.OK] : score >= 55 ? SEV_COLOR[Scanner.HIGH] : SEV_COLOR[Scanner.CRIT];
+        LinearLayout head = card();
+        head.setGravity(Gravity.CENTER_HORIZONTAL);
+        head.addView(centered(text(score + " %", 44, color, true)));
+        head.addView(centered(text(r.domain + ": " + (score >= 80 ? "Dobré zabezpečenie" : score >= 55 ? "Zvýšené riziko" : "Vysoké riziko"), 18, TEXT, true)));
+        StringBuilder counts = new StringBuilder();
+        for (int s = Scanner.CRIT; s <= Scanner.LOW; s++)
+            if (r.count(s) > 0) counts.append(r.count(s)).append("× ").append(Scanner.SEV_LABEL[s]).append("   ");
+        counts.append(r.count(Scanner.OK)).append("× OK");
+        head.addView(centered(text(counts.toString(), 13, MUTED, false)), gap(6));
+        TextView share = button("Zdieľať report", LINE, TEXT);
+        share.setOnClickListener(v -> share(r));
+        head.addView(share, gap(10));
+        results.addView(head, gap(8));
+
+        results.addView(heading("Čo vám hrozí"), gap(20));
+        for (Scanner.Answer a : Scanner.summary(r)) results.addView(answer(a.question, a.chip, a.sev, a.text), gap(8));
+        results.addView(fixButton(r), gap(14));
+
+        results.addView(heading("Výsledky kontroly"), gap(20));
+        results.addView(text("Najzávažnejšie hore.", 13, MUTED, false));
+        for (Scanner.Finding f : r.findings) results.addView(finding(f, r.domain), gap(8));
+
+        /* RadarC8Security – návody a pod posledným z nich tlačidlo */
+        LinearLayout body = column();
+        body.addView(text("Návody krok za krokom podľa toho, čo Radar našiel. Pred každou zmenou si odložte pôvodné nastavenie.", 13, MUTED, false), gap(8));
+        for (String[] g : Texts.guides(r)) {
+            LinearLayout list = column();
+            for (int i = 1; i < g.length; i++) list.addView(text(i + ".  " + g[i], 14, MUTED, false), gap(8));
+            body.addView(foldable(g[0], TEXT, PANEL, list, false), gap(8));
+        }
+        body.addView(fixButton(r), gap(14));
+        results.addView(foldable("RadarC8Security – ako to opraviť", LILAC, 0xFF1E1638, body, false), gap(20));
+
+        if (!r.hosts.isEmpty()) {
+            results.addView(heading("Server: porty a zraniteľnosti"), gap(20));
+            for (Scanner.Host h : r.hosts) {
+                LinearLayout c = card();
+                c.addView(text(h.ip, 16, TEXT, true));
+                StringBuilder ports = new StringBuilder();
+                for (int p : h.ports) ports.append(ports.length() > 0 ? ", " : "").append(p).append(Scanner.RISKY.containsKey(p) ? " ⚠" : "");
+                c.addView(text("Otvorené porty: " + (h.ports.isEmpty() ? "–" : ports), 14, MUTED, false), gap(4));
+                List<String> v = h.vulns;
+                c.addView(text("Známe zraniteľnosti: " + (v.isEmpty() ? "žiadne" : v.size()), 14, MUTED, false), gap(4));
+                if (!v.isEmpty()) {
+                    TextView all = text(String.join(", ", v), 13, CYAN, false);
+                    all.setTextIsSelectable(true);
+                    c.addView(foldable("Zoznam CVE", CYAN, PANEL, all, false), gap(6));
+                }
+                results.addView(c, gap(8));
+            }
+        }
+        if (!r.looks.isEmpty()) {
+            LinearLayout list = column();
+            for (Scanner.Look l : r.looks) {
+                LinearLayout c = card();
+                c.addView(text(l.domain, 15, TEXT, true));
+                c.addView(text(l.why + " · web: " + (l.web ? "áno" : "nie") + " · e-mail: " + (l.mail ? "áno" : "nie"), 13, MUTED, false));
+                list.addView(c, gap(6));
+            }
+            results.addView(foldable("Podobné domény (" + r.looks.size() + ")", TEXT, PANEL, list, false), gap(20));
+        }
+        final View first = results.getChildAt(0);
+        scroll.post(() -> scroll.smoothScrollTo(0, results.getTop() + first.getTop()));
+    }
+
+    private View finding(Scanner.Finding f, String domain) {
+        LinearLayout c = card();
+        c.addView(chip(Scanner.SEV_LABEL[f.sev], f.sev), wrap());
+        c.addView(text(f.title, 16, TEXT, true), gap(6));
+        TextView d = text(f.area + " · " + f.detail, 14, MUTED, false);
+        d.setTextIsSelectable(true);
+        c.addView(d, gap(4));
+        if (f.fix != null) c.addView(text("Ako opraviť: " + f.fix, 14, TEXT, false), gap(8));
+        if (f.recValue != null) {
+            String name = f.recName.equals("@") ? "@ (" + domain + ")" : f.recName + " (" + f.recName + "." + domain + ")";
+            c.addView(text("Záznam na pridanie do DNS\nTyp: " + f.recType + "\nNázov: " + name, 13, MUTED, false), gap(8));
+            TextView v = text(f.recValue, 13, CYAN, false);
+            v.setTypeface(Typeface.MONOSPACE);
+            v.setTextIsSelectable(true);
+            c.addView(v, gap(4));
+            TextView copy = button("Kopírovať hodnotu", LINE, TEXT);
+            copy.setOnClickListener(x -> copy(f.recValue));
+            c.addView(copy, gap(8));
+        }
+        return c;
+    }
+
+    /* ---------- Opravíme to za Vás ---------- */
+    private View fixButton(Scanner.Result r) {
+        TextView b = button("Opravíme to za Vás", PURPLE, 0xFFFFFFFF);
+        b.setOnClickListener(v -> writeToUs(r));
+        return b;
+    }
+
+    private void writeToUs(Scanner.Result r) {
+        String subject = "RadarC8 – oprava domény " + r.domain;
+        String body = "Dobrý deň,\n\nmám záujem o opravu nálezov pre doménu " + r.domain + " (skóre " + r.score() + " %).\n\nĎakujem";
+        Intent mail = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + EMAIL + "?subject=" + Uri.encode(subject) + "&body=" + Uri.encode(body)));
+        mail.putExtra(Intent.EXTRA_EMAIL, new String[]{EMAIL});
+        mail.putExtra(Intent.EXTRA_SUBJECT, subject);
+        mail.putExtra(Intent.EXTRA_TEXT, body);
+        try {
+            startActivity(mail);
+        } catch (ActivityNotFoundException e) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Napíšte nám")
+                    .setMessage("V telefóne sme nenašli aplikáciu na e-mail. Napíšte nám na " + EMAIL)
+                    .setPositiveButton("Kopírovať adresu", (d, w) -> copy(EMAIL))
+                    .setNegativeButton("Zavrieť", null)
+                    .show();
+        }
+    }
+
+    private void share(Scanner.Result r) {
+        StringBuilder s = new StringBuilder("RadarC8 – bezpečnostný report\nDoména: " + r.domain + "\nOrientačné skóre: " + r.score() + " %\n");
+        for (Scanner.Finding f : r.findings) {
+            s.append("\n[").append(Scanner.SEV_LABEL[f.sev]).append("] ").append(f.title).append('\n').append(f.detail).append('\n');
+            if (f.fix != null) s.append("Ako opraviť: ").append(f.fix).append('\n');
+            if (f.recValue != null) s.append("DNS ").append(f.recType).append(' ').append(f.recName).append(": ").append(f.recValue).append('\n');
+        }
+        Intent i = new Intent(Intent.ACTION_SEND);
+        i.setType("text/plain");
+        i.putExtra(Intent.EXTRA_SUBJECT, "RadarC8 report " + r.domain);
+        i.putExtra(Intent.EXTRA_TEXT, s.toString());
+        startActivity(Intent.createChooser(i, "Zdieľať report"));
+    }
+
+    private void copy(String value) {
+        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        cm.setPrimaryClip(ClipData.newPlainText("RadarC8", value));
+        Toast.makeText(this, "Skopírované ✓", Toast.LENGTH_SHORT).show();
     }
 
     @Override
+    @SuppressWarnings("deprecation")
     public void onBackPressed() {
-        if (web.canGoBack()) web.goBack(); else super.onBackPressed();
+        /* z výsledkov sa Späť vráti na úvod, až potom zavrie appku */
+        if (last != null && results.getChildCount() > 0) {
+            results.removeAllViews();
+            intro.setVisibility(View.VISIBLE);
+            radar.show(null);
+            last = null;
+            scroll.smoothScrollTo(0, 0);
+        } else {
+            super.onBackPressed();
+        }
+    }
+
+    /* ---------- stavebné prvky ---------- */
+    private int dp(int v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
+    private LinearLayout column() {
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+        return l;
+    }
+
+    private GradientDrawable box(int fill, int stroke, int radius) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(fill);
+        g.setCornerRadius(dp(radius));
+        g.setStroke(dp(1), stroke);
+        return g;
+    }
+
+    private LinearLayout card() {
+        LinearLayout c = column();
+        c.setBackground(box(PANEL, LINE, 14));
+        c.setPadding(dp(14), dp(14), dp(14), dp(14));
+        return c;
+    }
+
+    private TextView text(String s, int sp, int color, boolean bold) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setTextSize(sp);
+        t.setTextColor(color);
+        t.setLineSpacing(0, 1.15f);
+        if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
+        return t;
+    }
+
+    private TextView centered(TextView t) {
+        t.setGravity(Gravity.CENTER);
+        return t;
+    }
+
+    private TextView heading(String s) {
+        return text(s, 21, TEXT, true);
+    }
+
+    private TextView button(String label, int fill, int color) {
+        TextView b = centered(text(label, 16, color, true));
+        b.setBackground(box(fill, fill, 12));
+        b.setPadding(dp(16), dp(14), dp(16), dp(14));
+        b.setClickable(true);
+        b.setFocusable(true);
+        return b;
+    }
+
+    private TextView chip(String label, int sev) {
+        TextView t = text(label, 12, BG, true);
+        t.setBackground(box(SEV_COLOR[sev], SEV_COLOR[sev], 6));
+        t.setPadding(dp(8), dp(3), dp(8), dp(3));
+        return t;
+    }
+
+    private View answer(String question, String chip, int sev, String body) {
+        LinearLayout c = card();
+        c.addView(chip(sev == Scanner.CRIT ? "⚠ " + chip : chip, sev), wrap());
+        c.addView(text(question, 16, TEXT, true), gap(8));
+        c.addView(text(body, 14, MUTED, false), gap(4));
+        return c;
+    }
+
+    /* nadpis, po ťuknutí sa obsah otvorí alebo zavrie */
+    private View foldable(String title, int color, int fill, View content, boolean open) {
+        LinearLayout wrapper = column();
+        TextView h = text("", 17, color, true);
+        h.setBackground(box(fill, color == TEXT ? LINE : color, 14));
+        h.setPadding(dp(14), dp(14), dp(14), dp(14));
+        h.setClickable(true);
+        h.setFocusable(true);
+        content.setVisibility(open ? View.VISIBLE : View.GONE);
+        h.setText(title + (open ? "  ▲" : "  ▼"));
+        h.setOnClickListener(v -> {
+            boolean show = content.getVisibility() != View.VISIBLE;
+            content.setVisibility(show ? View.VISIBLE : View.GONE);
+            h.setText(title + (show ? "  ▲" : "  ▼"));
+        });
+        wrapper.addView(h);
+        wrapper.addView(content, gap(4));
+        return wrapper;
+    }
+
+    private LinearLayout.LayoutParams wrap() {
+        return new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    }
+
+    private LinearLayout.LayoutParams gap(int top) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        p.topMargin = dp(top);
+        return p;
     }
 }

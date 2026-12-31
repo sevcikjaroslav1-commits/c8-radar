@@ -1,0 +1,881 @@
+package sk.vespal.c8radar;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.IDN;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.security.cert.X509Certificate;
+import java.text.Normalizer;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Date;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TimeZone;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import javax.net.ssl.HttpsURLConnection;
+import javax.net.ssl.SSLException;
+
+/** Pasívna kontrola domény z verejných zdrojov. Bez závislosti na obrazovke. */
+public class Scanner {
+
+    /* ---------- výsledky ---------- */
+    public static final int CRIT = 0, HIGH = 1, MED = 2, LOW = 3, INFO = 4, OK = 5;
+    public static final String[] SEV_LABEL = {"KRITICKÉ", "VYSOKÉ", "STREDNÉ", "NÍZKE", "INFO", "OK"};
+    static final int[] SEV_PTS = {25, 12, 6, 2, 0, 0};
+
+    public static class Finding {
+        public final int sev;
+        public final String area, title, detail;
+        public String fix, recType, recName, recValue;
+
+        Finding(int sev, String area, String title, String detail) {
+            this.sev = sev;
+            this.area = area;
+            this.title = title;
+            this.detail = detail;
+        }
+
+        Finding fix(String f) { fix = f; return this; }
+
+        Finding rec(String type, String name, String value) {
+            recType = type;
+            recName = name;
+            recValue = value;
+            return this;
+        }
+    }
+
+    public static class Host {
+        public String ip;
+        public final List<Integer> ports = new ArrayList<>();
+        public final List<String> vulns = new ArrayList<>();
+    }
+
+    public static class Look {
+        public String domain, why;
+        public boolean web, mail;
+    }
+
+    public static class Result {
+        public String domain;
+        public final List<Finding> findings = Collections.synchronizedList(new ArrayList<>());
+        public final List<Host> hosts = new ArrayList<>();
+        public final List<Look> looks = new ArrayList<>();
+        public String spoof;            // yes / partly / no / null = nevieme
+        public boolean portsFailed, lookFailed;
+        final Set<Integer> subPorts = Collections.synchronizedSet(new LinkedHashSet<>());
+        final Set<String> subdomains = Collections.synchronizedSet(new LinkedHashSet<>());
+        final Set<String> issuers = Collections.synchronizedSet(new LinkedHashSet<>());
+
+        public int score() {
+            int s = 100;
+            for (Finding f : findings) s -= SEV_PTS[f.sev];
+            return Math.max(0, s);
+        }
+
+        public int count(int sev) {
+            int n = 0;
+            for (Finding f : findings) if (f.sev == sev) n++;
+            return n;
+        }
+
+        public List<Integer> riskyPorts() {
+            Set<Integer> s = new LinkedHashSet<>();
+            for (Host h : hosts) for (int p : h.ports) if (RISKY.containsKey(p)) s.add(p);
+            s.addAll(subPorts);
+            List<Integer> l = new ArrayList<>(s);
+            Collections.sort(l);
+            return l;
+        }
+    }
+
+    public interface Progress { void step(String key, boolean done); }
+
+    public static final String[][] STEPS = {
+            {"exist", "Doména"}, {"ports", "Server"}, {"mail", "E-mail"}, {"dns", "DNS"},
+            {"cert", "Certifikát"}, {"reg", "Expirácia"}, {"look", "Falošné domény"}, {"subs", "Subdomény"}};
+
+    public static class ScanException extends Exception {
+        ScanException(String m) { super(m); }
+    }
+
+    /* ---------- sieť (v testoch sa nahrádza) ---------- */
+    public static class Response {
+        final int code;
+        final String body;
+        Response(int code, String body) { this.code = code; this.body = body; }
+        boolean ok() { return code >= 200 && code < 300; }
+    }
+
+    public static class Net {
+        public Response get(String url, int ms, String accept) throws IOException {
+            HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+            c.setConnectTimeout(ms);
+            c.setReadTimeout(ms);
+            c.setRequestProperty("User-Agent", "RadarC8-Android");
+            if (accept != null) c.setRequestProperty("Accept", accept);
+            try {
+                int code = c.getResponseCode();
+                InputStream in = code < 400 ? c.getInputStream() : c.getErrorStream();
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                if (in != null) {
+                    byte[] buf = new byte[16384];
+                    int n;
+                    while ((n = in.read(buf)) > 0) {
+                        out.write(buf, 0, n);
+                        if (out.size() > 8_000_000) throw new IOException("príliš veľká odpoveď");
+                    }
+                    in.close();
+                }
+                return new Response(code, out.toString("UTF-8"));
+            } finally {
+                c.disconnect();
+            }
+        }
+
+        /** Dátum vypršania certifikátu; SSLException = certifikát nie je dôveryhodný. */
+        public Date certExpiry(String host) throws IOException {
+            HttpsURLConnection c = (HttpsURLConnection) new URL("https://" + host + "/").openConnection();
+            c.setConnectTimeout(10000);
+            c.setReadTimeout(10000);
+            c.setInstanceFollowRedirects(false);
+            c.setRequestMethod("HEAD");
+            try {
+                c.connect();
+                return ((X509Certificate) c.getServerCertificates()[0]).getNotAfter();
+            } finally {
+                c.disconnect();
+            }
+        }
+    }
+
+    private final Net net;
+
+    public Scanner() { this(new Net()); }
+
+    Scanner(Net net) { this.net = net; }
+
+    /* ---------- vstup ---------- */
+    private static final Pattern HOST = Pattern.compile("^[a-z0-9.-]+\\.[a-z0-9-]{2,}$");
+
+    public static String normalize(String input) {
+        if (input == null) return null;
+        String s = input.replaceAll("[\\s\\u00A0\\u200B]+", "").replace(',', '.').toLowerCase(Locale.ROOT);
+        s = s.replaceFirst("^[a-z]+://", "");
+        s = s.split("[/?#]", 2)[0];
+        int at = s.lastIndexOf('@');
+        if (at >= 0) s = s.substring(at + 1);
+        s = s.replaceFirst(":\\d*$", "").replaceFirst("\\.$", "").replaceFirst("^www\\.", "");
+        try {
+            s = IDN.toASCII(s);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+        return HOST.matcher(s).matches() ? s : null;
+    }
+
+    static String baseDomain(String host) {
+        String[] p = host.split("\\.");
+        return p.length > 2 ? p[p.length - 2] + "." + p[p.length - 1] : host;
+    }
+
+    static String stripAccents(String s) {
+        return Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("[\\u0300-\\u036f]", "");
+    }
+
+    /* ---------- DNS cez HTTPS ---------- */
+    private static final String[] DOH = {"https://dns.google/resolve", "https://cloudflare-dns.com/dns-query"};
+
+    private JSONObject dns(String name, String type) throws Exception {
+        Exception last = null;
+        for (String url : DOH) {
+            try {
+                Response r = net.get(url + "?name=" + URLEncoder.encode(name, "UTF-8") + "&type=" + type, 8000, "application/dns-json");
+                if (!r.ok()) { last = new IOException("HTTP " + r.code); continue; }
+                JSONObject j = new JSONObject(r.body);
+                if (j.optInt("Status", -1) == 2) { last = new IOException("SERVFAIL"); continue; }
+                return j;
+            } catch (Exception e) {
+                last = e;
+            }
+        }
+        throw last != null ? last : new IOException("DNS nedostupné");
+    }
+
+    private static int typeNum(String t) {
+        switch (t) {
+            case "A": return 1;
+            case "NS": return 2;
+            case "CNAME": return 5;
+            case "MX": return 15;
+            case "TXT": return 16;
+            case "DS": return 43;
+            case "CAA": return 257;
+            default: return 0;
+        }
+    }
+
+    private static List<String> answers(JSONObject j, String type) {
+        List<String> out = new ArrayList<>();
+        JSONArray a = j.optJSONArray("Answer");
+        for (int i = 0; a != null && i < a.length(); i++) {
+            JSONObject o = a.optJSONObject(i);
+            if (o != null && o.optInt("type") == typeNum(type)) out.add(o.optString("data"));
+        }
+        return out;
+    }
+
+    private List<String> records(String name, String type) throws Exception {
+        return answers(dns(name, type), type);
+    }
+
+    private List<String> safe(String name, String type) {
+        try {
+            return records(name, type);
+        } catch (Exception e) {
+            return new ArrayList<>();
+        }
+    }
+
+    private List<String> txt(String name) throws Exception {
+        List<String> out = new ArrayList<>();
+        for (String s : records(name, "TXT")) out.add(s.replaceAll("^\"|\"$", "").replaceAll("\"\\s*\"", ""));
+        return out;
+    }
+
+    private static <T> List<T> parallel(int threads, List<Callable<T>> jobs) throws InterruptedException {
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        try {
+            List<T> out = new ArrayList<>();
+            for (Future<T> f : pool.invokeAll(jobs)) {
+                try {
+                    out.add(f.get());
+                } catch (Exception e) {
+                    out.add(null);
+                }
+            }
+            return out;
+        } finally {
+            pool.shutdown();
+        }
+    }
+
+    /* ---------- hlavná kontrola ---------- */
+    public Result scan(String input, Progress progress) throws ScanException {
+        String host = normalize(input);
+        if (host == null) throw new ScanException("Zadajte platnú doménu, napr. vasafirma.sk");
+        String domain = baseDomain(host);
+        progress.step("exist", false);
+        try {
+            JSONObject ns = dns(domain, "NS");
+            if (ns.optInt("Status") == 3) {
+                /* klávesnica rada doplní diakritiku (cas.sk → čas.sk) */
+                String plain = normalize(stripAccents(input));
+                if (plain != null && !baseDomain(plain).equals(domain) && dns(baseDomain(plain), "NS").optInt("Status") != 3) {
+                    domain = baseDomain(plain);
+                } else {
+                    throw new ScanException("Doména „" + input.trim() + "“ neexistuje. Skontrolujte, či ju klávesnica nezmenila.");
+                }
+            }
+        } catch (ScanException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new ScanException("Kontrola sa nepodarila. Skontrolujte pripojenie na internet a skúste znova.");
+        }
+        progress.step("exist", true);
+
+        final Result r = new Result();
+        r.domain = domain;
+        List<Callable<Void>> jobs = new ArrayList<>();
+        jobs.add(task(r, progress, "ports", () -> checkPorts(r)));
+        jobs.add(task(r, progress, "mail", () -> checkEmail(r)));
+        jobs.add(task(r, progress, "dns", () -> checkDns(r)));
+        jobs.add(task(r, progress, "cert", () -> checkCerts(r)));
+        jobs.add(task(r, progress, "reg", () -> checkRegistration(r)));
+        jobs.add(task(r, progress, "look", () -> checkLookalikes(r)));
+        try {
+            parallel(jobs.size(), jobs);
+            task(r, progress, "subs", () -> checkSubdomains(r)).call();
+        } catch (Exception e) {
+            throw new ScanException("Kontrola sa nepodarila. Skúste to znova o chvíľu.");
+        }
+        completeCaa(r);
+        Collections.sort(r.findings, (a, b) -> a.sev - b.sev);
+        return r;
+    }
+
+    private interface Check { void run() throws Exception; }
+
+    private Callable<Void> task(Result r, Progress p, String key, Check c) {
+        return () -> {
+            p.step(key, false);
+            try {
+                c.run();
+            } catch (Exception e) {
+                r.findings.add(new Finding(INFO, "Kontrola", "Časť kontroly zlyhala", String.valueOf(e.getMessage())));
+                if (key.equals("ports")) r.portsFailed = true;
+                if (key.equals("look")) r.lookFailed = true;
+            }
+            p.step(key, true);
+            return null;
+        };
+    }
+
+    private static void add(Result r, int sev, String area, String t, String d) {
+        r.findings.add(new Finding(sev, area, t, d));
+    }
+
+    /* ---------- e-mail ---------- */
+    private static final Pattern ALL = Pattern.compile("(^|\\s)[-~?+]?all(\\s|$)", Pattern.CASE_INSENSITIVE);
+
+    private static boolean has(String s, String regex) {
+        return Pattern.compile(regex, Pattern.CASE_INSENSITIVE).matcher(s).find();
+    }
+
+    private static String group(String s, String regex) {
+        Matcher m = Pattern.compile(regex, Pattern.CASE_INSENSITIVE).matcher(s);
+        return m.find() ? m.group(1) : null;
+    }
+
+    static String spfFromMx(List<String> mx) {
+        String m = String.join(" ", mx).toLowerCase(Locale.ROOT);
+        List<String> inc = new ArrayList<>();
+        if (has(m, "google|googlemail")) inc.add("include:_spf.google.com");
+        if (has(m, "outlook\\.com|protection\\.outlook")) inc.add("include:spf.protection.outlook.com");
+        return "v=spf1 " + (inc.isEmpty() ? "mx" : String.join(" ", inc)) + " ~all";
+    }
+
+    static String spfMerge(List<String> list) {
+        Set<String> parts = new LinkedHashSet<>();
+        for (String s : list) {
+            String[] p = s.trim().split("\\s+");
+            for (int i = 1; i < p.length; i++) if (!p[i].matches("(?i)[-~?+]?all")) parts.add(p[i]);
+        }
+        return ("v=spf1 " + String.join(" ", parts) + " ~all").replaceAll("\\s+", " ");
+    }
+
+    private void checkEmail(Result r) throws Exception {
+        String domain = r.domain;
+        List<String> mx = safe(domain, "MX");
+        List<String> all;
+        all = txt(domain);
+        List<String> spf = new ArrayList<>();
+        for (String t : all) if (has(t, "^v=spf1\\b")) spf.add(t);
+        boolean hasMail = !mx.isEmpty();
+        String spfState = "";
+
+        if (!hasMail)
+            add(r, INFO, "E-mail", "Doména nemá e-mailový server (MX)", "Ak z nej neposielate e-maily, zakážte to aj ostatným – záznamy nižšie.");
+
+        if (spf.isEmpty()) {
+            r.findings.add(new Finding(hasMail ? HIGH : MED, "E-mail", "Chýba SPF záznam",
+                    "Bez SPF môže ktokoľvek posielať e-maily, ktoré vyzerajú, že sú od vás." + (hasMail ? " Ak posielate e-maily aj cez iný systém (e-shop, newsletter), doplňte ho do záznamu." : ""))
+                    .rec("TXT", "@", hasMail ? spfFromMx(mx) : "v=spf1 -all"));
+        } else if (spf.size() > 1) {
+            r.findings.add(new Finding(HIGH, "E-mail", "Viac SPF záznamov naraz",
+                    "Dva a viac SPF záznamov je podľa štandardu chyba – SPF potom neplatí vôbec. Staré záznamy zmažte a nahraďte jedným zlúčeným.")
+                    .rec("TXT", "@", spfMerge(spf)));
+        } else {
+            String s = spf.get(0);
+            /* redirect= : pravidlo (all) je až v odkazovanom zázname */
+            String eff = s;
+            int via = 0;
+            while (!eff.isEmpty() && !ALL.matcher(eff).find() && has(eff, "(^|\\s)redirect=") && via < 5) {
+                String target = group(eff, "(?:^|\\s)redirect=(\\S+)");
+                String next = "";
+                if (target != null) {
+                    try {
+                        for (String t : txt(target)) if (has(t, "^v=spf1\\b")) { next = t; break; }
+                    } catch (Exception ignored) { }
+                }
+                eff = next;
+                via++;
+            }
+            String d = via > 0 ? "Súčasný záznam: " + s + " → " + eff : "Súčasný záznam: " + s;
+            String fixed = ALL.matcher(s).find() ? s.replaceFirst("(?i)(^|\\s)[-~?+]?all(?=\\s|$)", "$1~all") : s + " ~all";
+            int badSev = -1;
+            String badTitle = null;
+            if (eff.isEmpty()) add(r, INFO, "E-mail", "SPF odkazuje inam a cieľ sa nepodarilo overiť", "Súčasný záznam: " + s);
+            else if (has(eff, "(^|\\s)\\+?all(\\s|$)")) { badSev = CRIT; badTitle = "SPF povoľuje posielať komukoľvek (+all)"; spfState = "open"; }
+            else if (!has(eff, "(^|\\s)[-~]all(\\s|$)")) { badSev = MED; badTitle = "SPF je príliš mierny"; }
+            else { add(r, OK, "E-mail", "SPF je nastavený", via > 0 ? s + " → " + eff : s); spfState = "strict"; }
+            if (badTitle != null) {
+                Finding f = new Finding(badSev, "E-mail", badTitle, d);
+                if (via > 0) f.fix("Pravidlo je v zázname, na ktorý odkazuje redirect. Upravte ho tam alebo sa obráťte na poskytovateľa pošty.");
+                else f.rec("TXT", "@", fixed);
+                r.findings.add(f);
+            }
+        }
+
+        boolean dkimOk = false;
+        if (hasMail) {
+            String[] sels = {"selector1", "selector2", "google", "default", "k1", "k2", "mail", "dkim", "s1", "s2", "smtp"};
+            List<Callable<String>> jobs = new ArrayList<>();
+            for (String sel : sels)
+                jobs.add(() -> {
+                    for (String t : txt(sel + "._domainkey." + domain)) if (t.contains("p=")) return sel;
+                    return null;
+                });
+            List<String> found = new ArrayList<>();
+            for (String s : parallel(4, jobs)) if (s != null) found.add(s);
+            dkimOk = !found.isEmpty();
+            if (dkimOk) add(r, OK, "E-mail", "DKIM podpis nájdený", "Selektor: " + String.join(", ", found));
+            else add(r, LOW, "E-mail", "DKIM sme nenašli", "Skúšali sme bežné selektory. Váš poskytovateľ pošty môže používať iný – overte si v jeho nastaveniach, či je DKIM zapnutý.");
+        }
+
+        boolean dmFailed = false;
+        List<String> dm = new ArrayList<>();
+        try {
+            for (String t : txt("_dmarc." + domain)) if (has(t, "^v=DMARC1")) dm.add(t);
+        } catch (Exception e) {
+            dmFailed = true;
+        }
+        String policy = dm.isEmpty() ? null : group(dm.get(0), "\\bp=(\\w+)");
+        policy = policy == null ? "" : policy.toLowerCase(Locale.ROOT);
+        boolean enforced = dm.size() == 1 && (policy.equals("reject") || policy.equals("quarantine"));
+        if (dmFailed) {
+            add(r, INFO, "E-mail", "DMARC sa nepodarilo overiť", "DNS služba neodpovedala. Skúste kontrolu zopakovať.");
+        } else if (dm.isEmpty()) {
+            boolean ready = spf.size() == 1 && dkimOk;
+            String value = !hasMail ? "v=DMARC1; p=reject;" : ready ? "v=DMARC1; p=quarantine; rua=mailto:dmarc@" + domain : "v=DMARC1; p=none; rua=mailto:dmarc@" + domain;
+            r.findings.add(new Finding(hasMail ? HIGH : MED, "E-mail", "Chýba DMARC",
+                    "Prijímajúce servery nevedia, čo robiť s podvrhnutými e-mailmi z vašej domény." + (hasMail ? " Adresa v rua= dostáva reporty – použite existujúcu schránku alebo časť rua= vynechajte." : ""))
+                    .rec("TXT", "_dmarc", value));
+        } else if (policy.equals("reject") || policy.equals("quarantine")) {
+            add(r, OK, "E-mail", "DMARC chráni (p=" + policy + ")", dm.get(0));
+        } else {
+            r.findings.add(new Finding(MED, "E-mail", "DMARC len sleduje (p=none)",
+                    "Podvrhnuté e-maily sa stále doručujú. Keď v reportoch neuvidíte problémy s vlastnými e-mailmi, sprísnite ho.")
+                    .rec("TXT", "_dmarc", dm.get(0).replaceFirst("(?i)\\bp=\\w+", "p=quarantine")));
+        }
+        if (!dmFailed) {
+            String pctText = dm.size() == 1 ? group(dm.get(0), "\\bpct=(\\d{1,3})") : null;
+            int pct = dm.size() != 1 ? 0 : pctText == null ? 100 : Integer.parseInt(pctText);
+            r.spoof = spfState.equals("open") ? "yes" : enforced && pct >= 100 ? "no" : enforced || spfState.equals("strict") ? "partly" : "yes";
+        }
+    }
+
+    /* ---------- DNS ---------- */
+    private void checkDns(Result r) {
+        List<String> ds = safe(r.domain, "DS");
+        if (!ds.isEmpty()) add(r, OK, "DNS", "DNSSEC je zapnutý", "DNS odpovede sú podpísané.");
+        else r.findings.add(new Finding(LOW, "DNS", "DNSSEC nie je zapnutý", "Útočník by mohol ľahšie podvrhnúť DNS odpovede.")
+                .fix("Zapnite DNSSEC u registrátora domény (často jedno kliknutie)."));
+        List<String> caa = safe(r.domain, "CAA");
+        if (!caa.isEmpty()) add(r, OK, "DNS", "CAA záznam je nastavený", String.join(" · ", caa));
+        else r.findings.add(new Finding(LOW, "DNS", "Chýba CAA záznam", "Certifikát pre vašu doménu môže vydať ktorákoľvek certifikačná autorita.")
+                .fix("Opýtajte sa poskytovateľa hostingu, ktoré certifikačné autority používa. Nesprávny CAA záznam zablokuje obnovu certifikátu."));
+    }
+
+    private static void completeCaa(Result r) {
+        if (r.issuers.isEmpty()) return;
+        for (Finding f : r.findings) {
+            if (!f.title.equals("Chýba CAA záznam")) continue;
+            StringBuilder v = new StringBuilder();
+            for (String i : r.issuers) v.append(v.length() > 0 ? "\n" : "").append("0 issue \"").append(i).append('"');
+            f.rec("CAA", "@", v.toString()).fix("Každý riadok pridajte ako samostatný CAA záznam. Najprv si u hostingu overte, že nepoužíva ešte inú certifikačnú autoritu, inak sa certifikát neobnoví.");
+        }
+    }
+
+    /* ---------- certifikát ---------- */
+    private static final String[][] ISSUERS = {
+            {"let'?s encrypt", "letsencrypt.org"}, {"sectigo|zerossl|comodo", "sectigo.com"},
+            {"digicert|geotrust|rapidssl|thawte", "digicert.com"}, {"godaddy|starfield", "godaddy.com"},
+            {"google trust", "pki.goog"}, {"globalsign", "globalsign.com"}, {"amazon", "amazon.com"}};
+    private static final long DAY = 86_400_000L;
+
+    static String date(long ms) {
+        return new SimpleDateFormat("d. M. yyyy", Locale.ROOT).format(new Date(ms));
+    }
+
+    static String days(long n) {
+        return n + " " + plural(n, "deň", "dni", "dní");
+    }
+
+    static String plural(long n, String one, String few, String many) {
+        return n == 1 ? one : n >= 2 && n <= 4 ? few : many;
+    }
+
+    private void checkCerts(Result r) {
+        String domain = r.domain;
+        /* crt.sh: zoznam subdomén a vydavateľov; býva preťažený, bez neho sa zaobídeme */
+        try {
+            Response res = net.get("https://crt.sh/?q=" + URLEncoder.encode(domain, "UTF-8") + "&output=json&exclude=expired", 20000, null);
+            if (res.ok()) {
+                JSONArray list = new JSONArray(res.body);
+                for (int i = 0; i < list.length(); i++) {
+                    JSONObject c = list.getJSONObject(i);
+                    boolean main = false;
+                    for (String n : c.optString("name_value").split("\n")) {
+                        String nm = n.trim().toLowerCase(Locale.ROOT);
+                        if (nm.equals(domain) || nm.equals("www." + domain) || nm.equals("*." + domain)) main = true;
+                        if (nm.endsWith("." + domain) && !nm.startsWith("*.")) r.subdomains.add(nm);
+                    }
+                    if (main) for (String[] is : ISSUERS) if (has(c.optString("issuer_name"), is[0])) r.issuers.add(is[1]);
+                }
+            }
+        } catch (Exception ignored) { }
+
+        boolean badCert = false;
+        for (String host : new String[]{domain, "www." + domain}) {
+            try {
+                long exp = net.certExpiry(host).getTime();
+                long left = Math.floorDiv(exp - System.currentTimeMillis(), DAY);
+                String d = "Certifikát pre " + host + " platí do " + date(exp) + " (" + days(left) + ").";
+                if (left < 14) r.findings.add(new Finding(HIGH, "Certifikáty", "SSL certifikát vyprší o " + days(left), d).fix("Obnovte certifikát alebo zapnite automatické obnovovanie."));
+                else if (left < 30) r.findings.add(new Finding(MED, "Certifikáty", "SSL certifikát vyprší o " + days(left), d).fix("Overte, že je zapnuté automatické obnovovanie."));
+                else add(r, OK, "Certifikáty", "SSL certifikát je platný", d);
+                return;
+            } catch (SSLException e) {
+                badCert = true;
+            } catch (Exception ignored) { }
+        }
+        if (badCert)
+            r.findings.add(new Finding(HIGH, "Certifikáty", "Bezpečné pripojenie (HTTPS) zlyhalo", "Telefón sa so serverom nedokázal bezpečne spojiť. Certifikát môže byť neplatný, vypršaný alebo vystavený na iné meno.")
+                    .fix("Otvorte web v prehliadači. Ak hlási chybu, obnovte certifikát na hostingu."));
+        else
+            add(r, INFO, "Certifikáty", "Certifikát sa nepodarilo overiť", "Na adrese sme sa cez HTTPS nespojili. Doména možná nemá web.");
+    }
+
+    /* ---------- registrácia domény ---------- */
+    static long parseDate(String s) throws Exception {
+        SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT);
+        f.setTimeZone(TimeZone.getTimeZone("UTC"));
+        return f.parse(s.substring(0, 10)).getTime();
+    }
+
+    private void checkRegistration(Result r) {
+        JSONObject j;
+        try {
+            Response res = net.get("https://rdap.org/domain/" + URLEncoder.encode(r.domain, "UTF-8"), 12000, "application/rdap+json");
+            if (!res.ok()) throw new IOException("HTTP " + res.code);
+            j = new JSONObject(res.body);
+        } catch (Exception e) {
+            add(r, INFO, "Doména", "Dátum expirácie domény sa nedá overiť", "Pre túto koncovku nie sú údaje verejne dostupné. Overte si dátum u registrátora a zapnite automatické predlžovanie.");
+            return;
+        }
+        long exp = 0;
+        JSONArray ev = j.optJSONArray("events");
+        for (int i = 0; ev != null && i < ev.length(); i++) {
+            JSONObject e = ev.optJSONObject(i);
+            if (e != null && e.optString("eventAction").equals("expiration")) {
+                try {
+                    exp = parseDate(e.optString("eventDate"));
+                } catch (Exception ignored) { }
+            }
+        }
+        if (exp == 0) {
+            add(r, INFO, "Doména", "Registrátor nezverejňuje dátum expirácie", "Overte si ho u registrátora a zapnite automatické predlžovanie.");
+        } else {
+            long left = Math.floorDiv(exp - System.currentTimeMillis(), DAY);
+            String d = "Doména je zaregistrovaná do " + date(exp) + " (" + days(left) + "). Ak ju nepredĺžite, môže ju kúpiť ktokoľvek – aj s vašimi e-mailmi.";
+            String fix = "Predĺžte doménu a zapnite automatické predlžovanie.";
+            int sev = left < 7 ? CRIT : left < 30 ? HIGH : left < 60 ? MED : OK;
+            if (sev == OK) add(r, OK, "Doména", "Registrácia domény je v poriadku", "Platí do " + date(exp) + ".");
+            else r.findings.add(new Finding(sev, "Doména", "Doména vyprší o " + days(left), d).fix(fix));
+        }
+        JSONArray st = j.optJSONArray("status");
+        if (st != null && st.length() > 0) {
+            boolean locked = false;
+            for (int i = 0; i < st.length(); i++)
+                if (st.optString(i).toLowerCase(Locale.ROOT).contains("transfer prohibited")) locked = true;
+            if (locked) add(r, OK, "Doména", "Doména má zámok proti prevodu", "Nikto ju nemôže ľahko previesť k inému registrátorovi.");
+            else r.findings.add(new Finding(LOW, "Doména", "Doména nemá zámok proti prevodu", "S ukradnutými prihlasovacími údajmi by sa dala previesť inam.")
+                    .fix("Zapnite u registrátora „Transfer lock“ (zámok domény)."));
+        }
+    }
+
+    /* ---------- server ---------- */
+    public static final Map<Integer, Object[]> RISKY = new LinkedHashMap<>();
+
+    static {
+        Object[][] t = {
+                {23, "Telnet", CRIT}, {445, "SMB – zdieľanie súborov Windows", CRIT}, {3389, "RDP – vzdialená plocha Windows", CRIT},
+                {5900, "VNC – vzdialená plocha", CRIT}, {27017, "MongoDB databáza", CRIT}, {6379, "Redis", CRIT},
+                {9200, "Elasticsearch", CRIT}, {2375, "Docker API", CRIT}, {21, "FTP", HIGH}, {139, "NetBIOS", HIGH},
+                {3306, "MySQL databáza", HIGH}, {5432, "PostgreSQL databáza", HIGH}, {1433, "MS SQL databáza", HIGH},
+                {11211, "Memcached", HIGH}, {5985, "WinRM – vzdialená správa Windows", HIGH}, {8291, "MikroTik Winbox", HIGH},
+                {161, "SNMP", MED}, {1723, "PPTP VPN (zastaraná)", MED}};
+        for (Object[] o : t) RISKY.put((Integer) o[0], new Object[]{o[1], o[2]});
+    }
+
+    private static final String KEV = "https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json";
+
+    private Host shodan(String ip) throws Exception {
+        Response res = net.get("https://internetdb.shodan.io/" + ip, 12000, null);
+        Host h = new Host();
+        h.ip = ip;
+        if (res.code == 404) return h;
+        if (!res.ok()) throw new IOException("HTTP " + res.code);
+        JSONObject j = new JSONObject(res.body);
+        JSONArray p = j.optJSONArray("ports"), v = j.optJSONArray("vulns");
+        for (int i = 0; p != null && i < p.length(); i++) h.ports.add(p.getInt(i));
+        for (int i = 0; v != null && i < v.length(); i++) h.vulns.add(v.getString(i));
+        Collections.sort(h.ports);
+        return h;
+    }
+
+    private void checkPorts(Result r) throws Exception {
+        Set<String> ips = new LinkedHashSet<>(safe(r.domain, "A"));
+        ips.addAll(safe("www." + r.domain, "A"));
+        List<String> list = new ArrayList<>(ips);
+        if (list.size() > 3) list = list.subList(0, 3);
+        if (list.isEmpty()) {
+            add(r, INFO, "Server", "Doména nemá IP adresu servera", "Kontrolu portov sme preskočili.");
+            return;
+        }
+        int failed = 0;
+        for (String ip : list) {
+            try {
+                r.hosts.add(shodan(ip));
+            } catch (Exception e) {
+                failed++;
+            }
+        }
+        r.portsFailed = failed > 0;
+        if (failed == list.size()) {
+            add(r, INFO, "Server", "Kontrola portov je teraz nedostupná", "Zdroj Shodan InternetDB neodpovedal. Skúste to znova neskôr.");
+            return;
+        }
+        Set<Integer> seen = new LinkedHashSet<>();
+        Set<String> vulns = new LinkedHashSet<>();
+        for (Host h : r.hosts) {
+            vulns.addAll(h.vulns);
+            for (int p : h.ports) {
+                Object[] risk = RISKY.get(p);
+                if (risk == null || !seen.add(p)) continue;
+                r.findings.add(new Finding((Integer) risk[1], "Server", "Port " + p + " (" + risk[0] + ") je otvorený do internetu",
+                        "IP " + h.ip + ". Útočníci takéto služby automaticky skúšajú – hádajú heslá a zneužívajú chyby.")
+                        .fix("Zatvorte port vo firewalle alebo ho sprístupnite len cez VPN. Pri zdieľanom hostingu sa obráťte na poskytovateľa."));
+            }
+        }
+        if (!vulns.isEmpty()) {
+            int n = vulns.size();
+            r.findings.add(new Finding(n >= 10 ? CRIT : HIGH, "Server", "Server má " + n + " " + plural(n, "známu zraniteľnosť", "známe zraniteľnosti", "známych zraniteľností") + " (CVE)",
+                    "Zistené podľa verzie softvéru, ktorú server o sebe prezrádza – môže ísť aj o falošný poplach, ak je softvér záplatovaný. Zoznam je nižšie.")
+                    .fix("Aktualizujte softvér servera. Pri hostingu pošlite tento report poskytovateľovi."));
+            try {
+                Response res = net.get(KEV, 15000, null);
+                if (!res.ok()) throw new IOException("HTTP " + res.code);
+                JSONArray a = new JSONObject(res.body).getJSONArray("vulnerabilities");
+                List<String> hit = new ArrayList<>();
+                for (int i = 0; i < a.length(); i++) {
+                    JSONObject v = a.getJSONObject(i);
+                    if (vulns.contains(v.optString("cveID")))
+                        hit.add(v.optString("cveID") + " (" + v.optString("vendorProject") + " " + v.optString("product") + ")");
+                }
+                int k = hit.size();
+                if (k > 0)
+                    r.findings.add(new Finding(CRIT, "Server", k == 1 ? "Možná zraniteľnosť, ktorú útočníci zneužívajú" : "Možné zraniteľnosti, ktoré útočníci zneužívajú (" + k + ")",
+                            "Zistené nepriamo podľa verzie softvéru, preto to nemusí platiť. Nech to overí správca. Podľa zoznamu CISA KEV: "
+                                    + String.join(", ", hit.subList(0, Math.min(8, k))) + (k > 8 ? " a ďalších " + (k - 8) : "") + ".")
+                            .fix("Čo najskôr overte verziu uvedeného softvéru. Ak je stará, aktualizujte ju."));
+            } catch (Exception e) {
+                add(r, INFO, "Server", "Zoznam zneužívaných zraniteľností je nedostupný", "Nevedeli sme overiť, či sa niektorá z nájdených zraniteľností práve zneužíva.");
+            }
+        }
+        if (seen.isEmpty() && vulns.isEmpty()) {
+            Set<Integer> ports = new LinkedHashSet<>();
+            for (Host h : r.hosts) ports.addAll(h.ports);
+            add(r, OK, "Server", "Žiadne rizikové porty ani známe zraniteľnosti",
+                    ports.isEmpty() ? "Verejná databáza o serveri nemá žiadne záznamy." : "Otvorené porty: " + ports.toString().replaceAll("[\\[\\]]", ""));
+        }
+    }
+
+    /* ---------- podobné domény ---------- */
+    static Map<String, String> lookalikes(String domain) {
+        int dot = domain.lastIndexOf('.');
+        String label = domain.substring(0, dot), tld = domain.substring(dot + 1);
+        Map<String, String> out = new LinkedHashMap<>();
+        String[][] homo = {{"o", "0"}, {"l", "1"}, {"l", "i"}, {"i", "1"}, {"i", "l"}, {"e", "3"}, {"a", "4"}, {"s", "5"},
+                {"m", "rn"}, {"m", "nn"}, {"w", "vv"}, {"g", "q"}, {"b", "d"}, {"d", "b"}, {"n", "m"}, {"u", "v"}, {"v", "u"}, {"c", "e"}, {"t", "f"}};
+        for (int i = 0; i < label.length(); i++) {
+            String a = label.substring(0, i), rest = label.substring(i + 1);
+            char ch = label.charAt(i);
+            put(out, domain, a + rest, tld, "chýbajúce písmeno");
+            put(out, domain, a + ch + label.substring(i), tld, "zdvojené písmeno");
+            if (i < label.length() - 1) put(out, domain, a + label.charAt(i + 1) + ch + label.substring(i + 2), tld, "prehodené písmená");
+            for (String[] h : homo) if (h[0].charAt(0) == ch) put(out, domain, a + h[1] + rest, tld, "podobný znak");
+            if (i > 0) put(out, domain, a + "-" + label.substring(i), tld, "pomlčka");
+        }
+        for (String w : new String[]{"-sk", "sk", "-eu", "-online", "-login", "-info", "-shop", "-faktura"}) put(out, domain, label + w, tld, "pridané slovo");
+        put(out, domain, "www" + label, tld, "pridané www");
+        for (String t : new String[]{"sk", "com", "eu", "cz", "net", "org", "info", "shop", "online"}) if (!t.equals(tld)) put(out, domain, label, t, "iná koncovka");
+        return out;
+    }
+
+    private static void put(Map<String, String> out, String domain, String l, String t, String why) {
+        String d = l + "." + t;
+        if (d.equals(domain) || out.containsKey(d) || l.length() < 2 || l.length() > 63) return;
+        if (!l.matches("[a-z0-9]([a-z0-9-]*[a-z0-9])?")) return;
+        out.put(d, why);
+    }
+
+    private void checkLookalikes(Result r) throws Exception {
+        Map<String, String> cands = lookalikes(r.domain);
+        List<Callable<Look>> jobs = new ArrayList<>();
+        for (Map.Entry<String, String> c : cands.entrySet())
+            jobs.add(() -> {
+                Look l = new Look();
+                l.domain = c.getKey();
+                l.why = c.getValue();
+                if (dns(l.domain, "NS").optInt("Status", -1) != 0) { l.domain = ""; return l; }
+                l.web = !safe(l.domain, "A").isEmpty();
+                l.mail = !safe(l.domain, "MX").isEmpty();
+                return l;
+            });
+        int withMail = 0;
+        for (Look l : parallel(6, jobs)) {
+            if (l == null) { r.lookFailed = true; continue; }
+            if (l.domain.isEmpty()) continue;
+            r.looks.add(l);
+            if (l.mail) withMail++;
+        }
+        if (withMail > 0)
+            r.findings.add(new Finding(LOW, "Falošné domény", withMail + "× podobná doména s e-mailovým serverom", "Z takej domény sa dajú posielať falošné faktúry a phishing. Ak nie sú vaše, preverte ich v zozname nižšie.")
+                    .fix("Najprv overte, komu patria – nemusí ísť o podvod. Ak vás niekto napodobňuje, nahláste to registrátorovi a upozornite zákazníkov."));
+        else if (!r.looks.isEmpty())
+            add(r, LOW, "Falošné domény", r.looks.size() + "× zaregistrovaná podobná doména", "Zatiaľ bez e-mailového servera. Môžu byť nevinné, ale oplatí sa ich sledovať.");
+        else if (r.lookFailed)
+            add(r, INFO, "Falošné domény", "Podobné domény sa nepodarilo overiť celé", "Časť dopytov zlyhala. Skúste kontrolu zopakovať.");
+        else
+            add(r, OK, "Falošné domény", "Nenašli sme zaregistrované podobné domény", "Skontrolovaných variantov: " + cands.size() + ".");
+    }
+
+    /* ---------- subdomény ---------- */
+    private static final String COMMON = "test dev staging stage old new beta demo backup admin portal intranet vpn remote ftp mail webmail shop eshop blog api app cloud files db phpmyadmin crm";
+    private static final Pattern FORGOTTEN = Pattern.compile("(^|[.-])(test|dev|staging|stage|old|demo|beta|backup|bak|admin|phpmyadmin|db)\\d*([.-]|$)");
+
+    private static class Sub {
+        String name, cname;
+        final List<String> ips = new ArrayList<>();
+        boolean failed, orphan;
+    }
+
+    private void checkSubdomains(Result r) throws Exception {
+        String domain = r.domain;
+        Set<String> names = new LinkedHashSet<>();
+        synchronized (r.subdomains) {
+            for (String n : r.subdomains) if (!n.equals(domain) && !n.equals("www." + domain)) names.add(n);
+        }
+        boolean wildcard = !safe("x" + Long.toString(System.nanoTime(), 36) + "." + domain, "A").isEmpty();
+        if (!wildcard) for (String c : COMMON.split(" ")) names.add(c + "." + domain);
+        List<Callable<Sub>> jobs = new ArrayList<>();
+        for (String name : names) {
+            if (jobs.size() >= 80) break;
+            jobs.add(() -> {
+                Sub s = new Sub();
+                s.name = name;
+                try {
+                    JSONObject j = dns(name, "A");
+                    for (String c : answers(j, "CNAME")) s.cname = c.replaceFirst("\\.$", "");
+                    s.ips.addAll(answers(j, "A"));
+                    s.orphan = s.cname != null && j.optInt("Status") == 3;
+                } catch (Exception e) {
+                    s.failed = true;
+                }
+                return s;
+            });
+        }
+        int failed = 0, orphans = 0;
+        List<Sub> alive = new ArrayList<>();
+        List<String> old = new ArrayList<>();
+        for (Sub s : parallel(8, jobs)) {
+            if (s == null || s.failed) { failed++; continue; }
+            if (s.orphan) {
+                orphans++;
+                if (orphans > 5) continue;
+                if (s.cname.equals(domain) || s.cname.endsWith("." + domain))
+                    add(r, INFO, "Subdomény", s.name + " smeruje na neexistujúcu adresu", "Ukazuje na " + s.cname + " vo vašej vlastnej doméne. Cudzí človek ju zaregistrovať nemôže, ide len o neporiadok v DNS.");
+                else
+                    r.findings.add(new Finding(HIGH, "Subdomény", "Osirelá subdoména " + s.name, "Ukazuje na " + s.cname + ", ktorý už neexistuje. Ak si ho zaregistruje niekto cudzí, môže na vašej adrese zobraziť vlastný obsah.")
+                            .fix("Ak službu už nepoužívate, zmažte tento CNAME záznam v DNS."));
+            } else if (!s.ips.isEmpty()) {
+                alive.add(s);
+                if (s.name.length() > domain.length() + 1 && FORGOTTEN.matcher(s.name.substring(0, s.name.length() - domain.length() - 1)).find()) old.add(s.name);
+            }
+        }
+        if (!jobs.isEmpty() && failed == jobs.size()) {
+            add(r, INFO, "Subdomény", "Kontrola subdomén sa nepodarila", "DNS služba neodpovedala.");
+            return;
+        }
+        if (!old.isEmpty())
+            r.findings.add(new Finding(LOW, "Subdomény", old.size() + "× možná zabudnutá subdoména",
+                    String.join(", ", old.subList(0, Math.min(8, old.size()))) + (old.size() > 8 ? "…" : "") + ". Zistené len podľa názvu, môžu byť v poriadku. Testovacie, staré a administračné adresy bývajú slabšie chránené.")
+                    .fix("Overte, či ich ešte potrebujete. Nepotrebné vypnite a zmažte z DNS, ostatné aktualizujte a chráňte silným heslom a dvojfaktorom."));
+
+        Set<String> mainIps = new LinkedHashSet<>();
+        for (Host h : r.hosts) mainIps.add(h.ip);
+        Map<String, String> others = new LinkedHashMap<>();
+        for (Sub s : alive)
+            for (String ip : s.ips)
+                if (!mainIps.contains(ip) && !ip.matches("(10\\.|127\\.|192\\.168\\.|172\\.(1[6-9]|2\\d|3[01])\\.).*") && !others.containsKey(ip) && others.size() < 5)
+                    others.put(ip, s.name);
+        for (Map.Entry<String, String> o : others.entrySet()) {
+            try {
+                List<Integer> bad = new ArrayList<>();
+                for (int p : shodan(o.getKey()).ports) if (RISKY.containsKey(p)) bad.add(p);
+                if (bad.isEmpty()) continue;
+                r.subPorts.addAll(bad);
+                r.findings.add(new Finding(HIGH, "Subdomény", o.getValue() + ": rizikové porty " + bad.toString().replaceAll("[\\[\\]]", ""),
+                        "Subdoména beží na inom serveri (IP " + o.getKey() + ") a má do internetu otvorené služby, ktoré útočníci skúšajú.")
+                        .fix("Porty zatvorte alebo sa obráťte na správcu servera."));
+            } catch (Exception ignored) { }
+        }
+        if (orphans == 0 && old.isEmpty())
+            add(r, OK, "Subdomény", "Nenašli sme zabudnuté ani osirelé subdomény", "Skontrolovaných adries: " + jobs.size() + ". Subdomény s neobvyklým názvom sa nemuseli nájsť.");
+    }
+
+    /* ---------- odpovede „Čo vám hrozí“ ---------- */
+    public static class Answer {
+        public final String question, chip, text;
+        public final int sev;
+        Answer(String q, String chip, int sev, String text) { question = q; this.chip = chip; this.sev = sev; this.text = text; }
+    }
+
+    private static Answer unknown(String q) {
+        return new Answer(q, "NEVIEME", INFO, "Túto časť sa teraz nepodarilo overiť. Skúste kontrolu zopakovať.");
+    }
+
+    public static List<Answer> summary(Result r) {
+        List<Answer> a = new ArrayList<>();
+        String q1 = "Môže niekto posielať e-maily vo vašom mene?";
+        if (r.spoof == null) a.add(unknown(q1));
+        else if (r.spoof.equals("yes")) a.add(new Answer(q1, "ÁNO", CRIT, "Podvodník môže poslať e-mail, ktorý vyzerá, že je od vás. Váš zákazník tak môže dostať falošnú faktúru s cudzím číslom účtu a zaplatiť ju."));
+        else if (r.spoof.equals("partly")) a.add(new Answer(q1, "ČIASTOČNE", HIGH, "Ochrana je nastavená len čiastočne. Niektoré podvodné e-maily vo vašom mene môžu stále prejsť, napríklad falošná faktúra zákazníkovi."));
+        else a.add(new Answer(q1, "NIE", OK, "E-maily, ktoré sa falošne tvária ako z vašej adresy, majú príjemcovia zahodiť alebo dať do spamu."));
+
+        String q2 = "Sú na serveri otvorené rizikové služby?";
+        List<Integer> ports = r.riskyPorts();
+        if (!ports.isEmpty()) a.add(new Answer(q2, "ÁNO", CRIT, "Niektoré „dvere“ do servera sú otvorené pre celý internet (porty " + ports.toString().replaceAll("[\\[\\]]", "") + "). Útočník cez ne môže skúšať heslá, a ak uspeje, ukradnúť údaje, zašifrovať ich a žiadať výkupné, alebo vyradiť web."));
+        else if (r.hosts.isEmpty() || r.portsFailed) a.add(unknown(q2));
+        else a.add(new Answer(q2, "NENAŠLI", OK, "Vo verejnej databáze nevidno otvorené rizikové služby. Údaje môžu byť niekoľko dní staré."));
+
+        String q3 = "Existujú domény podobné vašej?";
+        int mail = 0;
+        for (Look l : r.looks) if (l.mail) mail++;
+        if (mail > 0) a.add(new Answer(q3, "ÁNO", LOW, "Našli sme ich " + r.looks.size() + ", z toho s e-mailom " + mail + ". Ak nie sú vaše, môže z nich niekto písať vašim zákazníkom. Nemusí ísť o podvod, overte, komu patria."));
+        else if (!r.looks.isEmpty()) a.add(new Answer(q3, "ÁNO", LOW, "Našli sme ich " + r.looks.size() + ", zatiaľ bez e-mailu. Môžu byť nevinné, ale dá sa na nich postaviť aj napodobenina vášho webu."));
+        else if (r.lookFailed) a.add(unknown(q3));
+        else a.add(new Answer(q3, "NENAŠLI", OK, "Z bežných napodobenín vášho názvu sme nenašli zaregistrovanú žiadnu."));
+        return a;
+    }
+}
