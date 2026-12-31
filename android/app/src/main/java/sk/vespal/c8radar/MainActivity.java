@@ -11,7 +11,9 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
+import android.text.SpannableString;
 import android.text.InputType;
+import android.text.style.ForegroundColorSpan;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -25,17 +27,21 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /** Natívna aplikácia RadarC8 – všetko sa kreslí priamo v Androide, bez webovej stránky. */
 public class MainActivity extends Activity {
-    private static final int BG = 0xFF0B1320, PANEL = 0xFF121B2F, LINE = 0xFF1E293B, TEXT = 0xFFF8FAFC,
+    private static final int BG = 0xFF0B1220, PANEL = 0xFF111A2E, LINE = 0xFF1E293B, TEXT = 0xFFF8FAFC,
             MUTED = 0xFF94A3B8, CYAN = 0xFF22D3EE, PURPLE = 0xFF7C3AED, LILAC = 0xFFA78BFA;
-    private static final int[] SEV_COLOR = {0xFFF87171, 0xFFFBBF24, 0xFFF97316, 0xFFFACC15, 0xFF94A3B8, 0xFF4ADE80};
+    private static final int[] SEV_COLOR = {0xFFF87171, 0xFFFBBF24, 0xFFF97316, 0xFF67E8F9, 0xFF94A3B8, 0xFF4ADE80};
     private static final String EMAIL = "radarc8security@gmail.com";
 
+    private Typeface regular, semi, title;
     private EditText input;
     private TextView go;
     private RadarView radar;
@@ -52,6 +58,10 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
 
+        regular = font("Inter_400Regular.ttf", Typeface.DEFAULT);
+        semi = font("Inter_600SemiBold.ttf", Typeface.DEFAULT_BOLD);
+        title = font("SpaceGrotesk_700Bold.ttf", Typeface.DEFAULT_BOLD);
+
         scroll = new ScrollView(this);
         scroll.setBackgroundColor(BG);
         LinearLayout root = column();
@@ -64,29 +74,36 @@ public class MainActivity extends Activity {
             return in;
         });
 
-        TextView logo = text("RadarC8", 24, TEXT, true);
-        logo.setGravity(Gravity.CENTER);
-        root.addView(logo);
-        TextView badge = text("●  SYSTÉM VČASNÉHO VAROVANIA", 13, 0xFFA5F3FC, true);
-        badge.setBackground(box(0xFF0E2A3A, CYAN, 30));
-        badge.setPadding(dp(16), dp(8), dp(16), dp(8));
-        LinearLayout.LayoutParams bl = wrap();
-        bl.gravity = Gravity.CENTER_HORIZONTAL;
-        bl.topMargin = dp(8);
-        root.addView(badge, bl);
+        LinearLayout logo = row();
+        logo.addView(new Shapes.Logo(this), new LinearLayout.LayoutParams(dp(28), dp(28)));
+        TextView name = title("RadarC8", 20, TEXT);
+        name.setPadding(dp(10), 0, 0, 0);
+        logo.addView(name);
+        root.addView(logo, center(4));
 
-        TextView h1 = text("Zistite, čo o vašej firme vidí hacker – skôr, než to využije.", 22, TEXT, true);
+        LinearLayout badge = row();
+        badge.setBackground(box(0xFF0E2A3A, CYAN, 30, 2));
+        badge.setPadding(dp(18), dp(9), dp(18), dp(9));
+        badge.addView(new Shapes.Blink(this), new LinearLayout.LayoutParams(dp(12), dp(12)));
+        TextView warn = text("SYSTÉM VČASNÉHO VAROVANIA", 13, 0xFFA5F3FC, true);
+        warn.setLetterSpacing(0.08f);
+        warn.setPadding(dp(12), 0, 0, 0);
+        badge.addView(warn);
+        root.addView(badge, center(14));
+
+        SpannableString slogan = new SpannableString("Zistite, čo o vašej firme vidí hacker – skôr, než to využije.");
+        slogan.setSpan(new ForegroundColorSpan(CYAN), slogan.toString().indexOf("skôr"), slogan.length(), 0);
+        TextView h1 = title("", 26, TEXT);
+        h1.setText(slogan);
         h1.setGravity(Gravity.CENTER);
-        root.addView(h1, gap(16));
-
-        radar = new RadarView(this);
-        root.addView(radar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(180)));
+        root.addView(h1, gap(18));
 
         input = new EditText(this);
         input.setHint("vasafirma.sk");
         input.setHintTextColor(0xFF64748B);
         input.setTextColor(TEXT);
-        input.setTextSize(18);
+        input.setTextSize(17);
+        input.setTypeface(regular);
         input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         input.setImeOptions(EditorInfo.IME_ACTION_GO);
@@ -103,10 +120,15 @@ public class MainActivity extends Activity {
         root.addView(go, gap(10));
         TextView note = text("Bez registrácie · Nič neukladáme a nič aktívne neskenujeme · Verejné zdroje: Google a Cloudflare DNS, crt.sh, Shodan InternetDB, RDAP", 12, MUTED, false);
         note.setGravity(Gravity.CENTER);
-        root.addView(note, gap(8));
+        root.addView(note, gap(10));
+
+        radar = new RadarView(this);
+        root.addView(radar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(130)));
+        ((LinearLayout.LayoutParams) radar.getLayoutParams()).topMargin = dp(10);
 
         progress = column();
         root.addView(progress, gap(8));
+        addHow(root);
         results = column();
         root.addView(results);
 
@@ -125,21 +147,31 @@ public class MainActivity extends Activity {
 
     /* ---------- úvodná obrazovka ---------- */
     private void buildIntro() {
-        intro.addView(heading("Ako to funguje"), gap(20));
-        String[][] how = {{"1  Zadajte doménu", "Napríklad vasafirma.sk a stlačte „Skontrolovať zadarmo“."},
-                {"2  Pozrite si výsledok", "Skóre a tri jasné odpovede bežnou rečou."},
-                {"3  Opravte to", "Podľa návodu sami alebo so správcom."}};
-        for (String[] s : how) {
-            LinearLayout c = card();
-            c.addView(text(s[0], 16, CYAN, true));
-            c.addView(text(s[1], 14, MUTED, false), gap(4));
-            intro.addView(c, gap(8));
-        }
         intro.addView(heading("Čo vám hrozí"), gap(20));
         intro.addView(text("Ukážka výsledku pre vymyslenú firmu vasafirma.sk", 13, MUTED, false));
         intro.addView(answer("Môže niekto posielať e-maily vo vašom mene?", "NIE", Scanner.OK, "Falošné e-maily z vašej adresy majú príjemcovia zahodiť alebo dať do spamu."), gap(8));
         intro.addView(answer("Sú na serveri otvorené rizikové služby?", "ÁNO", Scanner.CRIT, "Útočník cez ne môže skúšať heslá a dostať sa k údajom."), gap(8));
         intro.addView(answer("Existujú domény podobné vašej?", "ÁNO", Scanner.MED, "Niekto z nich môže písať vašim zákazníkom. Overte, komu patria."), gap(8));
+    }
+
+    private void addHow(LinearLayout root) {
+        root.addView(heading("Ako to funguje"), gap(20));
+        String[][] how = {{"Zadajte doménu", "Napríklad vasafirma.sk a stlačte „Skontrolovať zadarmo“."},
+                {"Pozrite si výsledok", "Skóre a tri jasné odpovede bežnou rečou."},
+                {"Opravte to", "Podľa návodu sami alebo so správcom."}};
+        for (int i = 0; i < how.length; i++) {
+            LinearLayout r = row();
+            r.setGravity(Gravity.TOP);
+            TextView n = centered(text(String.valueOf(i + 1), 17, BG, true));
+            n.setBackground(box(CYAN, CYAN, 22));
+            r.addView(n, new LinearLayout.LayoutParams(dp(44), dp(44)));
+            LinearLayout t = column();
+            t.setPadding(dp(16), 0, 0, 0);
+            t.addView(text(how[i][0], 18, TEXT, true));
+            t.addView(text(how[i][1], 15, MUTED, false), gap(2));
+            r.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            root.addView(r, gap(16));
+        }
     }
 
     private void addProtection(LinearLayout root) {
@@ -225,17 +257,32 @@ public class MainActivity extends Activity {
         int score = r.score();
         int color = score >= 80 ? SEV_COLOR[Scanner.OK] : score >= 55 ? SEV_COLOR[Scanner.HIGH] : SEV_COLOR[Scanner.CRIT];
         LinearLayout head = card();
-        head.setGravity(Gravity.CENTER_HORIZONTAL);
-        head.addView(centered(text(score + " %", 44, color, true)));
-        head.addView(centered(text(r.domain + ": " + (score >= 80 ? "Dobré zabezpečenie" : score >= 55 ? "Zvýšené riziko" : "Vysoké riziko"), 18, TEXT, true)));
-        StringBuilder counts = new StringBuilder();
-        for (int s = Scanner.CRIT; s <= Scanner.LOW; s++)
-            if (r.count(s) > 0) counts.append(r.count(s)).append("× ").append(Scanner.SEV_LABEL[s]).append("   ");
-        counts.append(r.count(Scanner.OK)).append("× OK");
-        head.addView(centered(text(counts.toString(), 13, MUTED, false)), gap(6));
-        TextView share = button("Zdieľať report", LINE, TEXT);
+        LinearLayout top = row();
+        top.addView(new Shapes.Ring(this, score, color, title), new LinearLayout.LayoutParams(dp(104), dp(104)));
+        LinearLayout info = column();
+        info.setPadding(dp(16), 0, 0, 0);
+        info.addView(title(r.domain + ": " + (score >= 80 ? "Dobré zabezpečenie" : score >= 55 ? "Zvýšené riziko" : "Vysoké riziko"), 20, TEXT));
+        info.addView(text("Orientačné skóre " + score + " % · " + new SimpleDateFormat("d. M. yyyy H:mm", Locale.ROOT).format(new Date()), 13, MUTED, false), gap(4));
+        top.addView(info, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        head.addView(top);
+        Shapes.Flow counts = new Shapes.Flow(this, dp(8));
+        for (int s : new int[]{Scanner.CRIT, Scanner.HIGH, Scanner.MED, Scanner.LOW, Scanner.OK})
+            if (r.count(s) > 0) counts.addView(chip(r.count(s) + "× " + Scanner.SEV_LABEL[s], s));
+        head.addView(counts, gap(14));
+        LinearLayout actions = row();
+        TextView share = small("Zdieľať report", CYAN, CYAN, BG);
         share.setOnClickListener(v -> share(r));
-        head.addView(share, gap(10));
+        actions.addView(share);
+        TextView again = small("Nová kontrola", PANEL, 0xFF334155, TEXT);
+        again.setOnClickListener(v -> {
+            scroll.smoothScrollTo(0, 0);
+            input.requestFocus();
+            input.selectAll();
+        });
+        LinearLayout.LayoutParams al = wrap();
+        al.leftMargin = dp(10);
+        actions.addView(again, al);
+        head.addView(actions, gap(14));
         results.addView(head, gap(8));
 
         results.addView(heading("Čo vám hrozí"), gap(20));
@@ -285,8 +332,7 @@ public class MainActivity extends Activity {
             }
             results.addView(foldable("Podobné domény (" + r.looks.size() + ")", TEXT, PANEL, list, false), gap(20));
         }
-        final View first = results.getChildAt(0);
-        scroll.post(() -> scroll.smoothScrollTo(0, results.getTop() + first.getTop()));
+        scroll.post(() -> scroll.smoothScrollTo(0, results.getTop()));
     }
 
     private View finding(Scanner.Finding f, String domain) {
@@ -383,18 +429,58 @@ public class MainActivity extends Activity {
         return l;
     }
 
+    private Typeface font(String file, Typeface fallback) {
+        try {
+            return Typeface.createFromAsset(getAssets(), file);
+        } catch (RuntimeException e) {
+            return fallback;
+        }
+    }
+
+    private LinearLayout row() {
+        LinearLayout l = new LinearLayout(this);
+        l.setGravity(Gravity.CENTER_VERTICAL);
+        return l;
+    }
+
+    private LinearLayout.LayoutParams center(int top) {
+        LinearLayout.LayoutParams p = wrap();
+        p.gravity = Gravity.CENTER_HORIZONTAL;
+        p.topMargin = dp(top);
+        return p;
+    }
+
+    private TextView title(String s, int sp, int color) {
+        TextView t = text(s, sp, color, false);
+        t.setTypeface(title);
+        return t;
+    }
+
+    private TextView small(String label, int fill, int stroke, int color) {
+        TextView b = centered(text(label, 14, color, true));
+        b.setBackground(box(fill, stroke, 8));
+        b.setPadding(dp(14), dp(12), dp(14), dp(12));
+        b.setClickable(true);
+        b.setFocusable(true);
+        return b;
+    }
+
     private GradientDrawable box(int fill, int stroke, int radius) {
+        return box(fill, stroke, radius, 1);
+    }
+
+    private GradientDrawable box(int fill, int stroke, int radius, int line) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(fill);
         g.setCornerRadius(dp(radius));
-        g.setStroke(dp(1), stroke);
+        g.setStroke(dp(line), stroke);
         return g;
     }
 
     private LinearLayout card() {
         LinearLayout c = column();
-        c.setBackground(box(PANEL, LINE, 14));
-        c.setPadding(dp(14), dp(14), dp(14), dp(14));
+        c.setBackground(box(PANEL, LINE, 16));
+        c.setPadding(dp(18), dp(18), dp(18), dp(18));
         return c;
     }
 
@@ -404,7 +490,7 @@ public class MainActivity extends Activity {
         t.setTextSize(sp);
         t.setTextColor(color);
         t.setLineSpacing(0, 1.15f);
-        if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setTypeface(bold ? semi : regular);
         return t;
     }
 
@@ -414,7 +500,7 @@ public class MainActivity extends Activity {
     }
 
     private TextView heading(String s) {
-        return text(s, 21, TEXT, true);
+        return title(s, 24, TEXT);
     }
 
     private TextView button(String label, int fill, int color) {
@@ -444,7 +530,7 @@ public class MainActivity extends Activity {
     /* nadpis, po ťuknutí sa obsah otvorí alebo zavrie */
     private View foldable(String title, int color, int fill, View content, boolean open) {
         LinearLayout wrapper = column();
-        TextView h = text("", 17, color, true);
+        TextView h = title("", 18, color);
         h.setBackground(box(fill, color == TEXT ? LINE : color, 14));
         h.setPadding(dp(14), dp(14), dp(14), dp(14));
         h.setClickable(true);
