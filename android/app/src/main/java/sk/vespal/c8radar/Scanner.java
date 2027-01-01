@@ -419,6 +419,7 @@ public class Scanner {
             throw new ScanException("Kontrola sa nepodarila. Skúste to znova o chvíľu.");
         }
         mergeSoftware(r);
+        if (!shodan) spoofIsCritical(r);
         completeCaa(r);
         Collections.sort(r.findings, (a, b) -> a.sev - b.sev);
         return r;
@@ -607,6 +608,20 @@ public class Scanner {
             Finding f = r.findings.get(i);
             if (f.sev < LOW && f.title.matches("Web zrejme používa zastaraný (PHP|Apache|nginx|OpenSSL|Microsoft IIS) .*"))
                 r.findings.set(i, new Finding(LOW, f.area, f.title, f.detail).fix(f.fix));
+        }
+    }
+
+    /* ktokoľvek môže písať v mene firmy, ktorá používa e-mail: to je kritické aj v otázkach hore */
+    private static void spoofIsCritical(Result r) {
+        if (!"yes".equals(r.spoof) || r.mx.isEmpty()) return;
+        for (Finding f : r.findings) if (f.sev == CRIT && f.area.equals("E-mail")) return;
+        for (int i = 0; i < r.findings.size(); i++) {
+            Finding f = r.findings.get(i);
+            if (!f.title.equals("Chýba DMARC") && !f.title.startsWith("DMARC len sleduje")) continue;
+            Finding n = new Finding(CRIT, f.area, f.title + ": ktokoľvek môže písať vo vašom mene", f.detail);
+            n.fix = f.fix;
+            r.findings.set(i, n.rec(f.recType, f.recName, f.recValue));
+            return;
         }
     }
 
