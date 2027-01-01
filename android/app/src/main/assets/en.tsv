@@ -185,6 +185,10 @@ Bezplatná kontrola domény	Free domain check
 ja	me
 moje	mine
 OVERTE	CHECK
+Web presmeruje na zabezpečené HTTPS	The website redirects to secure HTTPS
+Kto zadá adresu bez https, dostane sa na šifrovanú stránku.	Anyone who types the address without https ends up on the encrypted page.
+Poradíme pri oprave\nzadarmo	Free advice\non fixing
+Neviete si rady? Poradíme pri oprave zadarmo.	Not sure what to do? We'll advise you on the fix for free.
 KRITICKÉ	CRITICAL
 VYSOKÉ	HIGH
 STREDNÉ	MEDIUM
