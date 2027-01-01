@@ -635,6 +635,8 @@ public class MainActivity extends Activity {
 
         results.addView(heading("Čo vám hrozí"), gap(20));
         for (Scanner.Answer a : Scanner.summary(r)) results.addView(answer(a.question, a.chip, a.sev, a.text), gap(8));
+        results.addView(serverStrip(r), gap(14));
+        results.addView(centered(text("Podľa verejných údajov. Výsledok je orientačný.", 12, MUTED, false)), gap(6));
         results.addView(fixButton(r), gap(14));
 
         results.addView(heading("Výsledky kontroly"), gap(20));
@@ -671,6 +673,25 @@ public class MainActivity extends Activity {
             results.addView(foldable("Podobné domény (" + r.looks.size() + ")", TEXT, PANEL, list, false), gap(20));
         }
         scroll.post(() -> scroll.smoothScrollTo(0, results.getTop()));
+    }
+
+    /* vlastný server alebo hosting */
+    private View serverStrip(Scanner.Result r) {
+        boolean shield = "shield".equals(r.server);
+        int line = r.server == null ? 0xFF64748B : shield ? SEV_COLOR[Scanner.OK] : CYAN;
+        LinearLayout c = row();
+        c.setBackground(box(r.server == null ? PANEL : shield ? 0xFF0E2A1E : 0xFF0E2A3A, line, 14));
+        c.setPadding(dp(16), dp(14), dp(16), dp(14));
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(shield ? R.drawable.ic_shield : "hosted".equals(r.server) ? R.drawable.ic_cloud : R.drawable.ic_server);
+        icon.setColorFilter(line);
+        c.addView(icon, new LinearLayout.LayoutParams(dp(30), dp(30)));
+        LinearLayout t = column();
+        t.setPadding(dp(14), 0, 0, 0);
+        t.addView(text(Scanner.serverTitle(r), 17, r.server == null ? TEXT : shield ? 0xFFBBF7D0 : 0xFFA5F3FC, true));
+        t.addView(text(r.serverText, 14, 0xFFCBD5E1, false), gap(3));
+        c.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        return c;
     }
 
     private View finding(Scanner.Finding f, String domain) {
@@ -722,7 +743,7 @@ public class MainActivity extends Activity {
     }
 
     private void share(Scanner.Result r) {
-        StringBuilder s = new StringBuilder("RadarC8 – bezpečnostný report\nDoména: " + r.domain + "\nOrientačné skóre: " + r.score() + " %\n");
+        StringBuilder s = new StringBuilder("RadarC8 – bezpečnostný report\nDoména: " + r.domain + "\nOrientačné skóre: " + r.score() + " %\nServer: " + Scanner.serverTitle(r) + ". " + r.serverText + "\n");
         for (Scanner.Finding f : r.findings) {
             s.append("\n[").append(Scanner.SEV_LABEL[f.sev]).append("] ").append(f.title).append('\n').append(f.detail).append('\n');
             if (f.fix != null) s.append("Ako opraviť: ").append(f.fix).append('\n');

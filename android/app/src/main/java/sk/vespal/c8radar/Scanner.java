@@ -74,6 +74,10 @@ public class Scanner {
         /* čo web prezradil o svojom softvéri; null = web sa nepodarilo prečítať */
         public List<String> software;
         public String webUrl;
+        /* own = vlastný server, hosted = u poskytovateľa, shield = za Cloudflare, null = nevieme */
+        public String server, serverText = "";
+        final List<String> mx = Collections.synchronizedList(new ArrayList<>());
+        final Map<String, List<String>> hosts = new LinkedHashMap<>();   // živé subdomény a ich adresy
         public final List<Look> looks = new ArrayList<>();
         public String spoof;            // yes / partly / no / null = nevieme
         public boolean webFailed, lookFailed;
@@ -290,6 +294,7 @@ public class Scanner {
             case "A": return 1;
             case "NS": return 2;
             case "CNAME": return 5;
+            case "PTR": return 12;
             case "MX": return 15;
             case "TXT": return 16;
             case "DS": return 43;
@@ -378,7 +383,13 @@ public class Scanner {
         jobs.add(task(r, progress, "look", () -> checkLookalikes(r)));
         try {
             parallel(jobs.size(), jobs);
-            task(r, progress, "subs", () -> checkSubdomains(r)).call();
+            task(r, progress, "subs", () -> {
+                try {
+                    checkSubdomains(r);
+                } finally {
+                    checkServer(r);
+                }
+            }).call();
         } catch (Exception e) {
             throw new ScanException("Kontrola sa nepodarila. Skúste to znova o chvíľu.");
         }
@@ -444,6 +455,7 @@ public class Scanner {
         all = txt(domain);
         List<String> spf = new ArrayList<>();
         for (String t : all) if (has(t, "^v=spf1\\b")) spf.add(t);
+        r.mx.addAll(mx);
         boolean hasMail = !mx.isEmpty();
         String spfState = "";
 
@@ -1009,7 +1021,6 @@ public class Scanner {
             });
         }
         int failed = 0, orphans = 0;
-        List<Sub> alive = new ArrayList<>();
         List<String> old = new ArrayList<>();
         for (Sub s : parallel(8, jobs)) {
             if (s == null || s.failed) { failed++; continue; }
@@ -1022,7 +1033,7 @@ public class Scanner {
                     r.findings.add(new Finding(HIGH, "Subdomény", "Osirelá subdoména " + s.name, "Ukazuje na " + s.cname + ", ktorý už neexistuje. Ak si ho zaregistruje niekto cudzí, môže na vašej adrese zobraziť vlastný obsah.")
                             .fix("Ak službu už nepoužívate, zmažte tento CNAME záznam v DNS."));
             } else if (!s.ips.isEmpty()) {
-                alive.add(s);
+                r.hosts.put(s.name, s.ips);
                 if (s.name.length() > domain.length() + 1 && FORGOTTEN.matcher(s.name.substring(0, s.name.length() - domain.length() - 1)).find()) old.add(s.name);
             }
         }
@@ -1037,6 +1048,167 @@ public class Scanner {
 
         if (orphans == 0 && old.isEmpty())
             add(r, OK, "Subdomény", "Nenašli sme zabudnuté ani osirelé subdomény", "Skontrolovaných adries: " + jobs.size() + ". Subdomény s neobvyklým názvom sa nemuseli nájsť.");
+    }
+
+    /* ---------- vlastný server alebo hosting (podľa verejných registrov adries) ---------- */
+    static final int UNSURE = 0, OWN = 1, HOSTED = 2, SHIELD = 3;
+    private static final String[][] CLOUDFLARE = {{"173.245.48.0", "20"}, {"103.21.244.0", "22"}, {"103.22.200.0", "22"}, {"103.31.4.0", "22"}, {"141.101.64.0", "18"},
+            {"108.162.192.0", "18"}, {"190.93.240.0", "20"}, {"188.114.96.0", "20"}, {"197.234.240.0", "22"}, {"198.41.128.0", "17"}, {"162.158.0.0", "15"},
+            {"104.16.0.0", "13"}, {"104.24.0.0", "14"}, {"172.64.0.0", "13"}, {"131.0.72.0", "22"}};
+    /* poskytovatelia hostingu a pošty */
+    private static final String PROVIDER = "websupport|loopia|exohosting|exo ?technologies|webglobe|yegon|forpsi|\\baruba|wedos|hostcreators|webhouse|\\bplaton|active ?24|hetzner|\\bovh|digitalocean|amazon|\\baws\\b|google|microsoft|azure|outlook\\.com|github"
+            + "|fastly|akamai|linode|netlify|vercel|squarespace|\\bwix|webnode|shoptet|shopify|upgates|contabo|ionos|strato\\b|hostinger|namecheap|godaddy|seznam|vshosting|zoner|casablanca|master ?internet|superhosting|cloudflare|leaseweb|vultr|scaleway|oracle|rackspace|zoho|proton|mailgun|proofpoint|mimecast|barracuda|hornetsecurity|wpengine|automattic|incapsula|imperva|cloudfront";
+    private static final String HOSTING = "hosting|webhost|\\bvps|data ?cent|\\bcloud|dedicated|coloc?ation|server ?hous|\\bidc\\b";
+    /* pripojenia firiem a domácností na internet */
+    private static final String ACCESS = "telekom|telecom|\\bt-com|\\borange|\\bo2\\b|\\bupc\\b|liberty ?global|\\bantik|slovanet|\\bswan\\b|benestra|energotel|rainside|satro|vodafone|t-mobile|\\bcetin\\b|\\bpoda\\b|\\bsanet\\b"
+            + "|broadband|[avx]dsl|\\bdsl|\\bftt[hxbc]|dynamic|\\bdyn[.-]|pppoe|residential|\\bcable|wireless|\\bwifi|customer|static[.-]";
+
+    static boolean inCloudflare(String ip) {
+        try {
+            long a = ipNum(ip);
+            for (String[] n : CLOUDFLARE) {
+                int shift = 32 - Integer.parseInt(n[1]);
+                if (a >> shift == ipNum(n[0]) >> shift) return true;
+            }
+        } catch (RuntimeException ignored) { }
+        return false;
+    }
+
+    private static long ipNum(String ip) {
+        long v = 0;
+        for (String p : ip.split("\\.")) v = v << 8 | Integer.parseInt(p);
+        return v;
+    }
+
+    /** Komu patrí adresa: názov, popis a správca z verejného registra (RDAP). */
+    private String owner(String ip) {
+        for (String base : new String[]{"https://rdap.org/ip/", "https://rdap.db.ripe.net/ip/"}) {
+            try {
+                Response res = net.get(base + ip, 9000, "application/rdap+json");
+                if (!res.ok()) continue;
+                JSONObject j = new JSONObject(res.body);
+                StringBuilder s = new StringBuilder(j.optString("name"));
+                JSONArray rem = j.optJSONArray("remarks");
+                for (int i = 0; rem != null && i < rem.length(); i++) {
+                    JSONObject o = rem.optJSONObject(i);
+                    JSONArray d = o == null ? null : o.optJSONArray("description");
+                    for (int k = 0; d != null && k < d.length(); k++) s.append(" | ").append(d.optString(k));
+                }
+                JSONArray ent = j.optJSONArray("entities");
+                for (int i = 0; ent != null && i < ent.length(); i++) {
+                    JSONObject o = ent.optJSONObject(i);
+                    if (o == null || !has(String.valueOf(o.optJSONArray("roles")), "registrant|administrative|technical")) continue;
+                    JSONArray v = o.optJSONArray("vcardArray");
+                    JSONArray f = v == null ? null : v.optJSONArray(1);
+                    for (int k = 0; f != null && k < f.length(); k++) {
+                        JSONArray x = f.optJSONArray(k);
+                        if (x != null && x.optString(0).equals("fn")) s.append(" | ").append(x.optString(3));
+                    }
+                }
+                return stripAccents(s.toString().replace('_', ' '));
+            } catch (Exception ignored) { }
+        }
+        return "";
+    }
+
+    static int classify(String domain, String owner, String ptr) {
+        String label = domain.substring(0, domain.indexOf('.'));
+        String plain = label.replaceAll("[^a-z0-9]", "");
+        /* rozsah adries je zapísaný priamo na firmu */
+        if (plain.length() >= 5 && has(owner, "(^|[^a-z0-9])(" + Pattern.quote(label) + "|" + Pattern.quote(plain) + ")([^a-z0-9]|$)")) return OWN;
+        /* meno, ktoré si počítaču dala sama firma, o poskytovateľovi nič nehovorí */
+        String foreign = ptr.equals(domain) || ptr.endsWith("." + domain) ? "" : ptr;
+        String all = owner + " | " + foreign;
+        if (has(all, PROVIDER) || has(all, HOSTING)) return HOSTED;
+        if (has(foreign, "^(web|www|host|vhost|shared|cpanel|plesk)[a-z]*-?\\d*\\.")) return HOSTED;
+        return has(all, ACCESS) ? OWN : UNSURE;
+    }
+
+    private int where(String domain, String ip) {
+        if (inCloudflare(ip)) return SHIELD;
+        String[] p = ip.split("\\.");
+        String ptr = "";
+        if (p.length == 4) for (String s : safe(p[3] + "." + p[2] + "." + p[1] + "." + p[0] + ".in-addr.arpa", "PTR")) ptr = s.replaceFirst("\\.$", "").toLowerCase(Locale.ROOT);
+        return classify(domain, owner(ip), ptr);
+    }
+
+    private static final Pattern INHOUSE = Pattern.compile("^(mail|webmail|owa|exchange|intranet|remote|files|cloud|nas|crm|erp|portal)\\d*\\.");
+
+    private void checkServer(Result r) {
+        try {
+            String domain = r.domain;
+            List<String> web = safe(domain, "A");
+            if (web.isEmpty()) web = safe("www." + domain, "A");
+            Collections.sort(web);
+
+            List<String> mx = new ArrayList<>();
+            boolean mailKnown = false;
+            for (String m : r.mx) {
+                String h = m.replaceFirst("^\\s*\\d+\\s+", "").replaceFirst("\\.$", "").toLowerCase(Locale.ROOT);
+                if (h.isEmpty()) continue;
+                if (!h.endsWith("." + domain) && has(h, PROVIDER)) mailKnown = true;
+                else if (!mx.contains(h)) mx.add(h);
+            }
+            Collections.sort(mx);
+            Set<String> mailIps = new LinkedHashSet<>();
+            for (String h : mx.subList(0, Math.min(2, mx.size()))) {
+                List<String> a = safe(h, "A");
+                Collections.sort(a);
+                if (!a.isEmpty()) mailIps.add(a.get(0));
+            }
+            Set<String> other = new LinkedHashSet<>();
+            for (Map.Entry<String, List<String>> e : r.hosts.entrySet())
+                if (INHOUSE.matcher(e.getKey()).find() && !web.contains(e.getValue().get(0)) && other.size() < 3) other.add(e.getValue().get(0));
+
+            Set<String> all = new LinkedHashSet<>();
+            if (!web.isEmpty()) all.add(web.get(0));
+            all.addAll(mailIps);
+            all.addAll(other);
+            List<String> ips = new ArrayList<>(all);
+            List<Callable<Integer>> jobs = new ArrayList<>();
+            for (String ip : ips) jobs.add(() -> where(domain, ip));
+            Map<String, Integer> kind = new LinkedHashMap<>();
+            if (!jobs.isEmpty()) {
+                List<Integer> got = parallel(3, jobs);
+                for (int i = 0; i < ips.size(); i++) kind.put(ips.get(i), got.get(i) == null ? UNSURE : got.get(i));
+            }
+
+            int w = web.isEmpty() ? -1 : kind.get(web.get(0));
+            int m = r.mx.isEmpty() ? -1 : mailKnown ? HOSTED : UNSURE;
+            for (String ip : mailIps) {
+                int k = kind.get(ip);
+                if (k == OWN) { m = OWN; break; }
+                if (k == HOSTED) m = HOSTED;
+            }
+            boolean o = false;
+            for (String ip : other) if (kind.get(ip) == OWN) o = true;
+            verdict(r, w, m, o);
+        } catch (Exception e) {
+            r.serverText = "Túto časť sa teraz nepodarilo overiť. Skúste kontrolu zopakovať.";
+        }
+    }
+
+    /** w = web, m = pošta (−1 = doména ho nemá), o = iná služba firmy beží na jej pripojení */
+    static void verdict(Result r, int w, int m, boolean o) {
+        if (w == OWN || m == OWN || o) {
+            r.server = "own";
+            r.serverText = (w == OWN && m == OWN ? "Web aj pošta bežia" : w == OWN ? "Web beží" : m == OWN ? "Pošta beží" : "Časť služieb beží")
+                    + " na vlastnom serveri. Staráte sa oň vy. Dajte si preveriť aj otvorené porty.";
+        } else if (w == SHIELD) {
+            r.server = "shield";
+            r.serverText = "Skutočný server webu nevidno, a to je dobre. Bežne ho nevidí ani útočník.";
+        } else if (w == -1 && m == -1) {
+            r.serverText = "Doména nemá web ani poštu.";
+        } else if (w == UNSURE || m == UNSURE) {
+            r.serverText = "Z verejných údajov sa nedá zistiť, kde beží " + (w == UNSURE && m == UNSURE ? "web a pošta." : w == UNSURE ? "web." : "pošta.");
+        } else {
+            r.server = "hosted";
+            r.serverText = (w == -1 ? "Pošta beží" : m == -1 ? "Web beží" : "Web aj pošta bežia") + " u poskytovateľa. O server sa stará on.";
+        }
+    }
+
+    public static String serverTitle(Result r) {
+        return r.server == null ? "Server sa nedá určiť" : r.server.equals("own") ? "Vlastný server" : r.server.equals("shield") ? "Chránené cez Cloudflare" : "Bez vlastného servera";
     }
 
     /* ---------- odpovede „Čo vám hrozí“ ---------- */
