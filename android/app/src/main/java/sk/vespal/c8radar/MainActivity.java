@@ -666,7 +666,7 @@ public class MainActivity extends Activity {
         results.addView(text("Najzávažnejšie hore.", 13, MUTED, false));
         for (Scanner.Finding f : r.findings) results.addView(finding(f, r.domain), gap(8));
 
-        /* RadarC7Security – návody a pod posledným z nich tlačidlo */
+        /* RadarC8Security – návody a pod posledným z nich tlačidlo */
         LinearLayout body = column();
         body.addView(text("Návody krok za krokom podľa toho, čo Radar našiel. Pred každou zmenou si odložte pôvodné nastavenie.", 13, MUTED, false), gap(8));
         for (String[] g : Texts.guides(r)) {
@@ -675,7 +675,7 @@ public class MainActivity extends Activity {
             body.addView(foldable(g[0], TEXT, PANEL, list, false), gap(8));
         }
         body.addView(fixButton(r), gap(14));
-        results.addView(foldable("RadarC7Security – ako to opraviť", LILAC, 0xFF1E1638, body, false), gap(20));
+        results.addView(foldable("RadarC8Security – ako to opraviť", LILAC, 0xFF1E1638, body, false), gap(20));
 
         if (!r.hosts.isEmpty()) {
             results.addView(heading("Server: porty a zraniteľnosti"), gap(20));
