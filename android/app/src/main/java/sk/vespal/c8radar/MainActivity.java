@@ -97,7 +97,7 @@ public class MainActivity extends Activity {
 
         LinearLayout logo = row();
         logo.addView(new Shapes.Logo(this), new LinearLayout.LayoutParams(dp(28), dp(28)));
-        TextView name = title("RadarC8", 20, TEXT);
+        TextView name = title(Scanner.shodan ? "RadarC8S" : "RadarC8", 20, TEXT);
         name.setPadding(dp(10), 0, 0, 0);
         logo.addView(name);
         root.addView(logo, center(4));
@@ -161,7 +161,7 @@ public class MainActivity extends Activity {
         addChecks(root);
         addNetwork(root);
         addProtection(root);
-        TextView footer = text("© 2026 RadarC8 · prevádzkuje VESPAL s. r. o. · Výsledok je orientačný. · verzia " + version(), 12, MUTED, false);
+        TextView footer = text((Scanner.shodan ? "© 2026 RadarC8S ·" : "© 2026 RadarC8 ·") + " prevádzkuje VESPAL s. r. o. · Výsledok je orientačný. · verzia " + version(), 12, MUTED, false);
         footer.setGravity(Gravity.CENTER);
         root.addView(footer, gap(24));
         root.addView(termsLink("Podmienky používania"), gap(0));
