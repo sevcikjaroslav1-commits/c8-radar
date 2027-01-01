@@ -687,7 +687,8 @@ public class MainActivity extends Activity {
         body.addView(text("Návody krok za krokom podľa toho, čo Radar našiel. Pred každou zmenou si odložte pôvodné nastavenie.", 13, MUTED, false), gap(8));
         for (String[] g : Texts.guides(r)) {
             LinearLayout list = column();
-            boolean locked = Texts.locked(g, r);
+            /* všetky návody: prvé dva kroky pre každého, celé len pre správcu */
+            boolean locked = Scanner.lockGuides && !Scanner.shodan && g.length > 3;
             for (int i = 1; i < g.length; i++) {
                 /* upozornenia ostávajú čitateľné vždy */
                 boolean show = !locked || i <= 2 || g[i].startsWith("Pozor");

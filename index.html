@@ -880,7 +880,7 @@ function shieldPanel(domain, F, score) {
   const list = GUIDES.filter(g => g.always || F.some(g.when));
   const body = el('div', { class: 'panel' },
     el('p', { class: 'sec-sub' }, 'Návody krok za krokom podľa toho, čo Radar našiel. Pred každou zmenou si odložte pôvodné nastavenie.'),
-    list.map(g => el('details', { class: 'guide' }, el('summary', {}, g.t), F.some(f => isLocked(f) && g.when && g.when(f))
+    list.map(g => el('details', { class: 'guide' }, el('summary', {}, g.t), LOCK_GUIDES && g.steps.length > 2
       ? [el('ol', { style: 'margin-bottom:4px' }, g.steps.map((x, i) => i < 2 || x.startsWith('Pozor') ? el('li', { value: i + 1 }, x) : null)), filler(4), el('div', { style: 'margin-bottom:16px' }, lockRow(domain, score))]
       : el('ol', {}, g.steps.map(x => el('li', {}, x))))));
   const panel = el('div', { class: 'noprint shield', id: 'security' },
