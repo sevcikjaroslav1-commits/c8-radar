@@ -747,14 +747,14 @@ public class MainActivity extends Activity {
 
     /* ---------- Poradíme pri oprave ---------- */
     private View fixButton(Scanner.Result r) {
-        TextView b = button("Poradíme pri oprave\nzadarmo", PURPLE, 0xFFFFFFFF);
+        TextView b = button(Scanner.shodan ? "Poradíme pri oprave\nzadarmo" : "Poradíme Vám pri oprave", PURPLE, 0xFFFFFFFF);
         b.setOnClickListener(v -> writeToUs(r));
         return b;
     }
 
     private void writeToUs(Scanner.Result r) {
         String subject = "RadarC8 – oprava domény " + r.domain;
-        String body = "Dobrý deň,\n\nmám záujem o bezplatnú radu pri oprave nálezov pre doménu " + r.domain + " (skóre " + r.score() + " %).\n\nĎakujem";
+        String body = "Dobrý deň,\n\nmám záujem o " + (Scanner.shodan ? "bezplatnú radu pri oprave" : "pomoc pri oprave") + " nálezov pre doménu " + r.domain + " (skóre " + r.score() + " %).\n\nĎakujem";
         Intent mail = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + EMAIL + "?subject=" + Uri.encode(subject) + "&body=" + Uri.encode(body)));
         mail.putExtra(Intent.EXTRA_EMAIL, new String[]{EMAIL});
         mail.putExtra(Intent.EXTRA_SUBJECT, subject);
@@ -813,7 +813,7 @@ public class MainActivity extends Activity {
             if (f.fix != null) s.append("Ako opraviť: ").append(f.fix).append('\n');
             if (f.recValue != null) s.append("DNS ").append(f.recType).append(' ').append(f.recName).append(": ").append(f.recValue).append('\n');
         }
-        s.append("\nNeviete si rady? Poradíme pri oprave zadarmo.\nRadarC8 · ").append(EMAIL).append("\nhttps://sevcikjaroslav1-commits.github.io/c8-radar/?d=").append(r.domain)
+        s.append(Scanner.shodan ? "\nNeviete si rady? Poradíme pri oprave zadarmo." : "\nNeviete si rady? Poradíme Vám pri oprave.").append("\nRadarC8 · ").append(EMAIL).append("\nhttps://sevcikjaroslav1-commits.github.io/c8-radar/?d=").append(r.domain)
                 .append("\n\nVýsledok je orientačný. Report je určený pre majiteľa domény, bez súhlasu RadarC8 ho nemožno použiť na platené služby.\n");
         Intent i = new Intent(Intent.ACTION_SEND);
         i.setType("text/plain");
