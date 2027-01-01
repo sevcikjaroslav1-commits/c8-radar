@@ -135,6 +135,8 @@ final class Report {
         return StaticLayout.Builder.obtain(s, 0, s.length(), p, Math.round(width)).setAlignment(Layout.Alignment.ALIGN_NORMAL).setLineSpacing(0, 1.15f).setIncludePad(false).build();
     }
 
+    private float height(String s, float size, Typeface face) { return layout(s, paint(INK, size, face), W - 2 * M).getHeight() + 2; }
+
     private void section(String s) {
         y += 10;
         room(70);
@@ -151,7 +153,12 @@ final class Report {
     }
 
     private void item(String chip, int sev, String head, String body, String fix, Scanner.Finding f) {
-        room(48);
+        /* položku držíme pokope; ak je dlhšia ako strana, rozdelí sa */
+        float h = 17 + (chip != null ? 18 : 0) + height(head, 11, semi);
+        if (body != null && !body.isEmpty()) h += height(body, 9.5f, regular);
+        if (fix != null) h += height("Ako opraviť: " + fix, 9.5f, regular);
+        if (f != null && f.recValue != null) h += 34 + height(f.recValue, 9, Typeface.MONOSPACE);
+        room(h < BOTTOM - M ? h : 48);
         Paint line = new Paint();
         line.setColor(LINE);
         c.drawRect(M, y, W - M, y + 0.8f, line);
