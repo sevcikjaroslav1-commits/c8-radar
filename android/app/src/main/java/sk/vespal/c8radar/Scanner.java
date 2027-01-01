@@ -94,7 +94,7 @@ public class Scanner {
         int cveAsked, cveTotal, cveSerious;
         boolean cveFailed, cveKev;
         final Set<String> webIps = new LinkedHashSet<>();
-        final List<String> panels = new ArrayList<>(), guessed = new ArrayList<>();
+        final List<String> panels = new ArrayList<>(), gates = new ArrayList<>(), guessed = new ArrayList<>();
         /* čo web prezradil o svojom softvéri; null = web sa nepodarilo prečítať */
         public List<String> software;
         public String webUrl;
@@ -1463,6 +1463,11 @@ public class Scanner {
             {"<title>[^<]*SonicWall", "SonicWall"}, {"RouterOS|/webfig/", "Router MikroTik"}, {"<title>[^<]*(Synology|DiskStation)|webman/index\\.cgi", "Úložisko Synology"}, {"<title>[^<]*QNAP|/cgi-bin/QTS", "Úložisko QNAP"},
             {"<title>[^<]*phpMyAdmin", "Správa databázy phpMyAdmin"}, {"<title>[^<]*Proxmox", "Správa serverov Proxmox"}, {"<title>[^<]*(vSphere|VMware|ESXi)", "VMware"}, {"<title>[^<]*Webmin", "Webmin"},
             {"/doc/page/login\\.asp|<title>[^<]*(Hikvision|DVR|NVR)", "Kamerový systém"}, {"<title>[^<]*Jenkins|\\[Jenkins\\]", "Jenkins"}};
+    /* vstup pre zamestnancov na diaľku býva verejný zámerne, dôležité je, ako je chránený */
+    private static boolean isGate(String name) {
+        return name.startsWith("VPN") || name.startsWith("Vzdialená plocha") || name.equals("Citrix") || name.equals("SonicWall");
+    }
+
     private static final Pattern MAIL_LOGIN = Pattern.compile("/owa/|Outlook Web|<title>[^<]*(Roundcube|Zimbra|webmail)", Pattern.CASE_INSENSITIVE);
     private static final Pattern PRIVATE_IP = Pattern.compile("(10\\.|127\\.|192\\.168\\.|172\\.(1[6-9]|2\\d|3[01])\\.).*");
 
@@ -1515,9 +1520,15 @@ public class Scanner {
             }
         }
         for (Map.Entry<String, List<String>> e : logins.entrySet()) {
+            if (isGate(e.getKey())) {
+                r.gates.add(e.getKey());
+                r.findings.add(new Finding(MED, "Služby", e.getKey() + ": vzdialený vstup do firmy je viditeľný z internetu", "Prihlasovacia stránka je na adrese " + String.join(", ", e.getValue()) + ". Pre prácu na diaľku je to bežné. Útočníci však na takých stránkach skúšajú ukradnuté heslá a zneužívajú neaktualizované verzie.")
+                        .fix("Overte, že prihlásenie vyžaduje okrem hesla aj kód z mobilu a že je systém aktualizovaný. Ak ho nepotrebujete, vypnite ho."));
+                continue;
+            }
             r.panels.add(e.getKey());
             r.findings.add(new Finding(HIGH, "Služby", e.getKey() + ": prihlásenie je dostupné z internetu", "Prihlasovacia stránka sa otvorí komukoľvek na adrese " + String.join(", ", e.getValue()) + ". Útočníci na takých stránkach skúšajú ukradnuté heslá a zneužívajú neaktualizované verzie.")
-                    .fix("Sprístupnite ju len cez VPN alebo z vybraných adries. Ak ide o samotnú VPN, zapnite dvojité overenie a pravidelne ju aktualizujte."));
+                    .fix("Takáto stránka nemá byť verejná. Sprístupnite ju len cez VPN alebo z vybraných adries a pravidelne ju aktualizujte."));
         }
         if (!mail.isEmpty()) add(r, INFO, "Služby", "Prihlásenie do pošty je dostupné z internetu", String.join(", ", mail) + ". Pri webovej pošte je to bežné. Zapnite si na nej dvojité overenie.");
 
@@ -1560,7 +1571,7 @@ public class Scanner {
             }
             if (!open.isEmpty()) add(r, INFO, "Služby", "Služby, ktoré firma ohlasuje v DNS", String.join(", ", open) + ". Je to bežné nastavenie, len si overte, že ich ešte používate.");
         }
-        if (r.panels.isEmpty() && r.guessed.isEmpty() && inner.isEmpty()) add(r, OK, "Služby", "Nenašli sme verejne viditeľné firemné prihlásenia", "Hľadali sme podľa bežných názvov a verejných záznamov. Otvorené porty sme neskúšali.");
+        if (r.panels.isEmpty() && r.gates.isEmpty() && r.guessed.isEmpty() && inner.isEmpty()) add(r, OK, "Služby", "Nenašli sme verejne viditeľné firemné prihlásenia", "Hľadali sme podľa bežných názvov a verejných záznamov. Otvorené porty sme neskúšali.");
     }
 
     /* ---------- známe chyby servera podľa verzie, ktorú sám ukazuje (NVD, verejná databáza NIST) ---------- */
@@ -1714,6 +1725,7 @@ public class Scanner {
         } else {
             String q2 = "Vidno z internetu firemné prihlásenia?";
             if (!r.panels.isEmpty()) a.add(new Answer(q2, "ÁNO", HIGH, "Našli sme: " + String.join(", ", new LinkedHashSet<>(r.panels)) + ". Útočník tam môže skúšať ukradnuté heslá, a ak uspeje, dostane sa do firmy."));
+            else if (!r.gates.isEmpty()) a.add(new Answer(q2, "ÁNO", MED, "Našli sme vstup pre prácu na diaľku: " + String.join(", ", r.gates) + ". Býva verejný zámerne. Overte, že okrem hesla vyžaduje aj kód z mobilu a že je aktualizovaný."));
             else if (!r.guessed.isEmpty()) a.add(new Answer(q2, "MOŽNO", LOW, "Názvy vašich adries prezrádzajú firemné služby. Útočník tak vie, kde začať. Overte, či majú byť dostupné z celého internetu."));
             else if (!r.servicesDone) a.add(unknown(q2));
             else a.add(new Answer(q2, "NENAŠLI", OK, "Podľa verejných názvov sme nenašli vzdialený prístup, databázu ani router. Otvorené porty sme neskúšali."));
