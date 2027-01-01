@@ -114,7 +114,7 @@ public class MainActivity extends Activity {
         badge.setBackground(box(0xFF0E2A3A, CYAN, 30, 2));
         badge.setPadding(dp(18), dp(9), dp(18), dp(9));
         badge.addView(new Shapes.Blink(this), new LinearLayout.LayoutParams(dp(12), dp(12)));
-        TextView warn = text("SYSTÉM VČASNÉHO VAROVANIA", 13, 0xFFA5F3FC, true);
+        TextView warn = text("KONTROLA DOMÉNY ZADARMO", 13, 0xFFA5F3FC, true);
         warn.setLetterSpacing(0.08f);
         warn.setPadding(dp(12), 0, 0, 0);
         badge.addView(warn);

@@ -1,6 +1,6 @@
 # RadarC8 – bezplatná kontrola domény
 
-Prvá verzia systému včasného varovania RadarC8. Celá beží v prehliadači návštevníka – bez servera, bez databázy, bez Firebase. Úplne oddelené od Connect8.
+RadarC8 skontroluje doménu firmy. Celá beží v prehliadači návštevníka – bez servera, bez databázy, bez Firebase. Úplne oddelené od Connect8.
 
 ## Čo kontroluje
 - **Firemné služby, ktoré prezrádza DNS** – podľa názvov adries a SRV záznamov. Porty stránka nekontroluje.
