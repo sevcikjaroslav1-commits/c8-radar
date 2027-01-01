@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="sk.vespal.c8radar.NahladTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2027-01-01T13:17:42" hostname="runnervmtxfie" time="10.285">
+  <properties/>
+  <testcase name="kresli" classname="sk.vespal.c8radar.NahladTest" time="10.285"/>
+  <system-out><![CDATA[PDF java.lang.IllegalStateException: document is closed!
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
