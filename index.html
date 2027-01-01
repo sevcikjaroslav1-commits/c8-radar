@@ -476,11 +476,10 @@ async function checkEmail(domain, F, out) {
 
   let dmFailed = false;
   const dm = (await records('_dmarc.' + domain, 'TXT').catch(() => { dmFailed = true; return []; })).map(txtJoin).filter(t => /^v=DMARC1/i.test(t));
-  const ready = spf.length === 1 && dkimOk;
   if (dmFailed) F.push({ sev: 'info', area: 'E-mail', t: 'DMARC sa nepodarilo overiť', d: 'DNS služba neodpovedala. Skúste kontrolu zopakovať.' });
   else if (dm.length === 0) {
-    const value = !hasMail ? 'v=DMARC1; p=reject;' : ready ? `v=DMARC1; p=quarantine; rua=mailto:dmarc@${domain}` : `v=DMARC1; p=none; rua=mailto:dmarc@${domain}`;
-    F.push({ sev: hasMail ? 'high' : 'med', area: 'E-mail', t: 'Chýba DMARC', d: 'Prijímajúce servery nevedia, čo robiť s podvrhnutými e-mailmi z vašej domény.' + (hasMail ? ' Adresa v rua= dostáva reporty – použite existujúcu schránku alebo časť rua= vynechajte.' : ''), rec: { type: 'TXT', name: '_dmarc', value } });
+    const value = !hasMail ? 'v=DMARC1; p=reject;' : `v=DMARC1; p=none; rua=mailto:dmarc@${domain}`;
+    F.push({ sev: hasMail ? 'high' : 'med', area: 'E-mail', t: 'Chýba DMARC', d: 'Prijímajúce servery nevedia, čo robiť s podvrhnutými e-mailmi z vašej domény.' + (hasMail ? ' Adresa v rua= dostáva reporty – použite existujúcu schránku alebo časť rua= vynechajte. Prvý krok (p=none) len sleduje a poštu nepokazí. Keď po 2 až 4 týždňoch uvidíte v reportoch len vlastné e-maily, zmeňte ho na p=quarantine, až potom vás naozaj chráni.' : ''), rec: { type: 'TXT', name: '_dmarc', value } });
   } else {
     const p = (dm[0].match(/\bp=(\w+)/i) || [])[1]?.toLowerCase();
     if (p === 'reject' || p === 'quarantine') F.push({ sev: 'ok', area: 'E-mail', t: `DMARC chráni (p=${p})`, d: dm[0] });

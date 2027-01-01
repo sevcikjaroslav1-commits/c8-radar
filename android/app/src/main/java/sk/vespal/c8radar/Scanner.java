@@ -596,10 +596,9 @@ public class Scanner {
         if (dmFailed) {
             add(r, INFO, "E-mail", "DMARC sa nepodarilo overiť", "DNS služba neodpovedala. Skúste kontrolu zopakovať.");
         } else if (dm.isEmpty()) {
-            boolean ready = spf.size() == 1 && dkimOk;
-            String value = !hasMail ? "v=DMARC1; p=reject;" : ready ? "v=DMARC1; p=quarantine; rua=mailto:dmarc@" + domain : "v=DMARC1; p=none; rua=mailto:dmarc@" + domain;
+            String value = !hasMail ? "v=DMARC1; p=reject;" : "v=DMARC1; p=none; rua=mailto:dmarc@" + domain;
             r.findings.add(new Finding(hasMail ? HIGH : MED, "E-mail", "Chýba DMARC",
-                    "Prijímajúce servery nevedia, čo robiť s podvrhnutými e-mailmi z vašej domény." + (hasMail ? " Adresa v rua= dostáva reporty – použite existujúcu schránku alebo časť rua= vynechajte." : ""))
+                    "Prijímajúce servery nevedia, čo robiť s podvrhnutými e-mailmi z vašej domény." + (hasMail ? " Adresa v rua= dostáva reporty – použite existujúcu schránku alebo časť rua= vynechajte. Prvý krok (p=none) len sleduje a poštu nepokazí. Keď po 2 až 4 týždňoch uvidíte v reportoch len vlastné e-maily, zmeňte ho na p=quarantine, až potom vás naozaj chráni." : ""))
                     .rec("TXT", "_dmarc", value));
         } else if (policy.equals("reject") || policy.equals("quarantine")) {
             add(r, OK, "E-mail", "DMARC chráni (p=" + policy + ")", dm.get(0));
