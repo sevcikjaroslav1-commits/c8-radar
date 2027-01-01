@@ -76,7 +76,7 @@ final class Report {
         section("Kde beží web a pošta");
         item(null, 0, Scanner.serverTitle(r), r.serverText, null, null);
         section("Výsledky kontroly");
-        for (Scanner.Finding f : r.findings) item(Scanner.SEV_LABEL[f.sev], f.sev, f.title, f.area + " · " + f.detail, f.locked() ? f.lead() : f.fix, f);
+        for (Scanner.Finding f : r.findings) item(Scanner.SEV_LABEL[f.sev], f.sev, f.title, f.area + " · " + f.shown(), f.locked() ? f.lead() : f.fix, f);
         servers();
         if (r.webUrl != null && r.software != null) {
             section("Čo web o sebe prezrádza");

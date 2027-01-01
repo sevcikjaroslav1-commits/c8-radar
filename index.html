@@ -817,7 +817,7 @@ function askForm(domain, score) {
 const GUIDES = [
   { t: 'Ochrana e-mailu (SPF, DKIM, DMARC)', when: f => f.area === 'E-mail' && f.sev !== 'ok', steps: [
     'Prihláste sa tam, kde spravujete DNS domény (registrátor alebo hosting).',
-    'SPF a DMARC pridajte ako TXT záznamy – hodnoty skopírujte z výsledkov vyššie. SPF smie byť len jeden.',
+    'SPF a DMARC pridajte ako TXT záznamy – hodnoty sú vo výsledkoch vyššie. SPF smie byť len jeden.',
     'DKIM zapnite v nastaveniach poskytovateľa pošty (Google Workspace, Microsoft 365, hosting) a pridajte záznam, ktorý vám vygeneruje.',
     'Pri DMARC použite hodnotu z výsledkov vyššie. Ak je v nej p=none, pár týždňov sledujte reporty a potom prejdite na quarantine. Na reject až vtedy, keď kontrolou prechádzajú všetky vaše e-maily.',
     'Pošlite skúšobný e-mail a skontrolujte, že prišiel a nespadol do spamu.' ] },
@@ -858,8 +858,10 @@ const GUIDES = [
 ];
 
 /* Pri vážnejšom náleze ukážeme len začiatok opravy. Končiaci certifikát či doménu nezamykáme, tam ide o čas. */
-const LOCK_GUIDES = false; /* zatiaľ vypnuté, rovnaký vypínač má appka */
-const isLocked = f => LOCK_GUIDES && ['crit', 'high', 'med'].includes(f.sev) && !!(f.fix || f.rec) && !['Certifikáty', 'Doména', 'DNS'].includes(f.area);
+const LOCK_GUIDES = true; /* rovnaké pravidlo má appka */
+/* oprava na jednu vetu ostáva celá */
+const isSimple = f => !f.rec && f.fix.length <= 100 && !f.fix.includes('. ') && !['Služby', 'Server'].includes(f.area);
+const isLocked = f => LOCK_GUIDES && ['crit', 'high', 'med'].includes(f.sev) && !!(f.fix || f.rec) && !isSimple(f) && !['Certifikáty', 'Doména', 'DNS'].includes(f.area);
 const leadOf = f => f.fix || (f.rec.name === '_dmarc'
   ? 'Do DNS domény treba pridať alebo upraviť TXT záznam s názvom _dmarc. Povie ostatným, čo majú robiť s falošnými e-mailami.'
   : 'V DNS domény musí byť jeden správny TXT záznam SPF. Určuje, kto smie posielať e-maily vo vašom mene.');
@@ -879,7 +881,7 @@ function shieldPanel(domain, F, score) {
   const body = el('div', { class: 'panel' },
     el('p', { class: 'sec-sub' }, 'Návody krok za krokom podľa toho, čo Radar našiel. Pred každou zmenou si odložte pôvodné nastavenie.'),
     list.map(g => el('details', { class: 'guide' }, el('summary', {}, g.t), F.some(f => isLocked(f) && g.when && g.when(f))
-      ? [el('ol', { style: 'margin-bottom:4px' }, g.steps.map((x, i) => i === 0 || x.startsWith('Pozor') ? el('li', { value: i + 1 }, x) : null)), filler(4), el('div', { style: 'margin-bottom:16px' }, lockRow(domain, score))]
+      ? [el('ol', { style: 'margin-bottom:4px' }, g.steps.map((x, i) => i < 2 || x.startsWith('Pozor') ? el('li', { value: i + 1 }, x) : null)), filler(4), el('div', { style: 'margin-bottom:16px' }, lockRow(domain, score))]
       : el('ol', {}, g.steps.map(x => el('li', {}, x))))));
   const panel = el('div', { class: 'noprint shield', id: 'security' },
     el('details', { class: 'frame' }, el('summary', {}, el('h2', {}, 'RadarC8Security – ako to opraviť')), body));
@@ -1087,10 +1089,10 @@ function render(domain, F, out) {
 
   const items = F.map(f => el('div', { class: 'item' },
     el('div', { class: 'chipcol' }, el('span', { class: 'chip c-' + f.sev }, SEV[f.sev].label)),
-    el('div', { style: 'min-width:0;flex:1' }, el('strong', {}, f.t), el('div', { class: 'd' }, f.area + ' · ' + f.d),
+    el('div', { style: 'min-width:0;flex:1' }, el('strong', {}, f.t), el('div', { class: 'd' }, f.area + ' · ' + (isLocked(f) ? f.d.replace(/ Adresa v rua= .*$/, '') : f.d)),
       isLocked(f) ? lockBox(f, domain, score) : [f.fix ? el('div', { class: 'fix' }, 'Ako opraviť: ' + f.fix) : null,
       f.rec ? recBox(f.rec, domain) : null])));
-  R.append(el('div', { class: 'panel' }, el('h2', { class: 'sec-title' }, 'Výsledky kontroly'), el('p', { class: 'sec-sub' }, 'Najzávažnejšie hore. Pred každou zmenou si spravte zálohu. Pri DNS záznamoch stačí kliknúť na „Kopírovať“ a vložiť ich u správcu domény.'), items));
+  R.append(el('div', { class: 'panel' }, el('h2', { class: 'sec-title' }, 'Výsledky kontroly'), el('p', { class: 'sec-sub' }, 'Najzávažnejšie hore. Pred každou zmenou si spravte zálohu.'), items));
   R.append(shieldPanel(domain, F, score));
 
   if (out.look && out.look.length) {

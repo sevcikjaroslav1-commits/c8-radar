@@ -43,8 +43,8 @@ public class Scanner {
     /* bez Shodanu kontrolujeme menej vecí, preto každý nález váži viac */
     static final int[] SEV_PTS_STRICT = {35, 20, 10, 2, 0, 0};
 
-    /* zamknutý zvyšok postupu pri vážnejších nálezoch; vypnuté, zapnúť až po rozhodnutí (aj v index.html, podmienkach a texte obchodu) */
-    static boolean lockGuides = false;
+    /* zamknutý zvyšok postupu pri vážnejších nálezoch; správcovi sa odomkne heslom (rovnaké pravidlo má index.html) */
+    static boolean lockGuides = true;
 
     public static class Finding {
         public final int sev;
@@ -60,10 +60,16 @@ public class Scanner {
 
         Finding fix(String f) { fix = f; return this; }
 
-        /** Pri vážnejšom náleze ukážeme len začiatok opravy. Končiaci certifikát či doménu nezamykáme, tam ide o čas. */
+        /** Pri vážnejšom náleze ukážeme len začiatok opravy. Končiaci certifikát či doménu nezamykáme, tam ide o čas. Ani opravu na jednu vetu. */
         boolean locked() {
-            return lockGuides && !shodan && sev <= MED && (fix != null || recValue != null) && !area.equals("Certifikáty") && !area.equals("Doména") && !area.equals("DNS");
+            if (!lockGuides || shodan || sev > MED || (fix == null && recValue == null)) return false;
+            if (area.equals("Certifikáty") || area.equals("Doména") || area.equals("DNS")) return false;
+            boolean simple = recValue == null && fix.length() <= 100 && !fix.contains(". ") && !area.equals("Služby") && !area.equals("Server");
+            return !simple;
         }
+
+        /** Popis nálezu; pri zamknutom bez rady k hodnote, ktorú nevidno. */
+        String shown() { return locked() ? detail.replace(" Adresa v rua= dostáva reporty – použite existujúcu schránku alebo časť rua= vynechajte.", "") : detail; }
 
         /** Začiatok opravy, ktorý vidno vždy. */
         String lead() {

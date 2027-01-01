@@ -24,7 +24,7 @@ RadarC8 skontroluje doménu vašej firmy a zrozumiteľne ukáže, čo by mohol v
 
 Čo dostanete:
 • Skóre so semaforom a krátke odpovede, ktorým rozumie aj laik
-• Postup opravy a hotové DNS záznamy na skopírovanie
+• Pri drobnostiach celý postup opravy, pri vážnejších nálezoch jeho začiatok a možnosť napísať nám
 • Report v PDF na tlač alebo zdieľanie so správcom
 • Moja sieť: prehľad zariadení pripojených na vašu domácu Wi-Fi
 • Rady, ako sa chrániť pred podvodmi

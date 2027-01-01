@@ -10,7 +10,7 @@ final class Texts {
     /* {nadpis, krok, krok, ...} */
     private static final String[] MAIL = {"Ochrana e-mailu (SPF, DKIM, DMARC)",
             "Prihláste sa tam, kde spravujete DNS záznamy domény (registrátor, hosting alebo Cloudflare).",
-            "SPF a DMARC pridajte ako TXT záznamy – hodnoty skopírujte z výsledkov vyššie. SPF smie byť len jeden.",
+            "SPF a DMARC pridajte ako TXT záznamy – hodnoty sú vo výsledkoch vyššie. SPF smie byť len jeden.",
             "DKIM zapnite v nastaveniach poskytovateľa pošty (Google Workspace, Microsoft 365, hosting) a pridajte záznam, ktorý vám vygeneruje.",
             "Pri DMARC použite hodnotu z výsledkov vyššie. Ak je v nej p=none, pár týždňov sledujte reporty a potom prejdite na quarantine. Na reject až vtedy, keď kontrolou prechádzajú všetky vaše e-maily.",
             "Pošlite skúšobný e-mail a skontrolujte, že prišiel a nespadol do spamu."};
@@ -124,7 +124,7 @@ final class Texts {
             {"3. Podnikanie a kopírovanie", "Bez nášho písomného súhlasu nesmiete nástroj ani jeho výsledky používať na poskytovanie platených služieb iným, kopírovať jeho kód, texty a vzhľad, vydávať ho za vlastný, ani ho hromadne alebo automaticky spúšťať. Report o vlastnej doméne môžete bez obmedzenia poslať svojmu správcovi, hostingu alebo zamestnancom."},
             {"4. Odkiaľ sú údaje", "Výsledky pochádzajú z verejných zdrojov: Google a Cloudflare DNS, crt.sh, RDAP, Shodan InternetDB, CISA KEV a endoflife.date. Aplikácia navyše otvorí verejnú úvodnú stránku domény ako bežný návštevník. Porty ani heslá sami neskúšame. Zdroje majú aj vlastné podmienky a niektoré povoľujú len nekomerčné použitie."},
             {"5. Presnosť výsledkov", "Výsledok je orientačný. Údaje môžu byť staršie, neúplné alebo nesprávne. Dobré skóre neznamená, že je doména bezpečná, a nízke skóre neznamená, že ju niekto napadol. Nástroj nenahrádza odborný bezpečnostný audit."},
-            {"6. Rady a návody", "Pred každou zmenou si spravte zálohu a odložte pôvodné nastavenie. Ak si nie ste istí, obráťte sa na svojho správcu alebo hosting. Za zmeny, ktoré vykonáte, zodpovedáte vy. Zodpovednosť, ktorú zákon nedovoľuje vylúčiť, tým nie je dotknutá."},
+            {"6. Rady a návody", "Pri vážnejších nálezoch môžeme ukázať len začiatok opravy. Pred každou zmenou si spravte zálohu a odložte pôvodné nastavenie. Ak si nie ste istí, obráťte sa na svojho správcu alebo hosting. Za zmeny, ktoré vykonáte, zodpovedáte vy. Zodpovednosť, ktorú zákon nedovoľuje vylúčiť, tým nie je dotknutá."},
             {"7. Dostupnosť a zmeny", "Nástroj poskytujeme zadarmo a bez záruky, že bude vždy dostupný. Podmienky môžeme zmeniť, platí znenie zverejnené na stránke RadarC8."},
             {"8. Kontakt", "Otázky alebo žiadosť o súhlas pošlite na radarc8security@gmail.com."}};
 

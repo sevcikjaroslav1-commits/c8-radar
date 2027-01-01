@@ -78,11 +78,16 @@ public class MainActivity extends Activity {
     private final Map<String, View> ticks = new LinkedHashMap<>();
     private volatile int run;
     private Scanner.Result last;
+    private String adminHash;
+    private TextView adminLabel;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         Scanner.shodan = getResources().getBoolean(R.bool.shodan);
+        adminHash = getString(R.string.admin_hash);
+        boolean admin = isAdmin();
+        Scanner.lockGuides = !admin;
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
@@ -109,6 +114,14 @@ public class MainActivity extends Activity {
         name.setPadding(dp(10), 0, 0, 0);
         logo.addView(name);
         root.addView(logo, center(4));
+        holdForAdmin(logo);
+        adminLabel = centered(text("Správca · návody odomknuté", 12, LILAC, true));
+        adminLabel.setPadding(dp(12), dp(6), dp(12), dp(6));
+        adminLabel.setVisibility(admin ? View.VISIBLE : View.GONE);
+        adminLabel.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle("Správca").setMessage("Chcete návody v tomto telefóne znova zamknúť?")
+                .setPositiveButton("Zamknúť", (d, w) -> setAdmin(false)).setNegativeButton("Nechať odomknuté", null).show());
+        root.addView(adminLabel, center(4));
 
         LinearLayout badge = row();
         badge.setBackground(box(0xFF0E2A3A, CYAN, 30, 2));
@@ -677,8 +690,8 @@ public class MainActivity extends Activity {
             boolean locked = Texts.locked(g, r);
             for (int i = 1; i < g.length; i++) {
                 /* upozornenia ostávajú čitateľné vždy */
-                boolean show = !locked || i == 1 || g[i].startsWith("Pozor");
-                list.addView(show ? text(i + ".  " + g[i], 14, MUTED, false) : blurred(i + ".  " + g[i], 2), gap(8));
+                boolean show = !locked || i <= 2 || g[i].startsWith("Pozor");
+                list.addView(show ? text(i + ".  " + g[i], 14, MUTED, false) : blurred(i + ".  " + g[i], 1), gap(8));
             }
             if (locked) list.addView(lockRow(r), gap(10));
             body.addView(foldable(g[0], TEXT, PANEL, list, false), gap(8));
@@ -749,7 +762,7 @@ public class MainActivity extends Activity {
         LinearLayout c = card();
         c.addView(chip(Scanner.SEV_LABEL[f.sev], f.sev), wrap());
         c.addView(text(f.title, 16, TEXT, true), gap(6));
-        TextView d = text(f.area + " · " + f.detail, 14, MUTED, false);
+        TextView d = text(f.area + " · " + f.shown(), 14, MUTED, false);
         d.setTextIsSelectable(true);
         c.addView(d, gap(4));
         if (f.locked()) {
@@ -775,6 +788,69 @@ public class MainActivity extends Activity {
             c.addView(copy, gap(8));
         }
         return c;
+    }
+
+    /* ---------- správca: odomkne si návody heslom ---------- */
+    private boolean isAdmin() {
+        return !adminHash.isEmpty() && adminHash.equals(getSharedPreferences("spravca", MODE_PRIVATE).getString("h", ""));
+    }
+
+    private void setAdmin(boolean on) {
+        getSharedPreferences("spravca", MODE_PRIVATE).edit().putString("h", on ? adminHash : "").apply();
+        Scanner.lockGuides = !on;
+        adminLabel.setVisibility(on ? View.VISIBLE : View.GONE);
+        if (last != null && results.getChildCount() > 0) render(last);
+    }
+
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    private void holdForAdmin(View v) {
+        if (adminHash.isEmpty() || Scanner.shodan) return;
+        Runnable ask = this::askAdmin;
+        v.setOnTouchListener((x, e) -> {
+            if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) v.postDelayed(ask, 3000);
+            else if (e.getActionMasked() == android.view.MotionEvent.ACTION_UP || e.getActionMasked() == android.view.MotionEvent.ACTION_CANCEL) v.removeCallbacks(ask);
+            return true;
+        });
+    }
+
+    private void askAdmin() {
+        if (isAdmin() || isFinishing()) return;
+        EditText e = new EditText(this);
+        e.setSingleLine(true);
+        e.setHint("Heslo správcu");
+        e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        FrameLayout f = new FrameLayout(this);
+        f.setPadding(dp(20), dp(8), dp(20), 0);
+        f.addView(e);
+        new AlertDialog.Builder(this).setTitle("Správca").setView(f)
+                .setPositiveButton("Odomknúť", (d, w) -> {
+                    char[] pass = e.getText().toString().trim().toCharArray();
+                    new Thread(() -> {
+                        boolean ok = adminMatches(pass);
+                        runOnUiThread(() -> {
+                            if (isFinishing()) return;
+                            if (ok) setAdmin(true);
+                            Toast.makeText(this, ok ? "Návody sú odomknuté" : "Nesprávne heslo", Toast.LENGTH_LONG).show();
+                        });
+                    }).start();
+                })
+                .setNegativeButton("Zrušiť", null).show();
+    }
+
+    /* v apke je len odtlačok hesla (soľ:PBKDF2), nie heslo */
+    private boolean adminMatches(char[] pass) {
+        if (pass.length == 0) return false;
+        try {
+            String[] p = adminHash.split(":");
+            byte[] salt = p[0].getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+            byte[] h = javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1")
+                    .generateSecret(new javax.crypto.spec.PBEKeySpec(pass, salt, 200000, 160)).getEncoded();
+            StringBuilder s = new StringBuilder();
+            for (byte b : h) s.append(String.format(Locale.ROOT, "%02x", b & 0xff));
+            return s.toString().equals(p[1]);
+        } catch (java.security.GeneralSecurityException | RuntimeException e) {
+            return false;
+        }
     }
 
     /* ---------- zamknutý zvyšok postupu ---------- */

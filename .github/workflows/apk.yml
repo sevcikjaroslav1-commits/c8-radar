@@ -19,6 +19,17 @@ jobs:
       # rovnaký testovací podpis pri každom zostavení, aby sa dala appka aktualizovať bez odinštalovania
       - uses: actions/cache@v4
         with: { path: '${{ github.workspace }}/.android-home/debug.keystore', key: debug-keystore-v2 }
+      # heslo správcu je len v nastaveniach repa, do appky ide iba jeho odtlačok
+      - name: Odtlačok hesla správcu
+        env:
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_ENV"
+          import hashlib, os, sys
+          p = os.environ.get('ADMIN_PASSWORD', '').strip()
+          if p and len(p) < 12: sys.exit('ADMIN_PASSWORD musí mať aspoň 12 znakov')
+          if p: salt = os.urandom(8).hex(); print('RC8_ADMIN_HASH=' + salt + ':' + hashlib.pbkdf2_hmac('sha1', p.encode(), salt.encode(), 200000).hex())
+          PY
       - run: gradle -p android assembleDebug
         env:
           ANDROID_USER_HOME: ${{ github.workspace }}/.android-home
