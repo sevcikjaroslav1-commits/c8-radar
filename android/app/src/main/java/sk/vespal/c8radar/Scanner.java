@@ -74,8 +74,8 @@ public class Scanner {
         /** Začiatok opravy, ktorý vidno vždy. */
         String lead() {
             if (fix != null || recValue == null) return fix;
-            return recName.equals("_dmarc") ? "Do DNS domény treba pridať alebo upraviť TXT záznam s názvom _dmarc. Povie ostatným, čo majú robiť s falošnými e-mailami."
-                    : "V DNS domény musí byť jeden správny TXT záznam SPF. Určuje, kto smie posielať e-maily vo vašom mene.";
+            return recName.equals("_dmarc") ? "Do DNS treba pridať alebo upraviť TXT záznam s názvom _dmarc."
+                    : "V DNS musí byť práve jeden správny TXT záznam SPF.";
         }
 
         Finding rec(String type, String name, String value) {

@@ -863,8 +863,8 @@ const LOCK_GUIDES = true; /* rovnaké pravidlo má appka */
 const isSimple = f => !f.rec && f.fix.length <= 100 && !f.fix.includes('. ') && !['Služby', 'Server'].includes(f.area);
 const isLocked = f => LOCK_GUIDES && ['crit', 'high', 'med'].includes(f.sev) && !!(f.fix || f.rec) && !isSimple(f) && !['Certifikáty', 'Doména', 'DNS'].includes(f.area);
 const leadOf = f => f.fix || (f.rec.name === '_dmarc'
-  ? 'Do DNS domény treba pridať alebo upraviť TXT záznam s názvom _dmarc. Povie ostatným, čo majú robiť s falošnými e-mailami.'
-  : 'V DNS domény musí byť jeden správny TXT záznam SPF. Určuje, kto smie posielať e-maily vo vašom mene.');
+  ? 'Do DNS treba pridať alebo upraviť TXT záznam s názvom _dmarc.'
+  : 'V DNS musí byť práve jeden správny TXT záznam SPF.');
 /* rozmazaný text je len výplň */
 const filler = n => el('div', { class: 'blur', 'aria-hidden': 'true' }, 'Zvyšok postupu vám radi vysvetlíme, stačí nám napísať správu. '.repeat(n));
 const lockRow = (domain, score) => {
