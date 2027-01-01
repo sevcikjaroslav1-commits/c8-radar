@@ -20,6 +20,13 @@ final class Texts {
             "Vzdialenú plochu, databázy a zdieľanie súborov sprístupňujte len cez VPN.",
             "Pozor: ak server spravujete na diaľku, najprv si overte iný prístup, aby ste sa nezamkli vonku.",
             "Aktualizujte systém, webový server a redakčný systém vrátane doplnkov."};
+    private static final String[] LOGINS = {"Prihlásenia a služby viditeľné z internetu",
+            "Ku každej nájdenej adrese zistite, na čo slúži, kto ju používa a či ju ešte treba.",
+            "Nepotrebnú službu vypnite a jej adresu zmažte z DNS.",
+            "Správu routera, databázy a kamier sprístupnite len cez VPN, nikdy nie priamo z internetu.",
+            "Na VPN, vzdialenej ploche a pošte zapnite dvojité overenie.",
+            "Pozor: ak server spravujete na diaľku, najprv si overte iný prístup, aby ste sa nezamkli vonku.",
+            "VPN, router aj server pravidelne aktualizujte."};
     private static final String[] WEB = {"Ochrana a aktualizácia webu",
             "Pred zmenou si spravte zálohu webu aj databázy.",
             "Na hostingu zapnite presmerovanie z HTTP na HTTPS.",
@@ -56,13 +63,14 @@ final class Texts {
             "Zrušte účty ľudí, ktorí už vo firme nepracujú."};
 
     static List<String[]> guides(Scanner.Result r) {
-        boolean mail = false, ports = false, web = false, subs = false, fake = false, cert = false;
+        boolean mail = false, ports = false, logins = false, web = false, subs = false, fake = false, cert = false;
         synchronized (r.findings) {
             for (Scanner.Finding f : r.findings) {
                 boolean bad = f.sev != Scanner.OK;
                 boolean real = bad && f.sev != Scanner.INFO;
                 if (bad && f.area.equals("E-mail")) mail = true;
                 if (real && f.area.equals("Server")) ports = true;
+                if (real && f.area.equals("Služby")) logins = true;
                 if (real && f.area.equals("Web")) web = true;
                 if (bad && f.area.equals("Subdomény") && (f.sev != Scanner.INFO || f.title.contains("neexistujúcu"))) subs = true;
                 if (bad && f.area.equals("Falošné domény")) fake = true;
@@ -72,6 +80,7 @@ final class Texts {
         List<String[]> out = new ArrayList<>();
         if (mail) out.add(MAIL);
         if (ports) out.add(PORTS);
+        if (logins) out.add(LOGINS);
         if (web) out.add(WEB);
         if (subs) out.add(SUBS);
         if (fake) out.add(FAKE);
@@ -98,4 +107,9 @@ final class Texts {
             {"6. Rady a návody", "Pred každou zmenou si spravte zálohu a odložte pôvodné nastavenie. Ak si nie ste istí, obráťte sa na svojho správcu alebo hosting. Za zmeny, ktoré vykonáte, zodpovedáte vy. Zodpovednosť, ktorú zákon nedovoľuje vylúčiť, tým nie je dotknutá."},
             {"7. Dostupnosť a zmeny", "Nástroj poskytujeme zadarmo a bez záruky, že bude vždy dostupný. Podmienky môžeme zmeniť, platí znenie zverejnené na stránke RadarC8."},
             {"8. Kontakt", "Otázky alebo žiadosť o súhlas pošlite na radarc8security@gmail.com."}};
+
+    /* text podľa toho, či verzia používa Shodan */
+    static String sources(String s) {
+        return Scanner.shodan ? s : s.replace(", Shodan InternetDB", "").replace("verejnú úvodnú stránku domény", "verejnú úvodnú stránku domény a jej verejných adries");
+    }
 }

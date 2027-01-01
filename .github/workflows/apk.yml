@@ -21,6 +21,11 @@ jobs:
         env:
           ANDROID_USER_HOME: ${{ github.workspace }}/.android-home
       - run: cp android/app/build/outputs/apk/debug/app-debug.apk C8Radar.apk
-      - run: gh release create "v${{ github.run_number }}" C8Radar.apk --title "RadarC8 ${{ github.run_number }}" --notes "Android aplikácia" --latest
+      # druhá verzia bez Shodanu, pripravená na zarábanie
+      - run: gradle -p android assembleDebug -Pshodan=false
+        env:
+          ANDROID_USER_HOME: ${{ github.workspace }}/.android-home
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk RadarC8-bez-Shodanu.apk
+      - run: gh release create "v${{ github.run_number }}" C8Radar.apk RadarC8-bez-Shodanu.apk --title "RadarC8 ${{ github.run_number }}" --notes "Android aplikácia" --latest
         env:
           GH_TOKEN: ${{ github.token }}

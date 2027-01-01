@@ -74,6 +74,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        Scanner.shodan = getResources().getBoolean(R.bool.shodan);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
@@ -138,7 +139,7 @@ public class MainActivity extends Activity {
         go = button("Skontrolovať zadarmo", CYAN, BG);
         go.setOnClickListener(v -> start());
         root.addView(go, gap(10));
-        TextView note = text("Bez registrácie · Nič neukladáme a nič aktívne neskenujeme · Verejné zdroje: Google a Cloudflare DNS, crt.sh, Shodan InternetDB, RDAP, endoflife.date, CISA KEV", 12, MUTED, false);
+        TextView note = text(Texts.sources("Bez registrácie · Nič neukladáme a nič aktívne neskenujeme · Verejné zdroje: Google a Cloudflare DNS, crt.sh, Shodan InternetDB, RDAP, endoflife.date, CISA KEV"), 12, MUTED, false);
         note.setGravity(Gravity.CENTER);
         root.addView(note, gap(10));
         root.addView(termsLink("Kontrolou súhlasíte s podmienkami používania"), gap(0));
@@ -178,10 +179,11 @@ public class MainActivity extends Activity {
         intro.addView(heading("Čo vám hrozí"), gap(20));
         intro.addView(text("Ukážka výsledku pre vymyslenú firmu vasafirma.sk", 13, MUTED, false));
         intro.addView(answer("Môže niekto posielať e-maily vo vašom mene?", "NIE", Scanner.OK, "Falošné e-maily z vašej adresy majú príjemcovia zahodiť alebo dať do spamu."), gap(8));
-        intro.addView(answer("Sú na serveri otvorené rizikové služby?", "ÁNO", Scanner.CRIT, "Útočník cez ne môže skúšať heslá a dostať sa k údajom."), gap(8));
+        if (Scanner.shodan) intro.addView(answer("Sú na serveri otvorené rizikové služby?", "ÁNO", Scanner.CRIT, "Útočník cez ne môže skúšať heslá a dostať sa k údajom."), gap(8));
+        else intro.addView(answer("Vidno z internetu firemné prihlásenia?", "ÁNO", Scanner.HIGH, "Útočník tam môže skúšať ukradnuté heslá a dostať sa do firmy."), gap(8));
         intro.addView(answer("Chýbajú webu základné ochrany?", "ČIASTOČNE", Scanner.LOW, "Web je šifrovaný, ale neposiela prehliadaču všetky ochrany."), gap(8));
         intro.addView(answer("Existujú domény podobné vašej?", "ÁNO", Scanner.MED, "Niekto z nich môže písať vašim zákazníkom. Overte, komu patria."), gap(8));
-        intro.addView(answer("Má server známe bezpečnostné chyby?", "MOŽNO", Scanner.CRIT, "Cez neaktualizovaný softvér sa dá dostať dnu aj bez hesla."), gap(8));
+        if (Scanner.shodan) intro.addView(answer("Má server známe bezpečnostné chyby?", "MOŽNO", Scanner.CRIT, "Cez neaktualizovaný softvér sa dá dostať dnu aj bez hesla."), gap(8));
         intro.addView(answer("Beží web na zastaranom softvéri?", "MOŽNO", Scanner.HIGH, "Do zastaraného softvéru sa útočníci dostávajú najľahšie."), gap(8));
         intro.addView(answer("Dajú sa zneužiť zabudnuté adresy vášho webu?", "ÁNO", Scanner.HIGH, "Podvodník môže na starej adrese zobraziť falošnú stránku pod vaším menom."), gap(8));
         intro.addView(answer("Môže vám vypadnúť web alebo doména?", "NIE", Scanner.OK, "Certifikát platí a registrácia domény čoskoro nekončí."), gap(8));
@@ -209,7 +211,7 @@ public class MainActivity extends Activity {
     /* karty, na ktorých počas kontroly naskakujú zelené fajky */
     private void addChecks(LinearLayout root) {
         Object[][] items = {
-                {"ports", R.drawable.ic_server, "Server", "Otvorené porty a známe zraniteľnosti."},
+                {"ports", R.drawable.ic_server, Scanner.shodan ? "Server" : "Služby", Scanner.shodan ? "Otvorené porty a známe zraniteľnosti." : "Firemné prihlásenia viditeľné z internetu."},
                 {"web", R.drawable.ic_web, "Web", "Ochrany stránky a zastaraný softvér."},
                 {"mail", R.drawable.ic_mail, "E-mail", "Či sa dá poslať správa vo vašom mene."},
                 {"dns", R.drawable.ic_dns, "DNS", "Ochrana záznamov vašej domény."},
@@ -617,6 +619,7 @@ public class MainActivity extends Activity {
         info.setPadding(dp(16), 0, 0, 0);
         info.addView(title(r.domain + ": " + (score >= 80 ? "Dobré zabezpečenie" : score >= 55 ? "Zvýšené riziko" : "Vysoké riziko"), 20, TEXT));
         info.addView(text("Orientačné skóre " + score + " % · " + new SimpleDateFormat("d. M. yyyy H:mm", Locale.ROOT).format(new Date()), 13, MUTED, false), gap(4));
+        if (!Scanner.shodan) info.addView(text("Otvorené porty v tomto čísle nie sú.", 13, MUTED, false), gap(2));
         top.addView(info, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         head.addView(top);
         Shapes.Flow counts = new Shapes.Flow(this, dp(8));
@@ -787,7 +790,7 @@ public class MainActivity extends Activity {
         list.addView(text(Texts.TERMS_DATE, 13, MUTED, false), gap(2));
         for (String[] t : Texts.TERMS) {
             list.addView(text(t[0], 16, TEXT, true), gap(16));
-            list.addView(text(t[1], 14, 0xFFCBD5E1, false), gap(4));
+            list.addView(text(Texts.sources(t[1]), 14, 0xFFCBD5E1, false), gap(4));
         }
         ScrollView sc = new ScrollView(this);
         sc.addView(list);

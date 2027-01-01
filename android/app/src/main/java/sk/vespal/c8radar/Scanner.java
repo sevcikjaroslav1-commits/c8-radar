@@ -85,6 +85,10 @@ public class Scanner {
         public final List<Look> looks = new ArrayList<>();
         public String spoof;            // yes / partly / no / null = nevieme
         public boolean portsFailed, webFailed, lookFailed;
+        /* verzia bez Shodanu: nájdené prihlasovacie stránky a služby podľa názvu */
+        boolean servicesDone;
+        final Set<String> webIps = new LinkedHashSet<>();
+        final List<String> panels = new ArrayList<>(), guessed = new ArrayList<>();
         /* čo web prezradil o svojom softvéri; null = web sa nepodarilo prečítať */
         public List<String> software;
         public String webUrl;
@@ -313,6 +317,7 @@ public class Scanner {
             case "PTR": return 12;
             case "MX": return 15;
             case "TXT": return 16;
+            case "SRV": return 33;
             case "DS": return 43;
             case "CAA": return 257;
             default: return 0;
@@ -391,7 +396,7 @@ public class Scanner {
         final Result r = new Result();
         r.domain = domain;
         List<Callable<Void>> jobs = new ArrayList<>();
-        jobs.add(task(r, progress, "ports", () -> checkPorts(r)));
+        if (shodan) jobs.add(task(r, progress, "ports", () -> checkPorts(r)));
         jobs.add(task(r, progress, "web", () -> checkWeb(r)));
         jobs.add(task(r, progress, "mail", () -> checkEmail(r)));
         jobs.add(task(r, progress, "dns", () -> checkDns(r)));
@@ -407,6 +412,7 @@ public class Scanner {
                     checkServer(r);
                 }
             }).call();
+            if (!shodan) task(r, progress, "ports", () -> checkServices(r)).call();
         } catch (Exception e) {
             throw new ScanException("Kontrola sa nepodarila. Skúste to znova o chvíľu.");
         }
@@ -1128,10 +1134,10 @@ public class Scanner {
         Collections.sort(sorted);
         names = new LinkedHashSet<>(sorted);
         boolean wildcard = !safe("x" + Long.toString(System.nanoTime(), 36) + "." + domain, "A").isEmpty();
-        if (!wildcard) for (String c : COMMON.split(" ")) names.add(c + "." + domain);
+        if (!wildcard) for (String c : (shodan ? COMMON : COMMON + " " + SERVICE_NAMES).split(" ")) names.add(c + "." + domain);
         List<Callable<Sub>> jobs = new ArrayList<>();
         for (String name : names) {
-            if (jobs.size() >= 80) break;
+            if (jobs.size() >= (shodan ? 80 : 120)) break;
             jobs.add(() -> {
                 Sub s = new Sub();
                 s.name = name;
@@ -1178,7 +1184,7 @@ public class Scanner {
         Set<String> mainIps = new LinkedHashSet<>();
         for (Host h : r.hosts) mainIps.add(h.ip);
         Map<String, String> others = new LinkedHashMap<>();
-        for (Sub s : alive)
+        if (shodan) for (Sub s : alive)
             for (String ip : s.ips)
                 if (!mainIps.contains(ip) && !ip.matches("(10\\.|127\\.|192\\.168\\.|172\\.(1[6-9]|2\\d|3[01])\\.).*") && !others.containsKey(ip) && others.size() < 5)
                     others.put(ip, s.name);
@@ -1287,6 +1293,7 @@ public class Scanner {
             List<String> web = safe(domain, "A");
             if (web.isEmpty()) web = safe("www." + domain, "A");
             Collections.sort(web);
+            r.webIps.addAll(web);
 
             List<String> mx = new ArrayList<>();
             boolean mailKnown = false;
@@ -1358,6 +1365,127 @@ public class Scanner {
         return r.server == null ? "Server sa nedá určiť" : r.server.equals("own") ? "Vlastný server" : r.server.equals("shield") ? "Chránené cez Cloudflare" : "Bez vlastného servera";
     }
 
+    /* ---------- viditeľné služby bez skúšania portov (verzia bez Shodanu) ---------- */
+    /* false = Shodan sa nepoužije; nastavuje sa pri zostavení aplikácie */
+    static boolean shodan = true;
+
+    /* služby, ktoré firma sama ohlasuje v DNS (SRV záznamy) */
+    private static final String[][] SRV = {{"_ldap._tcp", "LDAP", "1"}, {"_kerberos._tcp", "Kerberos", "1"}, {"_ldap._tcp.dc._msdcs", "Active Directory", "1"},
+            {"_imap._tcp", "IMAP", "0"}, {"_pop3._tcp", "POP3", "0"}, {"_sip._tcp", "SIP telefónia", "0"}, {"_sip._udp", "SIP telefónia", "0"}, {"_sip._tls", "SIP telefónia", "0"},
+            {"_ftp._tcp", "FTP", "0"}, {"_ssh._tcp", "SSH", "0"}, {"_xmpp-client._tcp", "XMPP chat", "0"}};
+
+    /* {podľa názvu adresy, čo to zrejme je} */
+    private static final String[][] BY_NAME = {{"rdp|rds|rdweb|rdgw|remote|ts|terminal", "vzdialený prístup"}, {"vpn|sslvpn|citrix", "VPN alebo vzdialený prístup"},
+            {"ftp|sftp", "prenos súborov (FTP)"}, {"db|sql|mysql|mssql|phpmyadmin|pma", "databáza"}, {"nas|synology|qnap", "sieťové úložisko"},
+            {"router|mikrotik|fw|firewall|gw|gateway", "router alebo firewall"}, {"kamera|kamery|cam|camera|nvr|dvr", "kamery"},
+            {"proxmox|esxi|vcenter|idrac|ilo", "správa serverov"}, {"jenkins|gitlab|git", "vývoj softvéru"}};
+    private static final String SERVICE_NAMES = "rdp rds rdweb ts sslvpn citrix sql mysql pma nas synology qnap router mikrotik fw firewall gw gateway kamera kamery cam nvr dvr proxmox vcenter jenkins gitlab git owa exchange";
+
+    /* {znaky na verejnej stránke alebo v jej adrese, názov} */
+    private static final String[][] PANELS = {{"/RDWeb|RD Web Access|Remote Desktop Web", "Vzdialená plocha Windows (RD Web)"}, {"/remote/login|FortiGate|FortiToken", "VPN Fortinet"},
+            {"\\+CSCOE\\+", "VPN Cisco"}, {"/global-protect/", "VPN Palo Alto GlobalProtect"}, {"/dana-na/", "VPN Ivanti / Pulse Secure"}, {"NetScaler|Citrix Gateway|/logon/LogonPoint", "Citrix"},
+            {"<title>[^<]*SonicWall", "SonicWall"}, {"RouterOS|/webfig/", "Router MikroTik"}, {"<title>[^<]*(Synology|DiskStation)|webman/index\\.cgi", "Úložisko Synology"}, {"<title>[^<]*QNAP|/cgi-bin/QTS", "Úložisko QNAP"},
+            {"<title>[^<]*phpMyAdmin", "Správa databázy phpMyAdmin"}, {"<title>[^<]*Proxmox", "Správa serverov Proxmox"}, {"<title>[^<]*(vSphere|VMware|ESXi)", "VMware"}, {"<title>[^<]*Webmin", "Webmin"},
+            {"/doc/page/login\\.asp|<title>[^<]*(Hikvision|DVR|NVR)", "Kamerový systém"}, {"<title>[^<]*Jenkins|\\[Jenkins\\]", "Jenkins"}};
+    private static final Pattern MAIL_LOGIN = Pattern.compile("/owa/|Outlook Web|<title>[^<]*(Roundcube|Zimbra|webmail)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PRIVATE_IP = Pattern.compile("(10\\.|127\\.|192\\.168\\.|172\\.(1[6-9]|2\\d|3[01])\\.).*");
+
+    static String byName(String host, String domain) {
+        if (!host.endsWith("." + domain)) return null;
+        String first = host.substring(0, host.length() - domain.length() - 1).split("\\.")[0];
+        for (String[] n : BY_NAME) if (first.matches("(.*-)?(" + n[0] + ")\\d*(-.*)?")) return n[1];
+        return null;
+    }
+
+    static String panel(Page p) {
+        String s = p.url + "\n" + p.header("server") + "\n" + p.body;
+        for (String[] k : PANELS) if (has(s, k[0])) return k[1];
+        return null;
+    }
+
+    private void checkServices(Result r) throws Exception {
+        String domain = r.domain;
+        r.servicesDone = true;
+        Set<String> seen = new LinkedHashSet<>();
+
+        /* 1. prihlasovacie stránky: otvoríme len úvodnú stránku verejnej adresy, heslá neskúšame */
+        List<String> hosts = new ArrayList<>();
+        for (Map.Entry<String, List<String>> e : r.live.entrySet())
+            if (!PRIVATE_IP.matcher(e.getValue().get(0)).matches() && (byName(e.getKey(), domain) != null || INHOUSE.matcher(e.getKey()).find())) hosts.add(e.getKey());
+        List<Callable<String[]>> jobs = new ArrayList<>();
+        for (String h : hosts.subList(0, Math.min(12, hosts.size())))
+            jobs.add(() -> {
+                try {
+                    Page p = open("https://" + h + "/");
+                    /* kam nás poslali inam, to už nie je služba tejto firmy */
+                    String at = host(p.url);
+                    if (!at.equals(domain) && !at.endsWith("." + domain)) return new String[]{h, null, ""};
+                    return new String[]{h, panel(p), MAIL_LOGIN.matcher(p.url + "\n" + p.body).find() ? "mail" : ""};
+                } catch (IOException e) {
+                    return new String[]{h, null, ""};
+                }
+            });
+        List<String> mail = new ArrayList<>();
+        Map<String, List<String>> logins = new LinkedHashMap<>();
+        if (!jobs.isEmpty()) for (String[] x : parallel(4, jobs)) {
+            if (x == null) continue;
+            if (x[1] != null) {
+                seen.add(x[0]);
+                logins.computeIfAbsent(x[1], k -> new ArrayList<>()).add(x[0]);
+            } else if (!x[2].isEmpty()) {
+                seen.add(x[0]);
+                mail.add(x[0]);
+            }
+        }
+        for (Map.Entry<String, List<String>> e : logins.entrySet()) {
+            r.panels.add(e.getKey());
+            r.findings.add(new Finding(HIGH, "Služby", e.getKey() + ": prihlásenie je dostupné z internetu", "Prihlasovacia stránka sa otvorí komukoľvek na adrese " + String.join(", ", e.getValue()) + ". Útočníci na takých stránkach skúšajú ukradnuté heslá a zneužívajú neaktualizované verzie.")
+                    .fix("Sprístupnite ju len cez VPN alebo z vybraných adries. Ak ide o samotnú VPN, zapnite dvojité overenie a pravidelne ju aktualizujte."));
+        }
+        if (!mail.isEmpty()) add(r, INFO, "Služby", "Prihlásenie do pošty je dostupné z internetu", String.join(", ", mail) + ". Pri webovej pošte je to bežné. Zapnite si na nej dvojité overenie.");
+
+        /* 2. služby podľa názvu adresy */
+        List<String> guess = new ArrayList<>(), inner = new ArrayList<>();
+        for (Map.Entry<String, List<String>> e : r.live.entrySet()) {
+            if (PRIVATE_IP.matcher(e.getValue().get(0)).matches()) { inner.add(e.getKey()); continue; }
+            String n = byName(e.getKey(), domain);
+            /* ftp a databáza na tom istom prenajatom hostingu ako web sú bežné, tie patria hostingu */
+            if (r.webIps.contains(e.getValue().get(0)) && !"own".equals(r.server)) continue;
+            if (n != null && !seen.contains(e.getKey())) guess.add(e.getKey() + " – " + n);
+        }
+        if (!guess.isEmpty()) {
+            r.guessed.addAll(guess);
+            r.findings.add(new Finding(LOW, "Služby", guess.size() + "× adresa, ktorá prezrádza firemnú službu", String.join(", ", guess.subList(0, Math.min(8, guess.size()))) + (guess.size() > 8 ? "…" : "") + ". Zistené len podľa názvu. Či je služba naozaj dostupná, sme neskúšali.")
+                    .fix("Overte, či má byť služba dostupná z celého internetu. Ak nie, zatvorte ju vo firewalle alebo ju sprístupnite len cez VPN."));
+        }
+        if (!inner.isEmpty())
+            r.findings.add(new Finding(LOW, "Služby", "DNS prezrádza vnútorné adresy firmy", String.join(", ", inner.subList(0, Math.min(8, inner.size()))) + (inner.size() > 8 ? "…" : "") + ". Ukazujú na adresy vo vnútornej sieti. Útočníkovi pomáhajú zistiť, ako je sieť postavená.")
+                    .fix("Vnútorné adresy držte len vo firemnom DNS a z verejného ich zmažte."));
+
+        /* 3. služby ohlásené v DNS */
+        boolean any = !safe("_x" + Long.toString(System.nanoTime(), 36) + "._tcp." + domain, "SRV").isEmpty();
+        if (!any) {
+            List<Callable<String[]>> q = new ArrayList<>();
+            for (String[] s : SRV)
+                q.add(() -> {
+                    for (String a : safe(s[0] + "." + domain, "SRV")) {
+                        String[] f = a.trim().split("\\s+");
+                        if (f.length == 4 && !f[3].equals(".") && !f[2].equals("0")) return new String[]{s[1], f[3].replaceFirst("\\.$", "") + ":" + f[2], s[2]};
+                    }
+                    return null;
+                });
+            Set<String> ad = new LinkedHashSet<>(), open = new LinkedHashSet<>();
+            for (String[] x : parallel(4, q)) if (x != null) (x[2].equals("1") ? ad : open).add(x[0] + " (" + x[1] + ")");
+            if (!ad.isEmpty()) {
+                r.panels.add("vnútorná firemná sieť");
+                r.findings.add(new Finding(MED, "Služby", "Verejné DNS ohlasuje vnútornú firemnú sieť", String.join(", ", ad) + ". Tieto služby spravujú účty a heslá celej firmy a na internete nemajú čo robiť.")
+                        .fix("Záznamy zmažte z verejného DNS a overte vo firewalle, že služby nie sú dostupné z internetu."));
+            }
+            if (!open.isEmpty()) add(r, INFO, "Služby", "Služby, ktoré firma ohlasuje v DNS", String.join(", ", open) + ". Je to bežné nastavenie, len si overte, že ich ešte používate.");
+        }
+        if (r.panels.isEmpty() && r.guessed.isEmpty() && inner.isEmpty()) add(r, OK, "Služby", "Nenašli sme verejne viditeľné firemné prihlásenia", "Hľadali sme podľa bežných názvov a verejných záznamov. Otvorené porty sme neskúšali.");
+    }
+
     /* ---------- odpovede „Čo vám hrozí“ ---------- */
     public static class Answer {
         public final String question, chip, text;
@@ -1377,11 +1505,19 @@ public class Scanner {
         else if (r.spoof.equals("partly")) a.add(new Answer(q1, "ČIASTOČNE", HIGH, "Ochrana je nastavená len čiastočne. Niektoré podvodné e-maily vo vašom mene môžu stále prejsť, napríklad falošná faktúra zákazníkovi."));
         else a.add(new Answer(q1, "NIE", OK, "E-maily, ktoré sa falošne tvária ako z vašej adresy, majú príjemcovia zahodiť alebo dať do spamu."));
 
-        String q2 = "Sú na serveri otvorené rizikové služby?";
-        List<Integer> ports = r.riskyPorts();
-        if (!ports.isEmpty()) a.add(new Answer(q2, "ÁNO", CRIT, "Niektoré „dvere“ do servera sú otvorené pre celý internet (porty " + ports.toString().replaceAll("[\\[\\]]", "") + "). Útočník cez ne môže skúšať heslá, a ak uspeje, ukradnúť údaje, zašifrovať ich a žiadať výkupné, alebo vyradiť web. Údaje môžu byť niekoľko dní staré. Po oprave skúste kontrolu znova asi o týždeň."));
-        else if (r.hosts.isEmpty() || r.portsFailed) a.add(unknown(q2));
-        else a.add(new Answer(q2, "NENAŠLI", OK, "Vo verejnej databáze nevidno otvorené rizikové služby. Údaje môžu byť niekoľko dní staré."));
+        if (shodan) {
+            String q2 = "Sú na serveri otvorené rizikové služby?";
+            List<Integer> ports = r.riskyPorts();
+            if (!ports.isEmpty()) a.add(new Answer(q2, "ÁNO", CRIT, "Niektoré „dvere“ do servera sú otvorené pre celý internet (porty " + ports.toString().replaceAll("[\\[\\]]", "") + "). Útočník cez ne môže skúšať heslá, a ak uspeje, ukradnúť údaje, zašifrovať ich a žiadať výkupné, alebo vyradiť web. Údaje môžu byť niekoľko dní staré. Po oprave skúste kontrolu znova asi o týždeň."));
+            else if (r.hosts.isEmpty() || r.portsFailed) a.add(unknown(q2));
+            else a.add(new Answer(q2, "NENAŠLI", OK, "Vo verejnej databáze nevidno otvorené rizikové služby. Údaje môžu byť niekoľko dní staré."));
+        } else {
+            String q2 = "Vidno z internetu firemné prihlásenia?";
+            if (!r.panels.isEmpty()) a.add(new Answer(q2, "ÁNO", HIGH, "Našli sme: " + String.join(", ", new LinkedHashSet<>(r.panels)) + ". Útočník tam môže skúšať ukradnuté heslá, a ak uspeje, dostane sa do firmy."));
+            else if (!r.guessed.isEmpty()) a.add(new Answer(q2, "MOŽNO", LOW, "Názvy vašich adries prezrádzajú firemné služby. Útočník tak vie, kde začať. Overte, či majú byť dostupné z celého internetu."));
+            else if (!r.servicesDone) a.add(unknown(q2));
+            else a.add(new Answer(q2, "NENAŠLI", OK, "Podľa verejných názvov sme nenašli vzdialený prístup, databázu ani router. Otvorené porty sme neskúšali."));
+        }
 
         String qw = "Chýbajú webu základné ochrany?";
         if (r.webFailed) a.add(unknown(qw));
@@ -1416,13 +1552,15 @@ public class Scanner {
                 expiry.append(f.title).append(". ");
             }
         }
-        String q4 = "Má server známe bezpečnostné chyby?";
-        Set<String> cves = new LinkedHashSet<>();
-        for (Host h : r.hosts) cves.addAll(h.vulns);
-        if (exploited) a.add(new Answer(q4, "MOŽNO", CRIT, "Podľa verzie softvéru môže mať server chybu, ktorú útočníci práve zneužívajú. Cez takú chybu sa dá dostať dnu aj bez hesla. Nech to čo najskôr overí správca."));
-        else if (!cves.isEmpty()) a.add(new Answer(q4, "MOŽNO", HIGH, "Podľa verzie softvéru môže mať server známe chyby (" + cves.size() + "). Ak nie je aktualizovaný, útočník ich môže využiť na prienik. Nech to overí správca."));
-        else if (r.hosts.isEmpty() || r.portsFailed) a.add(unknown(q4));
-        else a.add(new Answer(q4, "NENAŠLI", OK, "Vo verejnej databáze nie sú pri serveri zapísané žiadne známe chyby. Aj tak ho pravidelne aktualizujte."));
+        if (shodan) {
+            String q4 = "Má server známe bezpečnostné chyby?";
+            Set<String> cves = new LinkedHashSet<>();
+            for (Host h : r.hosts) cves.addAll(h.vulns);
+            if (exploited) a.add(new Answer(q4, "MOŽNO", CRIT, "Podľa verzie softvéru môže mať server chybu, ktorú útočníci práve zneužívajú. Cez takú chybu sa dá dostať dnu aj bez hesla. Nech to čo najskôr overí správca."));
+            else if (!cves.isEmpty()) a.add(new Answer(q4, "MOŽNO", HIGH, "Podľa verzie softvéru môže mať server známe chyby (" + cves.size() + "). Ak nie je aktualizovaný, útočník ich môže využiť na prienik. Nech to overí správca."));
+            else if (r.hosts.isEmpty() || r.portsFailed) a.add(unknown(q4));
+            else a.add(new Answer(q4, "NENAŠLI", OK, "Vo verejnej databáze nie sú pri serveri zapísané žiadne známe chyby. Aj tak ho pravidelne aktualizujte."));
+        }
 
         String qs = "Beží web na zastaranom softvéri?";
         if (r.webFailed || r.software == null) a.add(unknown(qs));

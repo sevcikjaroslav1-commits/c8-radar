@@ -2,6 +2,13 @@ plugins { id 'com.android.application' }
 android {
   namespace 'sk.vespal.c8radar'
   compileSdk 36
-  defaultConfig { applicationId 'sk.vespal.c8radar'; minSdk 24; targetSdk 36; versionCode 20; versionName '3.7' }
+  defaultConfig { applicationId 'sk.vespal.c8radar'; minSdk 24; targetSdk 36; versionCode 21; versionName '3.8'
+    // gradle -Pshodan=false zostaví verziu bez Shodanu, dá sa nainštalovať vedľa bežnej
+    boolean withShodan = !'false'.equals(project.findProperty('shodan'))
+    if (!withShodan) { applicationIdSuffix '.bez'; versionNameSuffix ' bez Shodanu' }
+    resValue 'bool', 'shodan', String.valueOf(withShodan)
+    resValue 'string', 'app_name', withShodan ? 'RadarC8' : 'RadarC8 bez Shodanu'
+  }
+  buildFeatures { resValues true }
   compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
