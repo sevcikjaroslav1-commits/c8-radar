@@ -109,6 +109,11 @@ final class Shapes {
             canvas.drawLine(12 * k, 12 * k, 19 * k, 5 * k, p);
             p.setStyle(Paint.Style.FILL);
             canvas.drawCircle(12 * k, 12 * k, 2.4f * k, p);
+            /* červená bodka ako na ikone appky */
+            p.setColor(0xFF0B1220);
+            canvas.drawCircle(15.9f * k, 15.9f * k, 3.3f * k, p);
+            p.setColor(0xFFEF4444);
+            canvas.drawCircle(15.9f * k, 15.9f * k, 2.7f * k, p);
         }
     }
 

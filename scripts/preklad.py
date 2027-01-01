@@ -10,17 +10,22 @@ def nodes():
     return []
 def mid(n): a=list(map(int,re.findall(r'\d+',n['bounds']))); return (a[0]+a[2])//2,(a[1]+a[3])//2
 def find(t,l=None): return next((n for n in (l or nodes()) if t in n.get('text','') or t==n.get('content-desc','')),None)
-def tap(n): x,y=mid(n); sh('input','tap',str(x),str(y)); time.sleep(1.5)
+def tap(n):
+    if n is None: return
+    sh('input','tap',*map(str,mid(n))); time.sleep(1.5)
 def shot(name): open(f'out/{name}.png','wb').write(subprocess.run(['adb','exec-out','screencap','-p'],capture_output=True).stdout)
 def up(d=1100): sh('input','swipe','540','1800','540',str(1800-d),'900'); time.sleep(1.2)
 def top():
     for _ in range(25): sh('input','swipe','540','700','540','2000','150')
     time.sleep(1.5)
 SEEN=[]
+SKRE=re.compile(r'[áäčďéíĺľňóôŕšťúýžÁČĎÉÍĽŇÓŠŤÚÝŽ]|\b(sa|je|na|alebo|nie|sme|pre|ako)\b')
 def grab():
     for n in nodes():
         for t in (n.get('text',''),n.get('content-desc','')):
-            if t and t not in SEEN: SEEN.append(t)
+            if t and t not in SEEN:
+                SEEN.append(t)
+                if SKRE.search(t): say('!!',t)
 def scroll_all(tag,k=18,open_folds=True):
     for i in range(k):
         if open_folds:
@@ -74,7 +79,9 @@ top(); sk=find('Slovensky'); say('vlajka SK:',bool(sk))
 if sk:
     tap(sk); time.sleep(4); shot('sk-po-prepnuti'); t=[n.get('text') for n in nodes() if n.get('text')]
     say('po prepnutí:',t[:12])
-    en=find('English'); tap(en); time.sleep(4); shot('en-spat'); say('späť EN:',[n.get('text') for n in nodes() if n.get('text')][:6])
+    top(); en=find('English')
+    if en: tap(en)
+    time.sleep(4); shot('en-spat'); say('späť EN:',[n.get('text') for n in nodes() if n.get('text')][:6])
 SK=re.compile(r'[áäčďéíĺľňóôŕšťúýžÁČĎÉÍĽŇÓŠŤÚÝŽ]|\b(sa|je|na|alebo|nie|sme|pre|ako)\b')
 say('===== VŠETKY TEXTY'); [say(x) for x in SEEN]
 say('===== PODOZRIVÉ (slovenčina v EN)'); [say('!!',x) for x in SEEN if SK.search(x)]

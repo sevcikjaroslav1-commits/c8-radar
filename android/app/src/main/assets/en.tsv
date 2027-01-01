@@ -148,8 +148,8 @@ DNS záznam · Typ: 	DNS record · Type:
  · Názov: 	 · Name: 
 Bezpečnostný report	Security report
  Otvorené porty v tomto čísle nie sú.	 Open ports are not included in this number.
-pod 55 %	below 55 %
-od 80 %	80 % and up
+pod 55 %	< 55 %
+od 80 %	80 %+
  (rizikový)	 (risky)
 \nZnáme zraniteľnosti: 	\nKnown vulnerabilities: 
  a ďalšie	 and more
@@ -182,6 +182,9 @@ DNS nedostupné	DNS unavailable
 bezplatnú radu pri oprave	free advice on fixing
 Router MikroTik	MikroTik router
 Bezplatná kontrola domény	Free domain check
+ja	me
+moje	mine
+OVERTE	CHECK
 KRITICKÉ	CRITICAL
 VYSOKÉ	HIGH
 STREDNÉ	MEDIUM

@@ -498,7 +498,7 @@ public class MainActivity extends Activity {
             boolean named = k != null && !k[1].isEmpty();
             if (isNew) fresh++;
             String kind = d.type.isEmpty() || d.type.startsWith("neodpovedá") ? "neznáme zariadenie" : d.type;
-            String name = named ? k[1] : kind.substring(0, 1).toUpperCase(Locale.ROOT) + kind.substring(1);
+            String tk = L.t(kind), name = named ? k[1] : tk.substring(0, 1).toUpperCase(Locale.ROOT) + tk.substring(1);
             String more = k != null && !changed && d.name.isEmpty() && !d.router ? k[0] : named ? kind + (d.name.isEmpty() ? "" : ", " + d.name) : !d.name.isEmpty() ? d.name : d.silent ? "neodpovedá, možno telefón" : "";
 
             LinearLayout r = row();
