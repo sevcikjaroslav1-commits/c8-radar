@@ -95,8 +95,8 @@ final class Report {
         c = pages.next(page);
         y = M;
         Paint p = paint(GREY, 8, regular);
-        c.drawText("RadarC8 · " + r.domain + " · " + date() + " · Výsledok je orientačný.", M, H - 24, p);
-        String n = "Strana " + page + (total > 0 ? " z " + total : "");
+        c.drawText("RadarC8 · " + r.domain + " · " + date() + L.t(" · Výsledok je orientačný."), M, H - 24, p);
+        String n = L.t("Strana ") + page + (total > 0 ? L.t(" z ") + total : "");
         c.drawText(n, W - M - p.measureText(n), H - 24, p);
     }
 
@@ -132,6 +132,7 @@ final class Report {
     }
 
     private static StaticLayout layout(String s, TextPaint p, float width) {
+        s = L.t(s);
         return StaticLayout.Builder.obtain(s, 0, s.length(), p, Math.round(width)).setAlignment(Layout.Alignment.ALIGN_NORMAL).setLineSpacing(0, 1.15f).setIncludePad(false).build();
     }
 
@@ -144,6 +145,7 @@ final class Report {
     }
 
     private float chip(String s, int color, float x, float top) {
+        s = L.t(s);
         Paint p = paint(0xFFFFFFFF, 7.5f, semi), b = new Paint(Paint.ANTI_ALIAS_FLAG);
         b.setColor(color);
         float w = p.measureText(s) + 12;
@@ -256,7 +258,7 @@ final class Report {
             p.setColor(col[i]);
             p.setAlpha(score >= from[i] && (i == 2 || score < from[i + 1]) ? 255 : 60);
             c.drawRoundRect(new RectF(a, y, b, y + 8), 4, 4, p);
-            c.drawText(lab[i], a, y + 19, paint(GREY, 8, regular));
+            c.drawText(L.t(lab[i]), a, y + 19, paint(GREY, 8, regular));
         }
         float m = Math.max(M + 5, Math.min(W - M - 5, M + w * score / 100));
         android.graphics.Path arrow = new android.graphics.Path();
@@ -290,7 +292,7 @@ final class Report {
         b.setStyle(Paint.Style.STROKE);
         b.setStrokeWidth(1.5f);
         c.drawRoundRect(new RectF(M, y, W - M, y + 44), 8, 8, b);
-        c.drawText(t, M + 14, y + 19, paint(INK, 11.5f, semi));
+        c.drawText(L.t(t), M + 14, y + 19, paint(INK, 11.5f, semi));
         c.drawText("RadarC8 · " + contact, M + 14, y + 34, paint(BODY, 9.5f, regular));
         y += 54;
         text("Report je určený pre majiteľa domény, bez súhlasu RadarC8 ho nemožno použiť na platené služby. Prevádzkuje VESPAL s. r. o."

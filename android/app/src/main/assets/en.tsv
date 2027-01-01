@@ -1,0 +1,613 @@
+Z verejných údajov sa nedá zistiť, kde beží web a pošta.	Public data doesn't show where the website and e-mail run.
+Z verejných údajov sa nedá zistiť, kde beží web.	Public data doesn't show where the website runs.
+Z verejných údajov sa nedá zistiť, kde beží pošta.	Public data doesn't show where e-mail runs.
+ z 3)	 of 3)
+ z 	 of 
+Kontrola	Check
+Správca · návody odomknuté	Admin · guides unlocked
+Správca	Admin
+Chcete návody v tomto telefóne znova zamknúť?	Lock the guides on this phone again?
+Zamknúť	Lock
+Nechať odomknuté	Keep unlocked
+ZISTITE VIAC O SVOJEJ DOMÉNE	LEARN MORE ABOUT YOUR DOMAIN
+Zistite, čo o vašej firme vidí hacker – skôr, než to využije.	See what a hacker sees about your company – before they use it.
+skôr, než to využije.	before they use it.
+vasafirma.sk	yourcompany.com
+Skontrolovať zadarmo	Check for free
+Bez registrácie · Nič neukladáme a nič aktívne neskenujeme · Verejné zdroje: Google a Cloudflare DNS, crt.sh, Shodan InternetDB, RDAP, endoflife.date, CISA KEV	No sign-up · We store nothing and scan nothing actively · Public sources: Google and Cloudflare DNS, crt.sh, Shodan InternetDB, RDAP, endoflife.date, CISA KEV
+Kontrolou súhlasíte s podmienkami používania	By checking you agree to the terms of use
+ prevádzkuje VESPAL s. r. o. · Výsledok je orientačný. · verzia 	 operated by VESPAL s. r. o. · Results are indicative. · version 
+Podmienky používania	Terms of use
+Ochrana súkromia	Privacy
+Čo vám hrozí	What are the risks
+Ukážka výsledku pre vymyslenú firmu vasafirma.sk	Sample result for a made-up company, yourcompany.com
+Môže niekto posielať e-maily vo vašom mene?	Can someone send e-mails in your name?
+Falošné e-maily z vašej adresy majú príjemcovia zahodiť alebo dať do spamu.	Recipients should discard fake e-mails from your address or put them in spam.
+Sú na serveri otvorené rizikové služby?	Are risky services open on the server?
+Útočník cez ne môže skúšať heslá a dostať sa k údajom.	An attacker can try passwords through them and get to your data.
+Vidno z internetu firemné prihlásenia?	Are company logins visible from the internet?
+Útočník tam môže skúšať ukradnuté heslá a dostať sa do firmy.	An attacker can try stolen passwords there and get into the company.
+Chýbajú webu základné ochrany?	Is the website missing basic protections?
+Web je šifrovaný, ale neposiela prehliadaču všetky ochrany.	The website is encrypted but doesn't send the browser all protections.
+Existujú domény podobné vašej?	Are there domains similar to yours?
+Niekto z nich môže písať vašim zákazníkom. Overte, komu patria.	Someone could write to your customers from them. Check who owns them.
+Má server známe bezpečnostné chyby?	Does the server have known security flaws?
+Cez neaktualizovaný softvér sa dá dostať dnu aj bez hesla.	Outdated software can let someone in even without a password.
+Beží web na zastaranom softvéri?	Does the website run on outdated software?
+Do zastaraného softvéru sa útočníci dostávajú najľahšie.	Outdated software is the easiest way in for attackers.
+Dajú sa zneužiť zabudnuté adresy vášho webu?	Can forgotten addresses of your website be misused?
+Podvodník môže na starej adrese zobraziť falošnú stránku pod vaším menom.	A fraudster can show a fake page under your name at an old address.
+Môže vám vypadnúť web alebo doména?	Could your website or domain go down?
+Certifikát platí a registrácia domény čoskoro nekončí.	The certificate is valid and the domain registration doesn't end soon.
+Zadajte doménu	Enter a domain
+Pozrite si výsledok	See the result
+Opravte to	Fix it
+Otvorené porty a známe zraniteľnosti.	Open ports and known vulnerabilities.
+Firemné prihlásenia viditeľné z internetu.	Company logins visible from the internet.
+Ochrany stránky a zastaraný softvér.	Website protections and outdated software.
+Či sa dá poslať správa vo vašom mene.	Whether a message can be sent in your name.
+Ochrana záznamov vašej domény.	Protection of your domain records.
+Certifikát	Certificate
+Či web beží bezpečne cez HTTPS.	Whether the website runs securely over HTTPS.
+Expirácia	Expiry
+Kedy vyprší registrácia domény.	When the domain registration expires.
+Napodobeniny názvu vašej firmy.	Imitations of your company name.
+Zabudnuté a osirelé adresy.	Forgotten and orphaned addresses.
+Návody	Guides
+Ako nájdené problémy opraviť.	How to fix the problems found.
+Čo skontrolujeme	What we check
+📶 Moja sieť  ›	📶 My network  ›
+Späť	Back
+Moja sieť	My network
+Hľadať	Search
+Ukáže router a zariadenia, ktoré sú práve v tej istej Wi-Fi ako váš telefón. Kontrolujte len svoju sieť alebo sieť, kde to máte dovolené. Zoznam ostáva v telefóne, nikam ho neposielame.	Shows the router and devices that are on the same Wi-Fi as your phone right now. Only check your own network or one where you have permission. The list stays on your phone; we don't send it anywhere.
+Ťuknite na zariadenie a označte ho ako svoje alebo ho pomenujte. Vypnuté a spiace sa nemusia ukázať. Cudzie zariadenie: zmeňte heslo Wi-Fi a vypnite WPS.	Tap a device to mark it as yours or give it a name. Devices that are off or asleep may not show. Unknown device: change the Wi-Fi password and turn off WPS.
+Telefón nie je pripojený na Wi-Fi. Pripojte sa a skúste znova.	The phone isn't connected to Wi-Fi. Connect and try again.
+Hľadám zariadenia… 0 %	Searching for devices… 0 %
+Zisťujem, čo sú zač…	Finding out what they are…
+Hľadám zariadenia… 	Searching for devices… 
+Hľadať znova	Search again
+Hľadanie sa nepodarilo. Skúste to znova.	The search failed. Please try again.
+Stav	Status
+Čo to asi je	What it probably is
+IP adresa	IP address
+neodpovedá, možno telefón	not responding, maybe a phone
+NOVÉ	NEW
+Nájdené 	Found 
+ · nové 	 · new 
+Na tejto adrese bolo predtým: 	This address used to be: 
+. Overte, či je to stále vaše zariadenie.	. Check that it's still your device.
+Je to vaše zariadenie? Ak ho poznáte, označte ho, aby už nebolo medzi novými.	Is this your device? If you know it, mark it so it's no longer listed as new.
+Je moje	It's mine
+Pomenovať	Name it
+napr. kamera na dvore	e.g. yard camera
+Pomenovať 	Name 
+Uložiť	Save
+Zrušiť	Cancel
+Zavrieť	Close
+Tieto kroky riziko výrazne znižujú, úplnú istotu však nedá nič. Ak vám už ukradli peniaze, hneď volajte banku a políciu (158).	These steps greatly reduce the risk, but nothing gives complete certainty. If money has already been stolen from you, call your bank and the police right away.
+🛡️ Ako sa chrániť pred útokom	🛡️ How to protect yourself from attacks
+Zadajte platnú doménu, napr. vasafirma.sk	Enter a valid domain, e.g. yourcompany.com
+Kontrolujem…	Checking…
+Kontrola sa nepodarila. Skúste to znova.	The check failed. Please try again.
+Kontrolujem… hotové 	Checking… done 
+Dobré zabezpečenie	Good protection
+Zvýšené riziko	Elevated risk
+Vysoké riziko	High risk
+Orientačné skóre 	Indicative score 
+Otvorené porty v tomto čísle nie sú.	Open ports are not included in this number.
+Základ je v poriadku, treba doladiť drobnosti.	The basics are fine; a few details need fine-tuning.
+Niečo dôležité chýba.	Something important is missing.
+Treba konať, chýbajú dôležité ochrany.	Action needed: important protections are missing.
+Zdieľať	Share
+Nová kontrola	New check
+Podľa verejných údajov. Výsledok je orientačný.	Based on public data. Results are indicative.
+Výsledky kontroly	Check results
+Najzávažnejšie hore. Pred každou zmenou si spravte zálohu.	Most serious first. Make a backup before every change.
+Návody krok za krokom podľa toho, čo Radar našiel. Pred každou zmenou si odložte pôvodné nastavenie.	Step-by-step guides based on what the Radar found. Save the original settings before every change.
+RadarC8Security – ako to opraviť	RadarC8Security – how to fix it
+Server: porty a zraniteľnosti	Server: ports and vulnerabilities
+Otvorené porty: 	Open ports: 
+Známe zraniteľnosti: 	Known vulnerabilities: 
+žiadne	none
+Zoznam CVE	CVE list
+Čo web o sebe prezrádza	What the website reveals about itself
+Softvér ani verziu neukazuje, to je správne.	It shows neither software nor version, which is right.
+Otvorili sme len túto verejnú stránku ako bežný návštevník. Heslá ani porty sami neskúšame.	We only opened this public page as a regular visitor. We don't try passwords or ports ourselves.
+áno	yes
+nie	no
+Podobné domény (	Lookalike domains (
+Ako opraviť: 	How to fix: 
+Záznam na pridanie do DNS\nTyp: 	Record to add to DNS\nType: 
+\nNázov: 	\nName: 
+Kopírovať hodnotu	Copy value
+Heslo správcu	Admin password
+Odomknúť	Unlock
+Návody sú odomknuté	Guides are unlocked
+Nesprávne heslo	Wrong password
+Celý postup máme pripravený. Napíšte nám.	We have the full steps ready. Write to us.
+Opravíme to za Vás	We'll fix it for you
+RadarC8 – oprava domény 	RadarC8 – domain fix 
+Dobrý deň,\n\nmám záujem o 	Hello,\n\nI'd like 
+opravu	help fixing
+ nálezov pre doménu 	 the findings for the domain 
+ (skóre 	 (score 
+ %).\n\nĎakujem	 %).\n\nThank you
+Napíšte nám	Write to us
+V telefóne sme nenašli aplikáciu na e-mail. Napíšte nám na 	We found no e-mail app on the phone. Write to us at 
+Kopírovať adresu	Copy address
+Zdieľať report	Share report
+Report sa nepodarilo vytvoriť.	The report could not be created.
+Skopírované ✓	Copied ✓
+Kde beží web a pošta	Where the website and e-mail run
+Podobné domény	Lookalike domains
+ · Výsledok je orientačný.	 · Results are indicative.
+Strana 	Page 
+Celý postup máme pripravený. Napíšte nám: 	We have the full steps ready. Write to us: 
+DNS záznam · Typ: 	DNS record · Type: 
+ · Názov: 	 · Name: 
+Bezpečnostný report	Security report
+ Otvorené porty v tomto čísle nie sú.	 Open ports are not included in this number.
+pod 55 %	below 55 %
+od 80 %	80 % and up
+ (rizikový)	 (risky)
+\nZnáme zraniteľnosti: 	\nKnown vulnerabilities: 
+ a ďalšie	 and more
+Neviete si rady? Opravíme to za Vás.	Not sure what to do? We'll fix it for you.
+Report je určený pre majiteľa domény, bez súhlasu RadarC8 ho nemožno použiť na platené služby. Prevádzkuje VESPAL s. r. o.	This report is for the domain owner and may not be used for paid services without RadarC8's consent. Operated by VESPAL s. r. o.
+Skóre 	Score 
+ percent na stupnici: pod 55 vysoké riziko, 55 až 79 zvýšené riziko, od 80 dobré zabezpečenie	 percent on a scale: below 55 high risk, 55 to 79 elevated risk, 80 and up good protection
+ percent	 percent
+neznáme zariadenie	unknown device
+neodpovedá, asi telefón alebo iné uzavreté zariadenie	not responding, probably a phone or another closed device
+tento telefón	this phone
+neodpovedá	not responding
+počítač	computer
+Dahua alebo Imou	Dahua or Imou
+tlačiareň	printer
+televízor alebo prehrávač	TV or media player
+sieťový disk	network drive
+router alebo Wi-Fi zosilňovač	router or Wi-Fi extender
+inteligentná domácnosť	smart home
+iPhone alebo iPad	iPhone or iPad
+počítač Mac	Mac computer
+asi telefón	probably a phone
+herná konzola	game console
+malý počítač Raspberry Pi	Raspberry Pi mini computer
+kamera	camera
+reproduktor	speaker
+príliš veľká odpoveď	response too large
+neplatná odpoveď	invalid response
+DNS nedostupné	DNS unavailable
+bezplatnú radu pri oprave	free advice on fixing
+Router MikroTik	MikroTik router
+Bezplatná kontrola domény	Free domain check
+KRITICKÉ	CRITICAL
+VYSOKÉ	HIGH
+STREDNÉ	MEDIUM
+NÍZKE	LOW
+Certifikáty	Certificates
+Doména	Domain
+ Adresa v rua= dostáva reporty – použite existujúcu schránku alebo časť rua= vynechajte.	 The rua= address receives reports – use an existing mailbox or leave the rua= part out.
+Do DNS treba pridať alebo upraviť TXT záznam s názvom _dmarc.	A TXT record named _dmarc needs to be added or changed in DNS.
+V DNS musí byť práve jeden správny TXT záznam SPF.	DNS must contain exactly one correct SPF TXT record.
+Doména „	The domain “
+“ neexistuje. Skontrolujte, či ju klávesnica nezmenila.	” does not exist. Check that your keyboard didn't change it.
+Kontrola sa nepodarila. Skontrolujte pripojenie na internet a skúste znova.	The check failed. Check your internet connection and try again.
+Kontrola sa nepodarila. Skúste to znova o chvíľu.	The check failed. Please try again in a moment.
+Časť kontroly zlyhala	Part of the check failed
+Doména nemá e-mailový server (MX)	The domain has no mail server (MX)
+Ak z nej neposielate e-maily, zakážte to aj ostatným – záznamy nižšie.	If you don't send e-mail from it, block others from doing so too – records below.
+Chýba SPF záznam	SPF record is missing
+Bez SPF môže ktokoľvek posielať e-maily, ktoré vyzerajú, že sú od vás.	Without SPF, anyone can send e-mails that look like they come from you.
+ Ak posielate e-maily aj cez iný systém (e-shop, newsletter), doplňte ho do záznamu.	 If you also send e-mail through another system (online shop, newsletter), add it to the record.
+Viac SPF záznamov naraz	More than one SPF record
+Dva a viac SPF záznamov je podľa štandardu chyba – SPF potom neplatí vôbec. Staré záznamy zmažte a nahraďte jedným zlúčeným.	Two or more SPF records are an error under the standard – SPF then doesn't apply at all. Delete the old records and replace them with one merged record.
+Súčasný záznam: 	Current record: 
+SPF odkazuje inam a cieľ sa nepodarilo overiť	SPF points elsewhere and the target could not be checked
+SPF povoľuje posielať komukoľvek (+all)	SPF allows anyone to send (+all)
+SPF je príliš mierny	SPF is too lenient
+SPF je nastavený	SPF is set up
+Pravidlo je v zázname, na ktorý odkazuje redirect. Upravte ho tam alebo sa obráťte na poskytovateľa pošty.	The rule is in the record that the redirect points to. Change it there or contact your e-mail provider.
+DKIM podpis nájdený	DKIM signature found
+Selektor: 	Selector: 
+DKIM sa nepodarilo overiť	DKIM could not be checked
+DNS služba neodpovedala. Skúste kontrolu zopakovať.	The DNS service did not respond. Please run the check again.
+DKIM sme nenašli	DKIM not found
+Skúšali sme bežné selektory. Váš poskytovateľ pošty môže používať iný – overte si v jeho nastaveniach, či je DKIM zapnutý.	We tried common selectors. Your e-mail provider may use a different one – check in its settings that DKIM is turned on.
+DMARC sa nepodarilo overiť	DMARC could not be checked
+Chýba DMARC	DMARC is missing
+Prijímajúce servery nevedia, čo robiť s podvrhnutými e-mailmi z vašej domény.	Receiving servers don't know what to do with forged e-mails from your domain.
+DMARC chráni (p=	DMARC protects (p=
+DMARC len sleduje (p=none)	DMARC only monitors (p=none)
+Podvrhnuté e-maily sa stále doručujú. Keď v reportoch neuvidíte problémy s vlastnými e-mailmi, sprísnite ho.	Forged e-mails are still delivered. Once the reports show no problems with your own e-mails, make it stricter.
+DNSSEC sa nepodarilo overiť	DNSSEC could not be checked
+DNSSEC je zapnutý	DNSSEC is on
+DNS odpovede sú podpísané.	DNS answers are signed.
+DNSSEC nie je zapnutý	DNSSEC is not on
+Útočník by mohol ľahšie podvrhnúť DNS odpovede.	An attacker could more easily forge DNS answers.
+Zapnite DNSSEC u registrátora domény (často jedno kliknutie).	Turn on DNSSEC at your domain registrar (often a single click).
+CAA záznam sa nepodarilo overiť	CAA record could not be checked
+CAA záznam je nastavený	CAA record is set up
+Chýba CAA záznam	CAA record is missing
+Certifikát pre vašu doménu môže vydať ktorákoľvek certifikačná autorita.	Any certificate authority can issue a certificate for your domain.
+Opýtajte sa poskytovateľa hostingu, ktoré certifikačné autority používa. Nesprávny CAA záznam zablokuje obnovu certifikátu.	Ask your hosting provider which certificate authorities it uses. A wrong CAA record blocks certificate renewal.
+DMARC len sleduje	DMARC only monitors
+: ktokoľvek môže písať vo vašom mene	: anyone can write in your name
+Každý riadok pridajte ako samostatný CAA záznam. Najprv si u hostingu overte, že nepoužíva ešte inú certifikačnú autoritu, inak sa certifikát neobnoví.	Add each line as a separate CAA record. First check with your host that it doesn't use another certificate authority as well, otherwise the certificate won't renew.
+deň	day
+dní	days
+dni	days
+Zoznam subdomén nemusí byť úplný	The list of subdomains may be incomplete
+Databáza crt.sh teraz neodpovedala, preto sme skúsili len bežné názvy. Pri ďalšej kontrole sa môže výsledok mierne líšiť.	The crt.sh database did not respond, so we only tried common names. The next check may give a slightly different result.
+Certifikát pre 	The certificate for 
+ platí do 	 is valid until 
+SSL certifikát vyprší o 	SSL certificate expires in 
+ Mnohé certifikáty sa obnovia samy až tesne pred koncom.	 Many certificates renew themselves only shortly before they expire.
+Overte u hostingu, či sa certifikát obnovuje automaticky. Ak áno, netreba nič robiť, ak nie, obnovte ho teraz.	Check with your host whether the certificate renews automatically. If it does, there is nothing to do; if not, renew it now.
+Obnovte certifikát alebo zapnite automatické obnovovanie.	Renew the certificate or turn on automatic renewal.
+SSL certifikát je platný	SSL certificate is valid
+ Zvyčajne sa obnoví sám, overte si automatické obnovovanie.	 It usually renews itself; check that automatic renewal is on.
+Bezpečné pripojenie (HTTPS) zlyhalo	Secure connection (HTTPS) failed
+Telefón sa so serverom nedokázal bezpečne spojiť. Certifikát môže byť neplatný, vypršaný alebo vystavený na iné meno.	The phone could not connect to the server securely. The certificate may be invalid, expired or issued for another name.
+Otvorte web v prehliadači. Ak hlási chybu, obnovte certifikát na hostingu.	Open the website in a browser. If it shows an error, renew the certificate with your host.
+Certifikát sa nepodarilo overiť	The certificate could not be checked
+Na adrese sme sa cez HTTPS nespojili. Doména možná nemá web.	We could not connect to the address over HTTPS. The domain may not have a website.
+Dátum expirácie domény sa nedá overiť	The domain expiry date cannot be checked
+Pre túto koncovku nie sú údaje verejne dostupné. Overte si dátum u registrátora a zapnite automatické predlžovanie.	Data for this domain ending is not public. Check the date with your registrar and turn on auto-renewal.
+Registrátor nezverejňuje dátum expirácie	The registrar does not publish the expiry date
+Overte si ho u registrátora a zapnite automatické predlžovanie.	Check it with your registrar and turn on auto-renewal.
+Doména je zaregistrovaná do 	The domain is registered until 
+). Ak ju nepredĺžite, môže ju kúpiť ktokoľvek – aj s vašimi e-mailmi.	). If you don't renew it, anyone can buy it – along with your e-mails.
+Predĺžte doménu a zapnite automatické predlžovanie.	Renew the domain and turn on auto-renewal.
+Registrácia domény je v poriadku	Domain registration is fine
+Platí do 	Valid until 
+Doména vyprší o 	The domain expires in 
+Doména má zámok proti prevodu	The domain has a transfer lock
+Nikto ju nemôže ľahko previesť k inému registrátorovi.	No one can easily transfer it to another registrar.
+Doména nemá zámok proti prevodu	The domain has no transfer lock
+S ukradnutými prihlasovacími údajmi by sa dala previesť inam.	With stolen login details it could be transferred elsewhere.
+Zapnite u registrátora „Transfer lock“ (zámok domény).	Turn on “Transfer lock” (domain lock) at your registrar.
+SMB – zdieľanie súborov Windows	SMB – Windows file sharing
+RDP – vzdialená plocha Windows	RDP – Windows Remote Desktop
+VNC – vzdialená plocha	VNC – remote desktop
+MongoDB databáza	MongoDB database
+MySQL databáza	MySQL database
+PostgreSQL databáza	PostgreSQL database
+MS SQL databáza	MS SQL database
+WinRM – vzdialená správa Windows	WinRM – Windows remote management
+PPTP VPN (zastaraná)	PPTP VPN (outdated)
+Doména nemá IP adresu servera	The domain has no server IP address
+Kontrolu portov sme preskočili.	We skipped the port check.
+Kontrola portov je teraz nedostupná	The port check is unavailable right now
+Zdroj Shodan InternetDB neodpovedal. Skúste to znova neskôr.	The Shodan InternetDB source did not respond. Please try again later.
+) je otvorený do internetu	) is open to the internet
+. Útočníci takéto služby automaticky skúšajú – hádajú heslá a zneužívajú chyby.	. Attackers probe such services automatically – they guess passwords and exploit flaws.
+Zatvorte port vo firewalle alebo ho sprístupnite len cez VPN. Pri zdieľanom hostingu sa obráťte na poskytovateľa.	Close the port in the firewall or make it reachable only through a VPN. On shared hosting, contact your provider.
+Server má 	The server has 
+známu zraniteľnosť	known vulnerability
+známe zraniteľnosti	known vulnerabilities
+známych zraniteľností	known vulnerabilities
+Zistené podľa verzie softvéru, ktorú server o sebe prezrádza – môže ísť aj o falošný poplach, ak je softvér záplatovaný. Zoznam je nižšie.	Detected from the software version the server reveals – it may be a false alarm if the software is patched. The list is below.
+Aktualizujte softvér servera. Pri hostingu pošlite tento report poskytovateľovi.	Update the server software. If you use hosting, send this report to your provider.
+Možná zraniteľnosť, ktorú útočníci zneužívajú	Possible vulnerability that attackers exploit
+Možné zraniteľnosti, ktoré útočníci zneužívajú (	Possible vulnerabilities that attackers exploit (
+Zistené nepriamo podľa verzie softvéru, preto to nemusí platiť. Nech to overí správca. Podľa zoznamu CISA KEV: 	Detected indirectly from the software version, so it may not apply. Have your administrator check it. According to the CISA KEV list: 
+ a ďalších 	 and 
+Čo najskôr overte verziu uvedeného softvéru. Ak je stará, aktualizujte ju.	Check the version of this software as soon as possible. If it is old, update it.
+Zoznam zneužívaných zraniteľností je nedostupný	The list of exploited vulnerabilities is unavailable
+Nevedeli sme overiť, či sa niektorá z nájdených zraniteľností práve zneužíva.	We could not check whether any of the vulnerabilities found is being exploited right now.
+Žiadne rizikové porty ani známe zraniteľnosti	No risky ports or known vulnerabilities
+Verejná databáza o serveri nemá žiadne záznamy.	The public database has no records about the server.
+ Pri tomto softvéri už útočníci zneužili napríklad 	 Attackers have already exploited this software, for example 
+. Či sa to týka vašej verzie, musí overiť správca.	. Your administrator must check whether this affects your version.
+Web sa nepodarilo otvoriť	The website could not be opened
+Na adrese sme cez HTTPS nenašli stránku. Doména možná nemá web.	We found no page at the address over HTTPS. The domain may not have a website.
+Web presmeruje na nešifrovanú stránku	The website redirects to an unencrypted page
+Zo zabezpečenej adresy pošle návštevníka na 	From the secure address it sends visitors to 
+. V cudzej Wi-Fi sa dá taká stránka odpočúvať alebo zmeniť.	. On someone else's Wi-Fi such a page can be eavesdropped on or altered.
+Na hostingu zapnite HTTPS pre celý web a presmerujte naň aj túto adresu.	Turn on HTTPS for the whole website with your host and redirect this address to it too.
+Web nám svoju stránku neukázal	The website did not show us its page
+Odpovedal kódom 	It answered with code 
+. Často ide o ochranu proti robotom, čo je v poriadku. Stránku sme preto nevedeli prečítať.	. This is often protection against bots, which is fine. So we couldn't read the page.
+ Doména presmeruje na 	 The domain redirects to 
+, kontrolovali sme túto stránku.	; we checked that page.
+Web funguje aj bez šifrovania (HTTP)	The website also works without encryption (HTTP)
+Kto otvorí adresu bez https, ostane na nešifrovanej stránke. V cudzej Wi-Fi sa dá taká stránka odpočúvať alebo zmeniť.	Anyone who opens the address without https stays on an unencrypted page. On someone else's Wi-Fi such a page can be eavesdropped on or altered.
+Zapnite na hostingu presmerovanie z HTTP na HTTPS, často je to jedno tlačidlo.	Turn on the HTTP to HTTPS redirect with your host – it is often a single button.
+Chýba ochrana HSTS	HSTS protection is missing
+Prehliadač si nepamätá, že má na web chodiť vždy šifrovane.	The browser doesn't remember that it should always use encryption for the website.
+Až keď celý web spoľahlivo funguje cez HTTPS, pridajte hlavičku Strict-Transport-Security, najprv s krátkou platnosťou.	Only once the whole website works reliably over HTTPS, add the Strict-Transport-Security header, at first with a short duration.
+Content-Security-Policy (bráni vloženiu cudzieho kódu)	Content-Security-Policy (blocks injected foreign code)
+X-Frame-Options (bráni podvrhnutiu stránky v cudzom okne)	X-Frame-Options (stops the page being framed by others)
+X-Content-Type-Options (bráni zámene typu súboru)	X-Content-Type-Options (prevents file type confusion)
+Chýbajú doplnkové ochrany webu (	Additional website protections are missing (
+Pridajte tieto hlavičky na serveri alebo cez Cloudflare. Content-Security-Policy najprv vyskúšajte, zlé nastavenie môže pokaziť časti webu.	Add these headers on the server or through Cloudflare. Test Content-Security-Policy first – a wrong setting can break parts of the website.
+Web má nastavené doplnkové ochrany	The website has additional protections set up
+Posiela prehliadaču HSTS, CSP aj ochranu proti podvrhnutiu.	It sends the browser HSTS, CSP and anti-framing protection.
+Prihlasovacie cookies sú slabšie chránené	Login cookies are less protected
+ nemá príznak Secure alebo HttpOnly. Útočník ju môže ľahšie ukradnúť a prihlásiť sa namiesto používateľa.	 lacks the Secure or HttpOnly flag. An attacker can steal it more easily and log in as the user.
+V nastavení webu zapnite pre cookies príznaky Secure a HttpOnly.	Turn on the Secure and HttpOnly flags for cookies in your website settings.
+Formulár odosiela údaje bez šifrovania	A form sends data without encryption
+Na stránke je formulár, ktorý posiela vyplnené údaje cez obyčajné HTTP.	The page has a form that sends the entered data over plain HTTP.
+Zmeňte adresu formulára na https.	Change the form address to https.
+Stránka načítava časť obsahu bez šifrovania	The page loads some content without encryption
+Skript alebo vložená stránka sa sťahuje cez HTTP. Prehliadač ju môže zablokovať a útočník zmeniť.	A script or embedded page is downloaded over HTTP. The browser may block it and an attacker may alter it.
+Zmeňte odkazy na https.	Change the links to https.
+ – zastarané	 – outdated
+ – podporované	 – supported
+ – podpora neoverená	 – support not verified
+Web zrejme používa zastaraný 	The website probably uses outdated 
+Verzie staršie ako 3.5.0 majú známe chyby, cez ktoré sa dá za určitých okolností vložiť cudzí kód.	Versions older than 3.5.0 have known flaws that can, under certain conditions, allow foreign code to be injected.
+Táto verzia už nedostáva bezpečnostné opravy od výrobcu.	This version no longer gets security fixes from the vendor.
+ Ak ju opravuje poskytovateľ systému (napríklad Ubuntu alebo Debian), môže byť v poriadku.	 If the system vendor patches it (for example Ubuntu or Debian), it may be fine.
+ Niektoré hostingy ju opravujú samy.	 Some hosts patch it themselves.
+Aktualizujte jQuery alebo tému a pluginy, ktoré ho prinášajú. Najprv to vyskúšajte na kópii webu.	Update jQuery or the theme and plugins that bring it in. Try it on a copy of the website first.
+Aktualizujte na podporovanú verziu. Najprv si spravte zálohu a overte, že s ňou web funguje.	Update to a supported version. Make a backup first and check that the website works with it.
+Viditeľný softvér je podporovaný	The visible software is supported
+chýbajúce písmeno	missing letter
+zdvojené písmeno	doubled letter
+prehodené písmená	swapped letters
+podobný znak	similar character
+pomlčka	hyphen
+pridané slovo	added word
+pridané www	added www
+iná koncovka	different ending
+× podobná doména s e-mailovým serverom	× lookalike domain with a mail server
+Z takej domény sa dajú posielať falošné faktúry a phishing. Ak nie sú vaše, preverte ich v zozname nižšie.	Such domains can send fake invoices and phishing. If they aren't yours, check them in the list below.
+Najprv overte, komu patria – nemusí ísť o podvod. Ak vás niekto napodobňuje, nahláste to registrátorovi a upozornite zákazníkov.	First check who owns them – it may not be fraud. If someone is imitating you, report it to the registrar and warn your customers.
+× zaregistrovaná podobná doména	× registered lookalike domain
+Zatiaľ bez e-mailového servera. Môžu byť nevinné, ale oplatí sa ich sledovať.	No mail server so far. They may be harmless, but they are worth watching.
+Podobné domény sa nepodarilo overiť celé	Lookalike domains could not be fully checked
+Časť dopytov zlyhala. Skúste kontrolu zopakovať.	Some queries failed. Please run the check again.
+Nenašli sme zaregistrované podobné domény	No registered lookalike domains found
+Skontrolovaných variantov: 	Variants checked: 
+ smeruje na neexistujúcu adresu	 points to an address that doesn't exist
+Ukazuje na 	It points to 
+ vo vašej vlastnej doméne. Cudzí človek ju zaregistrovať nemôže, ide len o neporiadok v DNS.	 in your own domain. An outsider cannot register it; it's just clutter in DNS.
+Osirelá subdoména 	Orphaned subdomain 
+, ktorý už neexistuje. Ak si ho zaregistruje niekto cudzí, môže na vašej adrese zobraziť vlastný obsah.	, which no longer exists. If an outsider registers it, they can show their own content at your address.
+Ak službu už nepoužívate, zmažte tento CNAME záznam v DNS.	If you no longer use the service, delete this CNAME record in DNS.
+Kontrola subdomén sa nepodarila	The subdomain check failed
+DNS služba neodpovedala.	The DNS service did not respond.
+× možná zabudnutá subdoména	× possibly forgotten subdomain
+. Zistené len podľa názvu, môžu byť v poriadku. Testovacie, staré a administračné adresy bývajú slabšie chránené.	. Detected by name only; they may be fine. Test, old and admin addresses tend to be less protected.
+Overte, či ich ešte potrebujete. Nepotrebné vypnite a zmažte z DNS, ostatné aktualizujte a chráňte silným heslom a dvojfaktorom.	Check whether you still need them. Turn off and delete from DNS the ones you don't; keep the rest updated and protected with a strong password and two-factor authentication.
+: rizikové porty 	: risky ports 
+Subdoména beží na inom serveri (IP 	The subdomain runs on another server (IP 
+) a má do internetu otvorené služby, ktoré útočníci skúšajú.	) and has services open to the internet that attackers probe.
+Porty zatvorte alebo sa obráťte na správcu servera.	Close the ports or contact the server administrator.
+Zabudnuté adresy sa nedajú spoľahlivo zistiť	Forgotten addresses cannot be reliably detected
+DNS tejto domény odpovedá na každý názov, aj na vymyslený. Bežné názvy sme preto neskúšali	This domain's DNS answers every name, even made-up ones. So we didn't try common names
+, overili sme len adresy, ktoré firma sama zverejňuje: 	; we only checked addresses the company publishes itself: 
+Nenašli sme zabudnuté ani osirelé subdomény	No forgotten or orphaned subdomains found
+Skontrolovaných adries: 	Addresses checked: 
+. Subdomény s neobvyklým názvom sa nemuseli nájsť.	. Subdomains with unusual names may not have been found.
+Túto časť sa teraz nepodarilo overiť. Skúste kontrolu zopakovať.	This part could not be checked right now. Please run the check again.
+Web aj pošta bežia	Website and e-mail run
+Web beží	The website runs
+Pošta beží	E-mail runs
+Časť služieb beží	Some services run
+ na vlastnom serveri. Staráte sa oň vy. Porty riešte so svojím IT správcom.	 on your own server. You look after it. Handle ports with your IT administrator.
+Skutočný server webu nevidno, a to je dobre. Bežne ho nevidí ani útočník.	The website's real server is hidden, which is good. Usually an attacker can't see it either.
+Doména nemá web ani poštu.	The domain has no website or e-mail.
+Z verejných údajov sa nedá zistiť, kde beží 	Public data doesn't show where this runs: 
+web a pošta.	website and e-mail.
+pošta.	e-mail.
+ u poskytovateľa. O server sa stará on. Porty riešte s ním.	 at a provider. The provider looks after the server. Handle ports with them.
+Server sa nedá určiť	Server cannot be determined
+Vlastný server	Own server
+Chránené cez Cloudflare	Protected by Cloudflare
+Bez vlastného servera	No own server
+SIP telefónia	SIP telephony
+vzdialený prístup	remote access
+VPN alebo vzdialený prístup	VPN or remote access
+prenos súborov (FTP)	file transfer (FTP)
+databáza	database
+sieťové úložisko	network storage
+router alebo firewall	router or firewall
+správa serverov	server management
+vývoj softvéru	software development
+Vzdialená plocha Windows (RD Web)	Windows Remote Desktop (RD Web)
+Úložisko Synology	Synology storage
+Úložisko QNAP	QNAP storage
+Správa databázy phpMyAdmin	phpMyAdmin database management
+Správa serverov Proxmox	Proxmox server management
+Kamerový systém	Camera system
+Vzdialená plocha	Remote desktop
+: vzdialený vstup do firmy je viditeľný z internetu	: remote access into the company is visible from the internet
+Prihlasovacia stránka je na adrese 	The login page is at 
+. Pre prácu na diaľku je to bežné. Útočníci však na takých stránkach skúšajú ukradnuté heslá a zneužívajú neaktualizované verzie.	. This is normal for remote work. But attackers try stolen passwords on such pages and exploit outdated versions.
+Overte, že prihlásenie vyžaduje okrem hesla aj kód z mobilu a že je systém aktualizovaný. Ak ho nepotrebujete, vypnite ho.	Check that the login requires a code from a phone as well as the password, and that the system is up to date. If you don't need it, turn it off.
+: prihlásenie je dostupné z internetu	: login is reachable from the internet
+Prihlasovacia stránka sa otvorí komukoľvek na adrese 	The login page opens for anyone at 
+. Útočníci na takých stránkach skúšajú ukradnuté heslá a zneužívajú neaktualizované verzie.	. Attackers try stolen passwords on such pages and exploit outdated versions.
+Takáto stránka nemá byť verejná. Sprístupnite ju len cez VPN alebo z vybraných adries a pravidelne ju aktualizujte.	Such a page shouldn't be public. Make it reachable only through a VPN or from selected addresses, and keep it updated.
+Prihlásenie do pošty je dostupné z internetu	E-mail login is reachable from the internet
+. Pri webovej pošte je to bežné. Zapnite si na nej dvojité overenie.	. This is normal for webmail. Turn on two-factor authentication for it.
+× adresa, ktorá prezrádza firemnú službu	× address that reveals a company service
+. Zistené len podľa názvu. Či je služba naozaj dostupná, sme neskúšali.	. Detected by name only. We didn't test whether the service is actually reachable.
+Overte, či má byť služba dostupná z celého internetu. Ak nie, zatvorte ju vo firewalle alebo ju sprístupnite len cez VPN.	Check whether the service should be reachable from the whole internet. If not, close it in the firewall or make it reachable only through a VPN.
+DNS prezrádza vnútorné adresy firmy	DNS reveals internal company addresses
+. Ukazujú na adresy vo vnútornej sieti. Útočníkovi pomáhajú zistiť, ako je sieť postavená.	. They point to addresses in the internal network and help an attacker learn how the network is built.
+Vnútorné adresy držte len vo firemnom DNS a z verejného ich zmažte.	Keep internal addresses only in the company DNS and delete them from the public one.
+vnútorná firemná sieť	internal company network
+Verejné DNS ohlasuje vnútornú firemnú sieť	Public DNS advertises the internal company network
+. Tieto služby spravujú účty a heslá celej firmy a na internete nemajú čo robiť.	. These services manage the accounts and passwords of the whole company and don't belong on the internet.
+Záznamy zmažte z verejného DNS a overte vo firewalle, že služby nie sú dostupné z internetu.	Delete the records from public DNS and check in the firewall that the services aren't reachable from the internet.
+Služby, ktoré firma ohlasuje v DNS	Services the company advertises in DNS
+. Je to bežné nastavenie, len si overte, že ich ešte používate.	. This is a normal setup; just check that you still use them.
+Nenašli sme verejne viditeľné firemné prihlásenia	No publicly visible company logins found
+Hľadali sme podľa bežných názvov a verejných záznamov. Otvorené porty sme neskúšali.	We searched by common names and public records. We didn't test open ports.
+ na 	 on 
+ Server ukazuje verziu z Linuxu, ktorý opravy dopĺňa bez zmeny čísla. Chyby preto môžu byť už opravené.	 The server shows a version from a Linux distribution that adds fixes without changing the number. The flaws may already be fixed.
+ Zistené len podľa čísla verzie, hosting ju mohol opraviť sám.	 Detected from the version number only; the host may have patched it.
+ má 	 has 
+známu chybu	known flaw
+známe chyby	known flaws
+známych chýb	known flaws
+, žiadna nie je vážna	, none of them serious
+, z toho vážnych 	, serious: 
+Najvážnejšie: 	Most serious: 
+Overte u správcu alebo hostingu, či je 	Check with your administrator or host whether 
+ opravený. Ak nie, aktualizujte ho. Najprv si spravte zálohu.	 is patched. If not, update it. Make a backup first.
+: možná chyba, ktorú útočníci už zneužili	: possible flaw that attackers have already exploited
+Podľa zoznamu CISA KEV: 	According to the CISA KEV list: 
+Nech to správca overí čo najskôr. Ak server spravuje hosting, pošlite mu tento report.	Have your administrator check it as soon as possible. If your host manages the server, send them this report.
+Podvodník môže poslať e-mail, ktorý vyzerá, že je od vás. Váš zákazník tak môže dostať falošnú faktúru s cudzím číslom účtu a zaplatiť ju.	A fraudster can send an e-mail that looks like it's from you. Your customer may then get a fake invoice with someone else's bank account and pay it.
+Ochrana je nastavená len čiastočne. Niektoré podvodné e-maily vo vašom mene môžu stále prejsť, napríklad falošná faktúra zákazníkovi.	Protection is only partly set up. Some fraudulent e-mails in your name can still get through, for example a fake invoice to a customer.
+E-maily, ktoré sa falošne tvária ako z vašej adresy, majú príjemcovia zahodiť alebo dať do spamu.	Recipients should discard e-mails that falsely claim to be from your address, or put them in spam.
+Niektoré „dvere“ do servera sú otvorené pre celý internet (porty 	Some “doors” into the server are open to the whole internet (ports 
+). Útočník cez ne môže skúšať heslá, a ak uspeje, ukradnúť údaje, zašifrovať ich a žiadať výkupné, alebo vyradiť web. Údaje môžu byť niekoľko dní staré. Po oprave skúste kontrolu znova asi o týždeň.	). An attacker can try passwords through them and, if successful, steal data, encrypt it and demand a ransom, or take the website down. The data may be a few days old. After fixing, run the check again in about a week.
+NENAŠLI	NONE FOUND
+Vo verejnej databáze nevidno otvorené rizikové služby. Údaje môžu byť niekoľko dní staré.	The public database shows no open risky services. The data may be a few days old.
+Našli sme: 	We found: 
+. Útočník tam môže skúšať ukradnuté heslá, a ak uspeje, dostane sa do firmy.	. An attacker can try stolen passwords there and, if successful, get into the company.
+Našli sme vstup pre prácu na diaľku: 	We found a remote work entry point: 
+. Býva verejný zámerne. Overte, že okrem hesla vyžaduje aj kód z mobilu a že je aktualizovaný.	. It is often public on purpose. Check that it requires a phone code as well as the password and that it is up to date.
+Názvy vašich adries prezrádzajú firemné služby. Útočník tak vie, kde začať. Overte, či majú byť dostupné z celého internetu.	The names of your addresses reveal company services, so an attacker knows where to start. Check whether they should be reachable from the whole internet.
+DNS vašej domény odpovedá na každý názov, preto sa firemné služby podľa názvu nedajú hľadať. Otvorené porty sme neskúšali.	Your domain's DNS answers every name, so company services can't be found by name. We didn't test open ports.
+Podľa verejných názvov sme nenašli vzdialený prístup, databázu ani router. Otvorené porty sme neskúšali.	Based on public names we found no remote access, database or router. We didn't test open ports.
+Časť webu funguje bez šifrovania. V cudzej Wi-Fi môže niekto stránku odpočúvať alebo návštevníkovi podstrčiť falošnú.	Part of the website works without encryption. On someone else's Wi-Fi, someone could eavesdrop on the page or slip a fake one to the visitor.
+Web je šifrovaný, ale neposiela prehliadaču všetky ochrany. Útočník má o niečo ľahšiu cestu, napríklad pri podvrhnutí stránky.	The website is encrypted but doesn't send the browser all protections. An attacker has a slightly easier way in, for example when faking the page.
+Web je šifrovaný a posiela prehliadaču aj doplnkové ochrany.	The website is encrypted and also sends the browser additional protections.
+Našli sme ich 	We found 
+, z toho s e-mailom 	, with e-mail: 
+. Ak nie sú vaše, môže z nich niekto písať vašim zákazníkom. Nemusí ísť o podvod, overte, komu patria.	. If they aren't yours, someone could write to your customers from them. It may not be fraud – check who owns them.
+, zatiaľ bez e-mailu. Môžu byť nevinné, ale dá sa na nich postaviť aj napodobenina vášho webu.	, no e-mail so far. They may be harmless, but a copy of your website could be built on them.
+Z bežných napodobenín vášho názvu sme nenašli zaregistrovanú žiadnu.	None of the common imitations of your name is registered.
+Podľa verzie softvéru môže mať server chybu, ktorú útočníci práve zneužívajú. Cez takú chybu sa dá dostať dnu aj bez hesla. Nech to čo najskôr overí správca.	Based on the software version, the server may have a flaw that attackers are exploiting right now. Such a flaw can let someone in without a password. Have your administrator check it as soon as possible.
+Podľa verzie softvéru môže mať server známe chyby (	Based on the software version, the server may have known flaws (
+). Ak nie je aktualizovaný, útočník ich môže využiť na prienik. Nech to overí správca.	). If it isn't updated, an attacker can use them to break in. Have your administrator check it.
+Vo verejnej databáze nie sú pri serveri zapísané žiadne známe chyby. Aj tak ho pravidelne aktualizujte.	The public database lists no known flaws for the server. Keep it updated anyway.
+Podľa verzie softvéru môže mať server chybu, ktorú útočníci už zneužili. Cez takú chybu sa niekedy dá dostať dnu aj bez hesla. Nech to čo najskôr overí správca.	Based on the software version, the server may have a flaw that attackers have already exploited. Such a flaw can sometimes let someone in without a password. Have your administrator check it as soon as possible.
+DROBNÉ	MINOR
+K softvéru, ktorý web ukazuje, sú známe len menej vážne chyby (	The software the website shows has only less serious known flaws (
+). Odstráni ich aktualizácia na najnovšiu verziu.	). Updating to the latest version removes them.
+). Ak nie je opravený, útočník ich môže využiť na prienik. Nech to overí správca.	). If it isn't patched, an attacker can use them to break in. Have your administrator check it.
+K verzii softvéru, ktorú server ukazuje, sme nenašli známe chyby. Aj tak ho pravidelne aktualizujte.	We found no known flaws for the software version the server shows. Keep it updated anyway.
+Server presnú verziu svojho softvéru neukazuje, čo je správne. Či je aktuálny, si overte u správcu.	The server doesn't show the exact version of its software, which is right. Check with your administrator that it is up to date.
+Web prezrádza staršiu verziu: 	The website reveals an older version: 
+. Do zastaraného softvéru sa útočníci dostávajú najľahšie. Nech to overí správca.	. Outdated software is the easiest way in for attackers. Have your administrator check it.
+Web svoj softvér a verziu neukazuje, čo je správne. Či je aktuálny, si overte u správcu.	The website doesn't show its software and version, which is right. Check with your administrator that it is up to date.
+Softvér, ktorý web ukazuje, má ešte podporu výrobcu: 	The software the website shows is still supported by the vendor: 
+Adresa pod vašou doménou ukazuje na službu, ktorá už neexistuje. Ak ju obsadí podvodník, môže na nej zobraziť falošnú prihlasovaciu stránku pod vaším menom.	An address under your domain points to a service that no longer exists. If a fraudster takes it over, they can show a fake login page under your name.
+Našli sme adresy, ktoré vyzerajú ako testovacie alebo staré. Bývajú slabšie chránené a útočník ich skúša ako prvé. Overte, či ich ešte potrebujete.	We found addresses that look like test or old ones. They tend to be less protected and attackers try them first. Check whether you still need them.
+DNS vašej domény odpovedá na každý názov, preto sa zabudnuté adresy zvonku nedajú rozoznať. Zoznam adries si pozrite u správcu domény.	Your domain's DNS answers every name, so forgotten addresses can't be told apart from outside. Look at the list of addresses with your domain administrator.
+Medzi bežnými názvami sme nenašli zabudnutú adresu, ktorú by mohol niekto zneužiť.	Among common names we found no forgotten address that someone could misuse.
+OVERTE SI	CHECK IT
+Certifikát sa zvyčajne obnoví sám pred koncom platnosti. Overte si to u hostingu. Keby sa neobnovil, návštevníci uvidia varovanie.	The certificate usually renews itself before it expires. Check this with your host. If it didn't renew, visitors would see a warning.
+Ak to nevyriešite, návštevníci uvidia varovanie alebo prestane fungovať web aj pošta.	If you don't fix this, visitors will see a warning or both the website and e-mail will stop working.
+Certifikát teraz platí a registrácia domény nekončí v najbližších 60 dňoch.	The certificate is valid and the domain registration doesn't end in the next 60 days.
+Certifikát teraz platí, ale dátum, dokedy máte zaplatenú doménu, nie je verejný. Pozrite si ho u registrátora a zapnite automatické predlžovanie.	The certificate is valid, but the date your domain is paid until isn't public. Look it up with your registrar and turn on auto-renewal.
+ÁNO	YES
+NIE	NO
+ČIASTOČNE	PARTLY
+MOŽNO	MAYBE
+NEVIDNO	CAN'T TELL
+NEVIEME	UNKNOWN
+Subdomény	Subdomains
+Služby	Services
+Falošné domény	Lookalike domains
+Ochrana e-mailu (SPF, DKIM, DMARC)	E-mail protection (SPF, DKIM, DMARC)
+Prihláste sa tam, kde spravujete DNS záznamy domény (registrátor, hosting alebo Cloudflare).	Log in where you manage your domain's DNS records (registrar, hosting or Cloudflare).
+SPF a DMARC pridajte ako TXT záznamy – hodnoty sú vo výsledkoch vyššie. SPF smie byť len jeden.	Add SPF and DMARC as TXT records – the values are in the results above. There may be only one SPF record.
+DKIM zapnite v nastaveniach poskytovateľa pošty (Google Workspace, Microsoft 365, hosting) a pridajte záznam, ktorý vám vygeneruje.	Turn on DKIM in your e-mail provider's settings (Google Workspace, Microsoft 365, hosting) and add the record it generates for you.
+Pri DMARC použite hodnotu z výsledkov vyššie. Ak je v nej p=none, pár týždňov sledujte reporty a potom prejdite na quarantine. Na reject až vtedy, keď kontrolou prechádzajú všetky vaše e-maily.	For DMARC, use the value from the results above. If it says p=none, watch the reports for a few weeks and then move to quarantine. Move to reject only once all your e-mails pass the check.
+Pošlite skúšobný e-mail a skontrolujte, že prišiel a nespadol do spamu.	Send a test e-mail and check that it arrived and didn't land in spam.
+Zatvorenie rizikových portov a záplatovanie servera	Closing risky ports and patching the server
+Pri zdieľanom hostingu pošlite report poskytovateľovi – server spravuje on.	On shared hosting, send the report to your provider – they manage the server.
+Vo firewalle servera alebo routera zakážte prístup z internetu na porty zo zoznamu.	In the server or router firewall, block internet access to the listed ports.
+Vzdialenú plochu, databázy a zdieľanie súborov sprístupňujte len cez VPN.	Make remote desktop, databases and file sharing reachable only through a VPN.
+Pozor: ak server spravujete na diaľku, najprv si overte iný prístup, aby ste sa nezamkli vonku.	Caution: if you manage the server remotely, first make sure you have another way in so you don't lock yourself out.
+Aktualizujte systém, webový server a redakčný systém vrátane doplnkov.	Update the operating system, web server and CMS, including plugins.
+Prihlásenia a služby viditeľné z internetu	Logins and services visible from the internet
+Ku každej nájdenej adrese zistite, na čo slúži, kto ju používa a či ju ešte treba.	For each address found, find out what it is for, who uses it and whether it is still needed.
+Nepotrebnú službu vypnite a jej adresu zmažte z DNS.	Turn off any service you don't need and delete its address from DNS.
+Správu routera, databázy a kamier sprístupnite len cez VPN, nikdy nie priamo z internetu.	Make router, database and camera management reachable only through a VPN, never directly from the internet.
+Na VPN, vzdialenej ploche a pošte zapnite dvojité overenie.	Turn on two-factor authentication for VPN, remote desktop and e-mail.
+VPN, router aj server pravidelne aktualizujte.	Keep the VPN, router and server updated.
+Ochrana a aktualizácia webu	Website protection and updates
+Pred zmenou si spravte zálohu webu aj databázy.	Before making changes, back up the website and the database.
+Na hostingu zapnite presmerovanie z HTTP na HTTPS.	Turn on the HTTP to HTTPS redirect with your host.
+Aktualizujte redakčný systém, témy a pluginy. Nepoužívané odstráňte.	Update the CMS, themes and plugins. Remove the ones you don't use.
+V administrácii hostingu prepnite PHP na podporovanú verziu a hneď overte, že web, objednávky a formuláre fungujú.	In your hosting control panel, switch PHP to a supported version and check right away that the website, orders and forms work.
+Ochranné hlavičky pridajte na serveri alebo cez Cloudflare, po jednej, a web po každej vyskúšajte.	Add the security headers on the server or through Cloudflare, one at a time, and test the website after each one.
+Ak server spravuje poskytovateľ hostingu, pošlite mu tento report.	If your hosting provider manages the server, send them this report.
+Zabudnuté a osirelé subdomény	Forgotten and orphaned subdomains
+Spíšte si subdomény z výsledkov vyššie a ku každej zistite, na čo slúži a kto ju spravuje.	List the subdomains from the results above and find out what each is for and who manages it.
+Nepotrebnú službu vypnite a jej záznam (A alebo CNAME) zmažte z DNS.	Turn off any service you don't need and delete its record (A or CNAME) from DNS.
+Pri osirelej subdoméne zmažte CNAME, ktorý ukazuje na neexistujúcu adresu, aby ju nemohol obsadiť niekto cudzí.	For an orphaned subdomain, delete the CNAME that points to a non-existent address so no outsider can take it over.
+Potrebné testovacie a administračné adresy chráňte silným heslom a dvojfaktorom alebo ich sprístupnite len cez VPN.	Protect the test and admin addresses you need with a strong password and two-factor authentication, or make them reachable only through a VPN.
+Vyraďte domény, ktoré patria vám alebo známym partnerom.	Rule out domains that belong to you or to known partners.
+Pri podozrivej doméne si uložte snímky obrazovky a prijaté e-maily.	For a suspicious domain, save screenshots and any e-mails you received.
+Nahláste zneužitie registrátorovi domény (kontakt „abuse“ vo WHOIS) a pri .sk aj na SK-CERT.	Report the abuse to the domain's registrar (the “abuse” contact in WHOIS) and to your national CERT.
+Upozornite zákazníkov, z akej adresy píšete, a že zmenu čísla účtu si majú overiť telefonicky.	Tell your customers which address you write from and that they should confirm any change of bank account by phone.
+Certifikát, registrácia domény a DNS	Certificate, domain registration and DNS
+U registrátora zapnite automatické predlžovanie domény a zámok proti prevodu.	At your registrar, turn on domain auto-renewal and the transfer lock.
+Na hostingu zapnite automatické obnovovanie SSL certifikátu.	Turn on automatic SSL certificate renewal with your host.
+DNSSEC zapnite u registrátora, ak to vaša DNS služba podporuje.	Turn on DNSSEC at your registrar if your DNS service supports it.
+CAA záznam pridajte s hodnotou z výsledkov vyššie.	Add the CAA record with the value from the results above.
+Ochrana webu cez Cloudflare (zadarmo)	Website protection with Cloudflare (free)
+Založte si účet na cloudflare.com, pridajte svoju doménu a vyberte Free plán.	Create an account at cloudflare.com, add your domain and choose the Free plan.
+Skontrolujte, že sa preniesli všetky DNS záznamy, najmä MX, SPF, DKIM a DMARC. Bez nich prestane chodiť pošta.	Check that all DNS records were copied over, especially MX, SPF, DKIM and DMARC. Without them, e-mail stops arriving.
+Ak máte zapnutý DNSSEC, pred zmenou nameserverov ho u registrátora vypnite a po prepnutí ho zapnite cez Cloudflare.	If DNSSEC is on, turn it off at your registrar before changing nameservers and turn it on again through Cloudflare after the switch.
+U registrátora zmeňte nameservery na tie, ktoré vám Cloudflare ukáže.	At your registrar, change the nameservers to the ones Cloudflare shows you.
+Webové záznamy nechajte cez proxy (oranžový mrak), poštové záznamy bez proxy.	Keep website records proxied (orange cloud) and e-mail records unproxied.
+V SSL/TLS nastavte režim Full (strict) a overte, že web aj pošta fungujú.	In SSL/TLS, set the Full (strict) mode and check that both the website and e-mail work.
+Ochrana účtov a zálohy	Account protection and backups
+Zapnite dvojfaktorové overenie na pošte, u registrátora, hostingu a v administrácii webu.	Turn on two-factor authentication for e-mail, your registrar, hosting and the website admin.
+Každá služba nech má iné heslo, uložené v správcovi hesiel.	Give every service a different password, stored in a password manager.
+Zálohujte web aj dáta, jednu kópiu držte mimo servera a občas skúste obnovu.	Back up the website and your data, keep one copy off the server and test a restore now and then.
+Zrušte účty ľudí, ktorí už vo firme nepracujú.	Remove accounts of people who no longer work for the company.
+Aktualizácie	Updates
+Zapnite automatické aktualizácie v počítačoch a mobiloch.	Turn on automatic updates on computers and phones.
+Aktualizujte web, pluginy a router.	Update the website, plugins and router.
+Nepoužívané pluginy a staré programy odstráňte.	Remove unused plugins and old programs.
+Na hostingu sa spýtajte, kto aktualizuje server.	Ask your host who updates the server.
+Dvojité overenie	Two-factor authentication
+Zapnite ho na e-maile, v banke, na hostingu a pri správe domény.	Turn it on for e-mail, banking, hosting and domain management.
+Radšej aplikácia na kódy ako SMS.	An authenticator app is better than SMS.
+Každá služba má iné heslo, uložené v správcovi hesiel.	Every service has a different password, stored in a password manager.
+Kód z mobilu nikomu nediktujte.	Never read out a code from your phone to anyone.
+Zálohy	Backups
+Zálohujte web, databázu aj dôležité súbory, ideálne denne.	Back up the website, database and important files, ideally daily.
+Jednu kópiu majte mimo servera a odpojenú od siete.	Keep one copy off the server and disconnected from the network.
+Raz za štvrťrok vyskúšajte, či sa dá záloha obnoviť.	Once a quarter, test that the backup can be restored.
+Overenie platby	Payment checks
+Nové alebo zmenené číslo účtu overte telefonicky.	Confirm any new or changed bank account number by phone.
+Volajte na číslo, ktoré už poznáte, nie na to z e-mailu.	Call a number you already know, not the one in the e-mail.
+Pri „súrnej“ platbe spomaľte a overte ju.	With an “urgent” payment, slow down and verify it.
+Väčšie platby nech schvália dvaja ľudia.	Have larger payments approved by two people.
+Platí od 1. 1. 2027.	Effective from 1 January 2027.
+Platia od 1. 1. 2027.	Effective from 1 January 2027.
+1. Čo je RadarC8	1. What RadarC8 is
+RadarC8 je bezplatný nástroj na orientačnú kontrolu bezpečnosti domény. Prevádzkuje ho VESPAL s. r. o., kontakt: radarc8security@gmail.com. Používaním stránky alebo aplikácie súhlasíte s týmito podmienkami.	RadarC8 is a free tool for an indicative security check of a domain. It is operated by VESPAL s. r. o., Slovakia, contact: radarc8security@gmail.com. By using the website or the app you agree to these terms.
+2. Na čo ho môžete používať	2. What you may use it for
+Nástroj je určený najmä na kontrolu vlastnej domény alebo domény, o ktorú sa staráte. Výsledky nesmiete použiť na útok, vydieranie, obťažovanie ani na neoprávnený vstup do cudzích systémov. Nájdené chyby cudzej firmy nezverejňujte, upozornite radšej priamo ju.	The tool is mainly meant for checking your own domain or a domain you look after. You may not use the results for attacks, extortion, harassment or unauthorised access to other people's systems. Don't publish flaws found at another company – tell that company directly instead.
+3. Podnikanie a kopírovanie	3. Business use and copying
+Bez nášho písomného súhlasu nesmiete nástroj ani jeho výsledky používať na poskytovanie platených služieb iným, kopírovať jeho kód, texty a vzhľad, vydávať ho za vlastný, ani ho hromadne alebo automaticky spúšťať. Report o vlastnej doméne môžete bez obmedzenia poslať svojmu správcovi, hostingu alebo zamestnancom.	Without our written consent you may not use the tool or its results to provide paid services to others, copy its code, texts or design, pass it off as your own, or run it in bulk or automatically. You may freely send the report about your own domain to your administrator, host or employees.
+4. Odkiaľ sú údaje	4. Where the data comes from
+Výsledky pochádzajú z verejných zdrojov: Google a Cloudflare DNS, crt.sh, RDAP, Shodan InternetDB, CISA KEV a endoflife.date. Aplikácia navyše otvorí verejnú úvodnú stránku domény ako bežný návštevník. Porty ani heslá sami neskúšame. Zdroje majú aj vlastné podmienky a niektoré povoľujú len nekomerčné použitie.	The results come from public sources: Google and Cloudflare DNS, crt.sh, RDAP, Shodan InternetDB, CISA KEV and endoflife.date. The app also opens the public home page of the domain as a regular visitor. We don't try ports or passwords ourselves. The sources have their own terms and some allow only non-commercial use.
+5. Presnosť výsledkov	5. Accuracy of results
+Výsledok je orientačný. Údaje môžu byť staršie, neúplné alebo nesprávne. Dobré skóre neznamená, že je doména bezpečná, a nízke skóre neznamená, že ju niekto napadol. Nástroj nenahrádza odborný bezpečnostný audit.	Results are indicative. The data may be outdated, incomplete or wrong. A good score doesn't mean the domain is safe, and a low score doesn't mean it has been attacked. The tool does not replace a professional security audit.
+6. Rady a návody	6. Advice and guides
+Pri vážnejších nálezoch môžeme ukázať len začiatok opravy. Pred každou zmenou si spravte zálohu a odložte pôvodné nastavenie. Ak si nie ste istí, obráťte sa na svojho správcu alebo hosting. Za zmeny, ktoré vykonáte, zodpovedáte vy. Zodpovednosť, ktorú zákon nedovoľuje vylúčiť, tým nie je dotknutá.	For more serious findings we may show only the start of the fix. Before every change, make a backup and save the original settings. If you are unsure, contact your administrator or host. You are responsible for the changes you make. This does not affect liability that cannot be excluded by law.
+7. Dostupnosť a zmeny	7. Availability and changes
+Nástroj poskytujeme zadarmo a bez záruky, že bude vždy dostupný. Podmienky môžeme zmeniť, platí znenie zverejnené na stránke RadarC8.	We provide the tool free of charge and without any guarantee that it will always be available. We may change these terms; the version published on the RadarC8 website applies.
+8. Kontakt	8. Contact
+Otázky alebo žiadosť o súhlas pošlite na radarc8security@gmail.com.	Send questions or requests for consent to radarc8security@gmail.com.
+V skratke	In short
+RadarC8 nemá prihlásenie, reklamy ani analytiku. Prevádzkuje ho VESPAL s. r. o., Horné Vestenice, Slovensko, a z aplikácie nedostáva žiadne údaje, kým nám sami nenapíšete.	RadarC8 has no login, ads or analytics. It is operated by VESPAL s. r. o., Horné Vestenice, Slovakia, and receives no data from the app unless you write to us yourself.
+Kontrola domény	Domain check
+Názov domény, ktorú zadáte, pošle aplikácia verejným službám, aby zistila výsledok: Google DNS a Cloudflare DNS, registrom domén a adries (rdap.org, RIPE a príslušný register). Otvorí aj verejnú stránku tejto domény. Verziu nájdeného softvéru porovná so službami endoflife.date, CISA (cez GitHub) a NVD. Tieto služby pri tom technicky vidia vašu IP adresu a majú vlastné pravidlá. My doménu ani výsledok neukladáme.	The app sends the domain name you enter to public services to get the result: Google DNS and Cloudflare DNS, and domain and address registries (rdap.org, RIPE and the relevant registry). It also opens the public page of that domain. It compares the version of any software found with endoflife.date, CISA (via GitHub) and NVD. These services technically see your IP address and have their own rules. We store neither the domain nor the result.
+Hľadanie zariadení v domácej sieti spúšťate sami a prebieha len medzi telefónom a vašou sieťou. Zoznam zariadení ani názvy, ktoré im dáte, z telefónu neodosielame. Používajte ho len na vlastnej sieti alebo so súhlasom majiteľa.	You start the home network device search yourself, and it runs only between the phone and your network. We don't send the device list or the names you give devices anywhere. Use it only on your own network or with the owner's permission.
+Čo ostáva v telefóne	What stays on the phone
+Názvy a označenia zariadení vo vašej sieti a posledný vytvorený report. Odinštalovaním aplikácie sa vymažú.	The names and labels of devices on your network and the last report created. Uninstalling the app deletes them.
+Report sa vytvorí v telefóne. Komu ho pošlete alebo kde ho vytlačíte, rozhodujete vy.	The report is created on the phone. You decide who you send it to or where you print it.
+Keď nám napíšete	When you write to us
+Tlačidlo Opravíme to za Vás otvorí vašu e-mailovú aplikáciu. Správu odošlete sami. Vašu adresu a text použijeme len na odpoveď a vybavenie vašej žiadosti. Ak chcete správu vymazať, napíšte nám.	The “We'll fix it for you” button opens your e-mail app. You send the message yourself. We use your address and text only to reply and handle your request. If you want the message deleted, write to us.
+Povolenia	Permissions
+Aplikácia používa len prístup na internet a informáciu o pripojení k sieti. Polohu, kontakty, fotky ani súbory nečíta.	The app only uses internet access and network connection information. It doesn't read your location, contacts, photos or files.
+Vaše práva a kontakt	Your rights and contact
+Môžete nás požiadať o prístup k údajom, ktoré ste nám poslali e-mailom, o ich opravu alebo vymazanie, a podať sťažnosť Úradu na ochranu osobných údajov SR. Kontakt: radarc8security@gmail.com.	You can ask us for access to the data you sent us by e-mail, to correct it or delete it, and you can lodge a complaint with a data protection authority (in Slovakia, the Office for Personal Data Protection). Contact: radarc8security@gmail.com.
