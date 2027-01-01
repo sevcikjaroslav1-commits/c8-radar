@@ -624,6 +624,8 @@ public class MainActivity extends Activity {
         if (!Scanner.shodan) info.addView(text("Otvorené porty v tomto čísle nie sú.", 13, MUTED, false), gap(2));
         top.addView(info, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         head.addView(top);
+        head.addView(new Shapes.Scale(this, score, regular), gap(16));
+        head.addView(text(score >= 80 ? "Základ je v poriadku, treba doladiť drobnosti." : score >= 55 ? "Niečo dôležité chýba." : "Treba konať, chýbajú dôležité ochrany.", 15, color, true), gap(8));
         Shapes.Flow counts = new Shapes.Flow(this, dp(8));
         for (int s : new int[]{Scanner.CRIT, Scanner.HIGH, Scanner.MED, Scanner.LOW, Scanner.OK})
             if (r.count(s) > 0) counts.addView(chip(r.count(s) + "× " + Scanner.SEV_LABEL[s], s));

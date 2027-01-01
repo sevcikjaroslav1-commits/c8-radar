@@ -3,9 +3,11 @@ package sk.vespal.c8radar;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.os.SystemClock;
+import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
 
@@ -47,6 +49,54 @@ final class Shapes {
             canvas.drawLine(12 * k, 12 * k, 19 * k, 5 * k, p);
             p.setStyle(Paint.Style.FILL);
             canvas.drawCircle(12 * k, 12 * k, 2.4f * k, p);
+        }
+    }
+
+    /** Semafor: kde na stupnici 0 – 100 % firma práve je. */
+    static class Scale extends View {
+        private static final int[] FROM = {0, 55, 80, 100}, COLORS = {0xFFF87171, 0xFFFBBF24, 0xFF4ADE80};
+        private static final String[] LABELS = {"pod 55 %", "55–79 %", "od 80 %"};
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path arrow = new Path();
+        private final int score;
+        private final float d, size;
+
+        Scale(Context c, int score, Typeface face) {
+            super(c);
+            this.score = score;
+            d = c.getResources().getDisplayMetrics().density;
+            /* pri veľkom písme v telefóne by sa popisy prekrývali */
+            size = Math.min(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 12, c.getResources().getDisplayMetrics()), 14 * d);
+            p.setTypeface(face);
+            p.setTextSize(size);
+            setContentDescription("Skóre " + score + " percent na stupnici: pod 55 vysoké riziko, 55 až 79 zvýšené riziko, od 80 dobré zabezpečenie");
+        }
+
+        @Override
+        protected void onMeasure(int w, int h) {
+            setMeasuredDimension(MeasureSpec.getSize(w), Math.round(32 * d + size));
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            float w = getWidth(), top = 14 * d, high = 12 * d, r = 6 * d;
+            for (int i = 0; i < 3; i++) {
+                float a = w * FROM[i] / 100 + (i > 0 ? 2 * d : 0), b = w * FROM[i + 1] / 100 - (i < 2 ? 2 * d : 0);
+                boolean here = score >= FROM[i] && (i == 2 || score < FROM[i + 1]);
+                p.setColor(COLORS[i]);
+                p.setAlpha(here ? 255 : 72);
+                canvas.drawRoundRect(a, top, b, top + high, r, r, p);
+                p.setColor(0xFF94A3B8);
+                canvas.drawText(LABELS[i], a, top + high + 5 * d + size * 0.9f, p);
+            }
+            float x = Math.max(8 * d, Math.min(w - 8 * d, w * score / 100));
+            arrow.reset();
+            arrow.moveTo(x - 7 * d, d);
+            arrow.lineTo(x + 7 * d, d);
+            arrow.lineTo(x, 11 * d);
+            arrow.close();
+            p.setColor(0xFFF8FAFC);
+            canvas.drawPath(arrow, p);
         }
     }
 
