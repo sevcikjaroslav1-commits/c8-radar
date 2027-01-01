@@ -41,7 +41,7 @@ public class Scanner {
     public static final String[] SEV_LABEL = {"KRITICKÉ", "VYSOKÉ", "STREDNÉ", "NÍZKE", "INFO", "OK"};
     static final int[] SEV_PTS = {25, 12, 6, 2, 0, 0};
     /* bez Shodanu kontrolujeme menej vecí, preto každý nález váži viac */
-    static final int[] SEV_PTS_STRICT = {35, 20, 10, 3, 0, 0};
+    static final int[] SEV_PTS_STRICT = {35, 20, 10, 2, 0, 0};
 
     public static class Finding {
         public final int sev;
