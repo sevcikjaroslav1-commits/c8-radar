@@ -5,11 +5,12 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+concurrency: { group: apk }
 jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -41,14 +42,30 @@ jobs:
       - run: cp android/app/build/outputs/apk/debug/app-debug.apk RadarC8.apk
       # podpísaný súbor pre Google Play, len keď sú v nastaveniach uložené podpisové údaje
       - name: AAB pre Google Play
-        if: env.KEYSTORE_BASE64 != ''
+        if: env.KEYSTORE_PASSWORD != ''
         env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           RC8_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          GH_TOKEN: ${{ github.token }}
           RC8_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           RC8_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          echo "$KEYSTORE_BASE64" | base64 -di > "$RUNNER_TEMP/upload.jks"
           export RC8_KEYSTORE="$RUNNER_TEMP/upload.jks"
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -di > "$RC8_KEYSTORE"
+          else
+            # kľúč zamknutý heslom leží v koncepte vydania, ktorý vidí len majiteľ repa; prvýkrát sa vytvorí
+            gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[] | select(.draft and .name == "PODPISOVY KLUC - NEMAZAT") | .assets[] | select(.name == "radarc8.p12") | .id' > "$RUNNER_TEMP/id"
+            ID=$(head -1 "$RUNNER_TEMP/id")
+            if [ -n "$ID" ]; then
+              gh api "repos/$GITHUB_REPOSITORY/releases/assets/$ID" -H 'Accept: application/octet-stream' > "$RC8_KEYSTORE"
+            else
+              [ "${#RC8_KEYSTORE_PASSWORD}" -ge 12 ] || { echo "KEYSTORE_PASSWORD musí mať aspoň 12 znakov"; exit 1; }
+              keytool -genkeypair -storetype PKCS12 -keystore "$RUNNER_TEMP/radarc8.p12" -storepass:env RC8_KEYSTORE_PASSWORD -alias radarc8 -keyalg RSA -keysize 4096 -validity 10950 -dname 'CN=RadarC8, O=VESPAL s. r. o., C=SK'
+              gh release create podpisovy-kluc "$RUNNER_TEMP/radarc8.p12" --draft --title 'PODPISOVY KLUC - NEMAZAT' --notes 'Podpisový kľúč pre Google Play, zamknutý heslom KEYSTORE_PASSWORD. Nezverejňovať a nemazať.'
+              cp "$RUNNER_TEMP/radarc8.p12" "$RC8_KEYSTORE"
+            fi
+          fi
           # názov kľúča a jeho heslo netreba zadávať, keď je v súbore jediný
           [ -n "$RC8_KEY_PASSWORD" ] || export RC8_KEY_PASSWORD="$RC8_KEYSTORE_PASSWORD"
           [ -n "$RC8_KEY_ALIAS" ] || export RC8_KEY_ALIAS="$(LC_ALL=C keytool -J-Duser.language=en -list -keystore "$RC8_KEYSTORE" -storepass:env RC8_KEYSTORE_PASSWORD | grep PrivateKeyEntry | head -1 | cut -d, -f1)"
@@ -56,7 +73,7 @@ jobs:
           gradle -p android bundleRelease -Pshodan=false -Pplay=true
           cp android/app/build/outputs/bundle/release/app-release.aab RadarC8-GooglePlay.aab
       # bez podpisu aspoň overíme, že sa vydanie dá zostaviť
-      - if: env.KEYSTORE_BASE64 == ''
+      - if: env.KEYSTORE_PASSWORD == ''
         run: gradle -p android bundleRelease -Pshodan=false -Pplay=true
       - run: gh release create "v${{ github.run_number }}" C8Radar.apk RadarC8.apk $(ls RadarC8-GooglePlay.aab 2>/dev/null) --title "RadarC8 ${{ github.run_number }}" --notes "Android aplikácia" --latest
         env:

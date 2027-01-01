@@ -71,4 +71,4 @@ E-mail: radarc8security@gmail.com · Web: https://sevcikjaroslav1-commits.github
 Prvé vydanie: kontrola domény, e-mailu a webu, skóre so semaforom, report v PDF a prehľad zariadení v domácej sieti.
 
 ## Podpis
-V repozitári treba v Settings → Secrets and variables → Actions uložiť `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`, rovnako ako pri Zverolekárovi. Potom pri najbližšom zostavení pribudne v Releases `RadarC8-GooglePlay.aab`.
+V Settings → Secrets and variables → Actions sú dve heslá: `KEYSTORE_PASSWORD` (podpis) a `ADMIN_PASSWORD` (správca v appke). Podpisový kľúč si GitHub pri prvom zostavení vytvorí sám a odloží ho, zamknutý heslom, do konceptu vydania „PODPISOVY KLUC - NEMAZAT“. Ten sa nesmie zverejniť ani zmazať. V Releases potom pribudne `RadarC8-GooglePlay.aab`.
