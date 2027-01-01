@@ -138,7 +138,7 @@ public class MainActivity extends Activity {
         go = button("Skontrolovať zadarmo", CYAN, BG);
         go.setOnClickListener(v -> start());
         root.addView(go, gap(10));
-        TextView note = text("Bez registrácie · Nič neukladáme a nič aktívne neskenujeme · Verejné zdroje: Google a Cloudflare DNS, crt.sh, Shodan InternetDB, RDAP", 12, MUTED, false);
+        TextView note = text("Bez registrácie · Nič neukladáme a nič aktívne neskenujeme · Verejné zdroje: Google a Cloudflare DNS, crt.sh, Shodan InternetDB, RDAP, endoflife.date, CISA KEV", 12, MUTED, false);
         note.setGravity(Gravity.CENTER);
         root.addView(note, gap(10));
 
@@ -177,8 +177,10 @@ public class MainActivity extends Activity {
         intro.addView(text("Ukážka výsledku pre vymyslenú firmu vasafirma.sk", 13, MUTED, false));
         intro.addView(answer("Môže niekto posielať e-maily vo vašom mene?", "NIE", Scanner.OK, "Falošné e-maily z vašej adresy majú príjemcovia zahodiť alebo dať do spamu."), gap(8));
         intro.addView(answer("Sú na serveri otvorené rizikové služby?", "ÁNO", Scanner.CRIT, "Útočník cez ne môže skúšať heslá a dostať sa k údajom."), gap(8));
+        intro.addView(answer("Chýbajú webu základné ochrany?", "ČIASTOČNE", Scanner.LOW, "Web je šifrovaný, ale neposiela prehliadaču všetky ochrany."), gap(8));
         intro.addView(answer("Existujú domény podobné vašej?", "ÁNO", Scanner.MED, "Niekto z nich môže písať vašim zákazníkom. Overte, komu patria."), gap(8));
         intro.addView(answer("Má server známe bezpečnostné chyby?", "MOŽNO", Scanner.CRIT, "Cez neaktualizovaný softvér sa dá dostať dnu aj bez hesla."), gap(8));
+        intro.addView(answer("Beží web na zastaranom softvéri?", "MOŽNO", Scanner.HIGH, "Do zastaraného softvéru sa útočníci dostávajú najľahšie."), gap(8));
         intro.addView(answer("Dajú sa zneužiť zabudnuté adresy vášho webu?", "ÁNO", Scanner.HIGH, "Podvodník môže na starej adrese zobraziť falošnú stránku pod vaším menom."), gap(8));
         intro.addView(answer("Môže vám vypadnúť web alebo doména?", "NIE", Scanner.OK, "Certifikát platí a registrácia domény čoskoro nekončí."), gap(8));
     }
@@ -206,6 +208,7 @@ public class MainActivity extends Activity {
     private void addChecks(LinearLayout root) {
         Object[][] items = {
                 {"ports", R.drawable.ic_server, "Server", "Otvorené porty a známe zraniteľnosti."},
+                {"web", R.drawable.ic_web, "Web", "Ochrany stránky a zastaraný softvér."},
                 {"mail", R.drawable.ic_mail, "E-mail", "Či sa dá poslať správa vo vašom mene."},
                 {"dns", R.drawable.ic_dns, "DNS", "Ochrana záznamov vašej domény."},
                 {"cert", R.drawable.ic_cert, "Certifikát", "Či web beží bezpečne cez HTTPS."},
@@ -587,6 +590,7 @@ public class MainActivity extends Activity {
         input.setText(r.domain);
         /* fajku nedostane časť, ktorú sa nepodarilo overiť */
         if (r.portsFailed) cardState("ports", false, false);
+        if (r.webFailed) cardState("web", false, false);
         if (r.lookFailed) cardState("look", false, false);
         if (r.spoof == null) cardState("mail", false, false);
         checkStatus.setVisibility(View.GONE);
@@ -672,6 +676,14 @@ public class MainActivity extends Activity {
                 results.addView(c, gap(8));
             }
         }
+        if (r.webUrl != null && r.software != null) {
+            results.addView(heading("Čo web o sebe prezrádza"), gap(20));
+            LinearLayout c = card();
+            c.addView(text(r.webUrl, 15, TEXT, true));
+            c.addView(text(r.software.isEmpty() ? "Softvér ani verziu neukazuje, to je správne." : "•  " + String.join("\n•  ", r.software), 14, MUTED, false), gap(6));
+            c.addView(text("Otvorili sme len túto verejnú stránku ako bežný návštevník. Heslá ani porty sami neskúšame.", 13, MUTED, false), gap(8));
+            results.addView(c, gap(8));
+        }
         if (!r.looks.isEmpty()) {
             LinearLayout list = column();
             for (Scanner.Look l : r.looks) {
@@ -728,7 +740,7 @@ public class MainActivity extends Activity {
 
     /* ---------- Poradíme pri oprave ---------- */
     private View fixButton(Scanner.Result r) {
-        TextView b = button("Poradíme pri oprave\nZdarma", PURPLE, 0xFFFFFFFF);
+        TextView b = button("Poradíme pri oprave\nzadarmo", PURPLE, 0xFFFFFFFF);
         b.setOnClickListener(v -> writeToUs(r));
         return b;
     }

@@ -747,11 +747,11 @@ async function checkServer(domain, out) {
   const m = !out.mx.length ? '' : mk.includes('own') ? 'own' : known || mk.includes('hosted') ? 'hosted' : 'unsure';
   if (w === 'own' || m === 'own' || other.some(ip => kind[ip] === 'own')) {
     s.kind = 'own';
-    s.text = (w === 'own' && m === 'own' ? 'Web aj pošta bežia' : w === 'own' ? 'Web beží' : m === 'own' ? 'Pošta beží' : 'Časť služieb beží') + ' na vlastnom serveri. Staráte sa oň vy.';
+    s.text = (w === 'own' && m === 'own' ? 'Web aj pošta bežia' : w === 'own' ? 'Web beží' : m === 'own' ? 'Pošta beží' : 'Časť služieb beží') + ' na vlastnom serveri. Staráte sa oň vy. Porty riešte so svojím IT správcom.';
   } else if (w === 'shield') { s.kind = 'shield'; s.text = 'Skutočný server webu nevidno, a to je dobre. Bežne ho nevidí ani útočník.'; }
   else if (!w && !m) s.text = 'Doména nemá web ani poštu.';
   else if (w === 'unsure' || m === 'unsure') s.text = 'Z verejných údajov sa nedá zistiť, kde beží ' + (w === m ? 'web a pošta.' : w === 'unsure' ? 'web.' : 'pošta.');
-  else { s.kind = 'hosted'; s.text = (!w ? 'Pošta beží' : !m ? 'Web beží' : 'Web aj pošta bežia') + ' u poskytovateľa. O server sa stará on.'; }
+  else { s.kind = 'hosted'; s.text = (!w ? 'Pošta beží' : !m ? 'Web beží' : 'Web aj pošta bežia') + ' u poskytovateľa. O server sa stará on. Porty riešte s ním.'; }
 }
 function serverStrip(out) {
   const s = out.server || { kind: null, text: 'Túto časť sa teraz nepodarilo overiť. Skúste kontrolu zopakovať.' };
@@ -813,7 +813,7 @@ function askForm(domain, score) {
   const send = el('button', { type: 'submit' }, 'Odoslať');
   const close = el('button', { type: 'button', class: 'x' }, 'Zavrieť');
   const subject = 'RadarC8 – oprava domény ' + domain;
-  const form = el('form', {}, el('h3', {}, 'Poradíme pri oprave zdarma'),
+  const form = el('form', {}, el('h3', {}, 'Poradíme pri oprave zadarmo'),
     el('label', {}, 'Vaše meno', name), el('label', {}, 'Váš e-mail', mail), el('label', {}, 'Správa', text), trap,
     el('div', { class: 'row' }, send, close), info,
     el('p', { class: 'small' }, 'Meno, e-mail a správa sa nám pošlú cez službu Web3Forms a použijeme ich len na odpoveď. Môžete napísať aj priamo na ',
@@ -896,11 +896,11 @@ function shieldPanel(domain, F, score) {
     el('details', { class: 'frame' }, el('summary', {}, el('h2', {}, 'RadarC8Security – ako to opraviť')), body));
   /* rovnaké tlačidlo ako hore, vždy pod posledným návodom */
   if (SHIELD.email) body.append(el('p', { style: 'margin:20px 0 0;text-align:center' },
-    el('button', { type: 'button', class: 'fixbtn', onclick: () => askForm(domain, score) }, 'Poradíme pri oprave', el('span', {}, 'Zdarma'))));
+    el('button', { type: 'button', class: 'fixbtn', onclick: () => askForm(domain, score) }, 'Poradíme pri oprave', el('span', {}, 'zadarmo'))));
   if (SHIELD.offer && SHIELD.email) {
     const problems = F.filter(f => ['crit', 'high', 'med', 'low'].includes(f.sev)).map(f => '- ' + f.t).join('\n');
     const href = `mailto:${SHIELD.email}?subject=${encodeURIComponent('RadarC8 – oprava ' + domain)}&body=${encodeURIComponent('Doména: ' + domain + '\n\nNájdené problémy:\n' + problems + '\n')}`;
-    body.append(el('p', { style: 'margin:20px 0 0' }, el('a', { class: 'cta', href }, 'Neviete si rady? Poradíme pri oprave zdarma')));
+    body.append(el('p', { style: 'margin:20px 0 0' }, el('a', { class: 'cta', href }, 'Neviete si rady? Poradíme pri oprave zadarmo')));
   }
   return panel;
 }
@@ -995,7 +995,7 @@ function answersPanel(F, out) {
   const ports = [...new Set([
     ...(out.hosts || []).flatMap(h => h.ports).filter(p => RISKY[p]),
     ...F.flatMap(f => f.ports || [])])].sort((a, b) => a - b);
-  if (ports.length) rows.push(row(q2, 'ÁNO', 'crit', `Niektoré „dvere“ do servera sú otvorené pre celý internet (porty ${ports.join(', ')}). Útočník cez ne môže skúšať heslá, a ak uspeje, ukradnúť údaje, zašifrovať ich a žiadať výkupné, alebo vyradiť web.`));
+  if (ports.length) rows.push(row(q2, 'ÁNO', 'crit', `Niektoré „dvere“ do servera sú otvorené pre celý internet (porty ${ports.join(', ')}). Útočník cez ne môže skúšať heslá, a ak uspeje, ukradnúť údaje, zašifrovať ich a žiadať výkupné, alebo vyradiť web. Údaje môžu byť niekoľko dní staré. Po oprave skúste kontrolu znova asi o týždeň.`));
   else if (!out.hosts || !out.hosts.length || out.portsFailed) rows.push(unknown(q2));
   else rows.push(row(q2, 'NENAŠLI', 'ok', 'Vo verejnej databáze nevidno otvorené rizikové služby. Údaje môžu byť niekoľko dní staré.'));
 
@@ -1101,7 +1101,7 @@ function render(domain, F, out) {
 
   R.append(answersPanel(F, out));
   /* tlačidlo otvorí formulár, keď je vyplnená adresa v SHIELD.email */
-  const fix = el('button', { type: 'button', class: 'fixbtn noprint' }, 'Poradíme pri oprave', el('span', {}, 'Zdarma'));
+  const fix = el('button', { type: 'button', class: 'fixbtn noprint' }, 'Poradíme pri oprave', el('span', {}, 'zadarmo'));
   if (SHIELD.email) fix.addEventListener('click', () => askForm(domain, score));
   else fix.setAttribute('aria-disabled', 'true');
   R.append(fix);

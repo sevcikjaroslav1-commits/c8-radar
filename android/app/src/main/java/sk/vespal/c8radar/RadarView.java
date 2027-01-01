@@ -28,7 +28,7 @@ public class RadarView extends View {
             synchronized (r.findings) {
                 for (Scanner.Finding f : r.findings) if (f.sev <= Scanner.MED && dots.size() < 14) dots.add(f.sev);
             }
-            allOk = dots.isEmpty() && r.spoof != null && !r.portsFailed && !r.hosts.isEmpty();
+            allOk = dots.isEmpty() && r.spoof != null && !r.portsFailed && !r.webFailed && !r.hosts.isEmpty();
         }
         invalidate();
     }
