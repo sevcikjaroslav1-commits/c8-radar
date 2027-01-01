@@ -805,14 +805,14 @@ public class MainActivity extends Activity {
 
     /* ---------- Poradíme pri oprave ---------- */
     private View fixButton(Scanner.Result r) {
-        TextView b = button(Scanner.shodan ? "Poradíme pri oprave\nzadarmo" : "Poradíme Vám pri oprave", PURPLE, 0xFFFFFFFF);
+        TextView b = button(Scanner.shodan ? "Poradíme pri oprave\nzadarmo" : "Opravíme to za Vás", PURPLE, 0xFFFFFFFF);
         b.setOnClickListener(v -> writeToUs(r));
         return b;
     }
 
     private void writeToUs(Scanner.Result r) {
         String subject = "RadarC8 – oprava domény " + r.domain;
-        String body = "Dobrý deň,\n\nmám záujem o " + (Scanner.shodan ? "bezplatnú radu pri oprave" : "pomoc pri oprave") + " nálezov pre doménu " + r.domain + " (skóre " + r.score() + " %).\n\nĎakujem";
+        String body = "Dobrý deň,\n\nmám záujem o " + (Scanner.shodan ? "bezplatnú radu pri oprave" : "opravu") + " nálezov pre doménu " + r.domain + " (skóre " + r.score() + " %).\n\nĎakujem";
         Intent mail = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + EMAIL + "?subject=" + Uri.encode(subject) + "&body=" + Uri.encode(body)));
         mail.putExtra(Intent.EXTRA_EMAIL, new String[]{EMAIL});
         mail.putExtra(Intent.EXTRA_SUBJECT, subject);

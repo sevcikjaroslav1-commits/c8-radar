@@ -282,7 +282,7 @@ final class Report {
     }
 
     private void contact() {
-        String t = Scanner.shodan ? "Neviete si rady? Poradíme pri oprave zadarmo." : "Neviete si rady? Poradíme Vám pri oprave.";
+        String t = Scanner.shodan ? "Neviete si rady? Poradíme pri oprave zadarmo." : "Neviete si rady? Opravíme to za Vás.";
         room(90);
         y += 12;
         Paint b = new Paint(Paint.ANTI_ALIAS_FLAG);

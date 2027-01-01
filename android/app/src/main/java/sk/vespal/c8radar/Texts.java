@@ -136,7 +136,7 @@ final class Texts {
             {"Moja sieť", "Hľadanie zariadení v domácej sieti spúšťate sami a prebieha len medzi telefónom a vašou sieťou. Zoznam zariadení ani názvy, ktoré im dáte, z telefónu neodosielame. Používajte ho len na vlastnej sieti alebo so súhlasom majiteľa."},
             {"Čo ostáva v telefóne", "Názvy a označenia zariadení vo vašej sieti a posledný vytvorený report. Odinštalovaním aplikácie sa vymažú."},
             {"Report", "Report sa vytvorí v telefóne. Komu ho pošlete alebo kde ho vytlačíte, rozhodujete vy."},
-            {"Keď nám napíšete", "Tlačidlo Poradíme Vám pri oprave otvorí vašu e-mailovú aplikáciu. Správu odošlete sami. Vašu adresu a text použijeme len na odpoveď a vybavenie vašej žiadosti. Ak chcete správu vymazať, napíšte nám."},
+            {"Keď nám napíšete", "Tlačidlo Opravíme to za Vás otvorí vašu e-mailovú aplikáciu. Správu odošlete sami. Vašu adresu a text použijeme len na odpoveď a vybavenie vašej žiadosti. Ak chcete správu vymazať, napíšte nám."},
             {"Povolenia", "Aplikácia používa len prístup na internet a informáciu o pripojení k sieti. Polohu, kontakty, fotky ani súbory nečíta."},
             {"Vaše práva a kontakt", "Môžete nás požiadať o prístup k údajom, ktoré ste nám poslali e-mailom, o ich opravu alebo vymazanie, a podať sťažnosť Úradu na ochranu osobných údajov SR. Kontakt: radarc8security@gmail.com."}};
 
