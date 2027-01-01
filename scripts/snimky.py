@@ -16,7 +16,9 @@ def shot(name):
     open(f'out/{name}.png','wb').write(subprocess.run(['adb','exec-out','screencap','-p'],capture_output=True).stdout); say('snímka',name)
 def up(d=1100): sh('input','swipe','540','1800','540',str(1800-d),'900'); time.sleep(1.5)
 def texts(): return [n['text'] for n in nodes() if n.get('text')]
-sh('settings','put','global','sysui_demo_allowed','1')
+time.sleep(40); sh('settings','put','global','hide_error_dialogs','1'); sh('settings','put','global','sysui_demo_allowed','1')
+w=find('Wait')
+if w: tap(w)
 for c in ('enter','clock -e hhmm 1000','battery -e level 100 -e plugged false','network -e wifi show -e level 4 -e fully true -e mobile hide','notifications -e visible false'): sh('am','broadcast','-a','com.android.systemui.demo','-e','command',*c.split())
 def check(domain,tag):
     sh('am','force-stop',PKG); sh('monkey','-p',PKG,'-c','android.intent.category.LAUNCHER','1'); time.sleep(6)
