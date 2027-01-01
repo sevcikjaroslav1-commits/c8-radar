@@ -617,7 +617,9 @@ public class MainActivity extends Activity {
         top.addView(new Shapes.Ring(this, score, color, title), new LinearLayout.LayoutParams(dp(104), dp(104)));
         LinearLayout info = column();
         info.setPadding(dp(16), 0, 0, 0);
-        info.addView(title(r.domain + ": " + (score >= 80 ? "Dobré zabezpečenie" : score >= 55 ? "Zvýšené riziko" : "Vysoké riziko"), 20, TEXT));
+        /* dlhá doména sa zmenší, aby sa nelámala uprostred */
+        info.addView(title(r.domain, Math.max(12, Math.min(20, 270 / r.domain.length())), TEXT));
+        info.addView(title(score >= 80 ? "Dobré zabezpečenie" : score >= 55 ? "Zvýšené riziko" : "Vysoké riziko", 18, color));
         info.addView(text("Orientačné skóre " + score + " % · " + new SimpleDateFormat("d. M. yyyy H:mm", Locale.ROOT).format(new Date()), 13, MUTED, false), gap(4));
         if (!Scanner.shodan) info.addView(text("Otvorené porty v tomto čísle nie sú.", 13, MUTED, false), gap(2));
         top.addView(info, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));

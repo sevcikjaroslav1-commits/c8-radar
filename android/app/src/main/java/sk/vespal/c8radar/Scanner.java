@@ -40,6 +40,8 @@ public class Scanner {
     public static final int CRIT = 0, HIGH = 1, MED = 2, LOW = 3, INFO = 4, OK = 5;
     public static final String[] SEV_LABEL = {"KRITICKÉ", "VYSOKÉ", "STREDNÉ", "NÍZKE", "INFO", "OK"};
     static final int[] SEV_PTS = {25, 12, 6, 2, 0, 0};
+    /* bez Shodanu kontrolujeme menej vecí, preto každý nález váži viac */
+    static final int[] SEV_PTS_STRICT = {35, 20, 10, 3, 0, 0};
 
     public static class Finding {
         public final int sev;
@@ -101,7 +103,7 @@ public class Scanner {
 
         public int score() {
             int s = 100;
-            for (Finding f : findings) s -= SEV_PTS[f.sev];
+            for (Finding f : findings) s -= (shodan ? SEV_PTS : SEV_PTS_STRICT)[f.sev];
             return Math.max(0, s);
         }
 
