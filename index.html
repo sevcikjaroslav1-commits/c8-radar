@@ -807,13 +807,13 @@ function askForm(domain, score) {
   const name = el('input', { name: 'name', required: '', maxlength: '80', autocomplete: 'name' });
   const mail = el('input', { name: 'email', type: 'email', required: '', maxlength: '120', autocomplete: 'email' });
   const text = el('textarea', { name: 'message', rows: '7', required: '', maxlength: '2000' });
-  text.value = `Dobrý deň,\n\nmám záujem o bezplatnú opravu nálezov pre doménu ${domain} (skóre ${score} %).\n\nĎakujem`;
+  text.value = `Dobrý deň,\n\nmám záujem o bezplatnú radu pri oprave nálezov pre doménu ${domain} (skóre ${score} %).\n\nĎakujem`;
   const trap = el('input', { class: 'hp', name: 'botcheck', tabindex: '-1', autocomplete: 'off', 'aria-hidden': 'true' });
   const info = el('p', { class: 'small', role: 'status' });
   const send = el('button', { type: 'submit' }, 'Odoslať');
   const close = el('button', { type: 'button', class: 'x' }, 'Zavrieť');
   const subject = 'RadarC8 – oprava domény ' + domain;
-  const form = el('form', {}, el('h3', {}, 'Opravíme to za Vás zadarmo'),
+  const form = el('form', {}, el('h3', {}, 'Poradíme pri oprave zdarma'),
     el('label', {}, 'Vaše meno', name), el('label', {}, 'Váš e-mail', mail), el('label', {}, 'Správa', text), trap,
     el('div', { class: 'row' }, send, close), info,
     el('p', { class: 'small' }, 'Meno, e-mail a správa sa nám pošlú cez službu Web3Forms a použijeme ich len na odpoveď. Môžete napísať aj priamo na ',
@@ -896,11 +896,11 @@ function shieldPanel(domain, F, score) {
     el('details', { class: 'frame' }, el('summary', {}, el('h2', {}, 'RadarC8Security – ako to opraviť')), body));
   /* rovnaké tlačidlo ako hore, vždy pod posledným návodom */
   if (SHIELD.email) body.append(el('p', { style: 'margin:20px 0 0;text-align:center' },
-    el('button', { type: 'button', class: 'fixbtn', onclick: () => askForm(domain, score) }, 'Opravíme to za Vás', el('span', {}, 'zadarmo'))));
+    el('button', { type: 'button', class: 'fixbtn', onclick: () => askForm(domain, score) }, 'Poradíme pri oprave', el('span', {}, 'Zdarma'))));
   if (SHIELD.offer && SHIELD.email) {
     const problems = F.filter(f => ['crit', 'high', 'med', 'low'].includes(f.sev)).map(f => '- ' + f.t).join('\n');
     const href = `mailto:${SHIELD.email}?subject=${encodeURIComponent('RadarC8 – oprava ' + domain)}&body=${encodeURIComponent('Doména: ' + domain + '\n\nNájdené problémy:\n' + problems + '\n')}`;
-    body.append(el('p', { style: 'margin:20px 0 0' }, el('a', { class: 'cta', href }, 'Neviete si rady? Opravíme to za Vás zadarmo')));
+    body.append(el('p', { style: 'margin:20px 0 0' }, el('a', { class: 'cta', href }, 'Neviete si rady? Poradíme pri oprave zdarma')));
   }
   return panel;
 }
@@ -1101,7 +1101,7 @@ function render(domain, F, out) {
 
   R.append(answersPanel(F, out));
   /* tlačidlo otvorí formulár, keď je vyplnená adresa v SHIELD.email */
-  const fix = el('button', { type: 'button', class: 'fixbtn noprint' }, 'Opravíme to za Vás', el('span', {}, 'zadarmo'));
+  const fix = el('button', { type: 'button', class: 'fixbtn noprint' }, 'Poradíme pri oprave', el('span', {}, 'Zdarma'));
   if (SHIELD.email) fix.addEventListener('click', () => askForm(domain, score));
   else fix.setAttribute('aria-disabled', 'true');
   R.append(fix);
