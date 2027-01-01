@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="RadarC8">
 <title>RadarC8 – čo o vašej firme vidí hacker</title>
-<meta name="description" content="Bezplatná kontrola domény: otvorené porty a zraniteľnosti, falošné domény, ochrana e-mailu, certifikáty a expirácia domény. Výsledok aj ako PDF report.">
+<meta name="description" content="Bezplatná kontrola domény: ochrany webu a zastaraný softvér, falošné domény, ochrana e-mailu, certifikáty a expirácia domény. Výsledok aj ako PDF report.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -149,6 +149,11 @@ header .badge{font-size:clamp(13px,3.4vw,18px);padding:9px 20px}
 @media (max-width:1040px){.spacer{display:none}}
 @media (max-width:900px){.hero-row .radar{width:120px}}
 @media (max-width:560px){header .wrap{justify-content:center}header .side{flex:0 0 auto}header .side.right{display:none}.hero-row{gap:8px}.hero-row .hero-radar{flex-basis:100%}.hero-row .radar{width:90px}}
+.server{display:flex;gap:14px;align-items:center;border:1.5px solid var(--accent);background:#0E2A3A;border-radius:14px;padding:14px 16px}
+.server svg{flex:none;color:var(--accent)}.server strong{display:block;font-size:17px;color:#A5F3FC}.server div span{font-size:15px;color:#CBD5E1}
+.server.shield-ok{border-color:var(--ok);background:#0E2A1E}.server.shield-ok svg{color:var(--ok)}.server.shield-ok strong{color:#BBF7D0}
+.server.none{border-color:#64748B;background:var(--panel)}.server.none svg{color:#94A3B8}.server.none strong{color:var(--white)}
+.server-note{margin:0;text-align:center;font-size:12px;color:var(--muted)}
 .answers{display:flex;flex-direction:column;gap:12px}
 .dot{animation:beat 1.8s ease-in-out infinite}
 @keyframes beat{50%{opacity:.55}}
@@ -169,6 +174,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);font-s
   #results{display:flex!important;padding:0;gap:12px}
   .printhead,.printfoot{display:block}
   .card{background:#fff;border-color:#ccc;break-inside:avoid;padding:12px;flex-basis:160px}
+  .server,.server.shield-ok,.server.none{background:#fff;border-color:#bbb}.server strong,.server div span,.server.shield-ok strong,.server.none strong{color:#111}
   .card strong,.answers h2{color:#111}
   .card span{color:#444}
   .card span.chip{color:#0B1220}
@@ -209,7 +215,7 @@ RadarC8</a></div>
 <input id="d" name="d" type="text" inputmode="url" placeholder="vasafirma.sk" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" required>
 <button id="go" type="submit">Skontrolovať zadarmo</button>
 </form>
-<p class="note">Bez registrácie · Nič neukladáme a nič aktívne neskenujeme · Verejné zdroje: Google a Cloudflare DNS, crt.sh, Shodan InternetDB, RDAP</p>
+<p class="note">Bez registrácie · Nič neukladáme a nič aktívne neskenujeme · Verejné zdroje: Google a Cloudflare DNS, crt.sh, RDAP, endoflife.date, CISA KEV</p>
 </div>
 <div class="hero-radar"><svg viewBox="0 0 400 400" width="400" height="400" class="radar" role="img" aria-label="Radar">
 <circle cx="200" cy="200" r="190" fill="#0F172A" stroke="#1E3A4C" stroke-width="2"></circle>
@@ -230,9 +236,9 @@ RadarC8</a></div>
 <div class="bh"><h2>Čo vám hrozí</h2><span class="muted">Ukážka výsledku pre vymyslenú firmu vasafirma.sk</span></div>
 <div class="cards">
 <div class="card wide"><span class="chip c-ok">NIE</span><strong>Môže niekto posielať e-maily vo vašom mene?</strong><span>Falošné e-maily z vašej adresy majú príjemcovia zahodiť alebo dať do spamu.</span></div>
-<div class="card wide"><span class="chip c-crit">ÁNO</span><strong>Sú na serveri otvorené rizikové služby?</strong><span>Útočník cez ne môže skúšať heslá a dostať sa k údajom.</span></div>
+<div class="card wide"><span class="chip c-low">ČIASTOČNE</span><strong>Chýbajú webu základné ochrany?</strong><span>Web je šifrovaný, ale neposiela prehliadaču všetky ochrany.</span></div>
 <div class="card wide"><span class="chip c-med">ÁNO</span><strong>Existujú domény podobné vašej?</strong><span>Niekto z nich môže písať vašim zákazníkom. Overte, komu patria.</span></div>
-<div class="card wide"><span class="chip c-crit">MOŽNO</span><strong>Má server známe bezpečnostné chyby?</strong><span>Cez neaktualizovaný softvér sa dá dostať dnu aj bez hesla.</span></div>
+<div class="card wide"><span class="chip c-high">MOŽNO</span><strong>Beží web na zastaranom softvéri?</strong><span>Do zastaraného softvéru sa útočníci dostávajú najľahšie.</span></div>
 <div class="card wide"><span class="chip c-high">ÁNO</span><strong>Dajú sa zneužiť zabudnuté adresy vášho webu?</strong><span>Podvodník môže na starej adrese zobraziť falošnú stránku pod vaším menom.</span></div>
 <div class="card wide"><span class="chip c-ok">NIE</span><strong>Môže vám vypadnúť web alebo doména?</strong><span>Certifikát platí a registrácia domény čoskoro nekončí.</span></div>
 </div>
@@ -240,7 +246,7 @@ RadarC8</a></div>
 <section class="block noprint">
 <h2>Čo skontrolujeme</h2>
 <div class="cards" id="checks">
-<div class="card" data-k="ports"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#22D3EE" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg><strong>Server</strong><span>Otvorené porty a známe zraniteľnosti.</span></div>
+<div class="card" data-k="web"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#22D3EE" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg><strong>Web</strong><span>Ochrany stránky a zastaraný softvér.</span></div>
 <div class="card" data-k="mail"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#22D3EE" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><strong>E-mail</strong><span>Či sa dá poslať správa vo vašom mene.</span></div>
 <div class="card" data-k="dns"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#22D3EE" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><strong>DNS</strong><span>Ochrana záznamov vašej domény.</span></div>
 <div class="card" data-k="cert"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#22D3EE" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg><strong>Certifikát</strong><span>Či web beží bezpečne cez HTTPS.</span></div>
@@ -264,13 +270,13 @@ RadarC8</a></div>
 </section>
 <section id="teaser" class="panel noprint" style="margin-bottom:20px">
 <h2 class="sec-title purple">RadarC8Security – ako to opraviť</h2>
-<p class="sec-sub" style="margin:0">Návody krok za krokom podľa toho, čo Radar našiel: e-mail, server, subdomény, falošné domény, certifikát a zálohy.</p>
+<p class="sec-sub" style="margin:0">Návody krok za krokom podľa toho, čo Radar našiel: e-mail, web, subdomény, falošné domény, certifikát a zálohy.</p>
 </section>
 <section class="panel noprint" id="siet">
 <h2 class="sec-title" style="font-size:24px">📶 Moja sieť</h2>
-<p class="sec-sub"><b style="color:var(--white)">Kto je pripojený na moju Wi-Fi?</b> Router a zoznam zariadení ukáže appka RadarC8 pre Android (pripravujeme ju) v časti Moja sieť. Webová stránka ich vidieť nemôže, prehliadač jej to z bezpečnostných dôvodov nedovolí. Tu na webe zistíte, čo z vašej siete vidno z internetu.</p>
+<p class="sec-sub"><b style="color:var(--white)">Kto je pripojený na moju Wi-Fi?</b> Router a zoznam zariadení ukáže appka RadarC8 pre Android (pripravujeme ju) v časti Moja sieť. Webová stránka ich vidieť nemôže, prehliadač jej to z bezpečnostných dôvodov nedovolí. Tu na webe zistíte, pod akou adresou vás vidí internet.</p>
 <h3 style="font-size:18px;margin-bottom:6px">Skontroluj moje pripojenie</h3>
-<p class="sec-sub">Zistíme, či je z internetu niečo vidieť na sieti, ku ktorej ste práve pripojený (napríklad router alebo kamera). Vašu verejnú IP adresu pošleme službám ipify a Shodan InternetDB, nič neukladáme. Kontrolujte len vlastnú sieť alebo so súhlasom majiteľa.</p>
+<p class="sec-sub">Ukážeme vašu verejnú IP adresu a komu patrí. Zistíme ju cez službu ipify a verejný register RDAP, nič neukladáme. Otvorené porty nekontrolujeme, tie si pozrite v routeri.</p>
 <p style="margin:0"><button id="me-go" type="button" class="cta" style="border:0;cursor:pointer;font:inherit;font-weight:600">Skontrolovať pripojenie</button></p>
 <div id="me-out" role="status" aria-live="polite"></div>
 <details class="guide" style="margin-top:16px"><summary>Zabezpečenie Wi-Fi – skontrolujte si v routeri</summary><ol>
@@ -337,7 +343,7 @@ async function dns(name, type) {
   }
   throw lastErr || new Error('DNS nedostupné');
 }
-const TYPE_NUM = { A: 1, NS: 2, CNAME: 5, MX: 15, TXT: 16, AAAA: 28, DS: 43, CAA: 257 };
+const TYPE_NUM = { A: 1, NS: 2, CNAME: 5, PTR: 12, MX: 15, TXT: 16, AAAA: 28, DS: 43, CAA: 257 };
 async function records(name, type) {
   const j = await dns(name, type);
   return (j.Answer || []).filter(a => a.type === TYPE_NUM[type]).map(a => a.data);
@@ -423,7 +429,7 @@ async function checkEmail(domain, F, out) {
   const txt = (await records(domain, 'TXT')).map(txtJoin);
   const spf = txt.filter(t => /^v=spf1\b/i.test(t));
   const hasMail = mx.length > 0;
-  out.mail = { hasMail };
+  out.mx = mx;
 
   if (!hasMail) {
     F.push({ sev: 'info', area: 'E-mail', t: 'Doména nemá e-mailový server (MX)', d: 'Ak z nej neposielate e-maily, zakážte to aj ostatným – záznamy nižšie.' });
@@ -586,15 +592,7 @@ async function checkSubdomains(domain, F, out) {
   const old = alive.filter(a => FORGOTTEN.test(a.name.slice(0, -domain.length - 1)));
   if (old.length) F.push({ sev: 'low', area: 'Subdomény', t: `${old.length}× možná zabudnutá subdoména`, d: old.slice(0, 8).map(a => a.name).join(', ') + (old.length > 8 ? '…' : '') + '. Zistené len podľa názvu, môžu byť v poriadku. Testovacie, staré a administračné adresy bývajú slabšie chránené.', fix: 'Overte, či ich ešte potrebujete. Nepotrebné vypnite a zmažte z DNS, ostatné aktualizujte a chráňte silným heslom a dvojfaktorom.' });
 
-  const mainIps = new Set((out.hosts || []).map(h => h.ip)), others = new Map();
-  for (const a of alive) for (const ip of a.ips) if (!mainIps.has(ip) && !/^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip) && !others.has(ip)) others.set(ip, a.name);
-  await Promise.all([...others].slice(0, 5).map(async ([ip, name]) => {
-    try {
-      const r = await getRetry(`https://internetdb.shodan.io/${ip}`, 12000);
-      const bad = r.ok ? (r.data.ports || []).filter(x => RISKY[x]) : [];
-      if (bad.length) F.push({ ports: bad, sev: 'high', area: 'Subdomény', t: `${name}: rizikové porty ${bad.join(', ')}`, d: `Subdoména beží na inom serveri (IP ${ip}) a má do internetu otvorené služby, ktoré útočníci skúšajú.`, fix: 'Porty zatvorte alebo sa obráťte na správcu servera.' });
-    } catch {}
-  }));
+  out.alive = alive;
   if (!orphans.length && !old.length) F.push({ sev: 'ok', area: 'Subdomény', t: 'Nenašli sme zabudnuté ani osirelé subdomény', d: `Skontrolovaných adries: ${names.length}. Subdomény s neobvyklým názvom sa nemuseli nájsť.` });
 }
 
@@ -628,57 +626,159 @@ async function getRetry(url, ms) {
   await new Promise(r => setTimeout(r, 1500));
   return getJSON(url, ms);
 }
-const RISKY = {
-  23: ['Telnet', 'crit'], 445: ['SMB – zdieľanie súborov Windows', 'crit'], 3389: ['RDP – vzdialená plocha Windows', 'crit'],
-  5900: ['VNC – vzdialená plocha', 'crit'], 27017: ['MongoDB databáza', 'crit'], 6379: ['Redis', 'crit'],
-  9200: ['Elasticsearch', 'crit'], 2375: ['Docker API', 'crit'], 21: ['FTP', 'high'], 139: ['NetBIOS', 'high'],
-  3306: ['MySQL databáza', 'high'], 5432: ['PostgreSQL databáza', 'high'], 1433: ['MS SQL databáza', 'high'],
-  11211: ['Memcached', 'high'], 5985: ['WinRM – vzdialená správa Windows', 'high'], 8291: ['MikroTik Winbox', 'high'],
-  161: ['SNMP', 'med'], 1723: ['PPTP VPN (zastaraná)', 'med']
-};
 const KEV_URL = 'https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json';
 
-async function checkPorts(domain, F, out) {
-  const ips = [...new Set([...(await records(domain, 'A').catch(() => [])), ...(await records('www.' + domain, 'A').catch(() => []))])].sort().slice(0, 3);
-  out.hosts = [];
-  if (!ips.length) { F.push({ sev: 'info', area: 'Server', t: 'Doména nemá IP adresu servera', d: 'Kontrolu portov sme preskočili.' }); return; }
-  let failed = 0;
-  for (const ip of ips) {
-    try {
-      const r = await getRetry(`https://internetdb.shodan.io/${ip}`, 12000);
-      if (r.status === 404) { out.hosts.push({ ip, ports: [], vulns: [], none: true }); continue; }
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      out.hosts.push({ ip, ports: r.data.ports || [], vulns: r.data.vulns || [], hostnames: r.data.hostnames || [] });
-    } catch { failed++; }
-  }
-  out.portsFailed = failed;
-  if (failed === ips.length) { F.push({ sev: 'info', area: 'Server', t: 'Kontrola portov je teraz nedostupná', d: 'Zdroj Shodan InternetDB neodpovedal. Skúste to znova neskôr.' }); return; }
+/* ---------- web: čítame len to, čo ukáže každému návštevníkovi ---------- */
+/* adresa pomocníka na Cloudflare (worker/worker.js); prehliadač cudzie weby čítať nesmie */
+const WORKER = '';
 
-  const seen = new Set();
-  let anyRisk = false;
-  for (const h of out.hosts) for (const p of h.ports) {
-    if (!RISKY[p] || seen.has(p)) continue;
-    seen.add(p); anyRisk = true;
-    const [name, sev] = RISKY[p];
-    F.push({ sev, area: 'Server', t: `Port ${p} (${name}) je otvorený do internetu`, d: `IP ${h.ip}. Útočníci takéto služby automaticky skúšajú – hádajú heslá a zneužívajú chyby.`, fix: 'Zatvorte port vo firewalle alebo ho sprístupnite len cez VPN. Pri zdieľanom hostingu sa obráťte na poskytovateľa.' });
+/* chyby tohto softvéru, ktoré útočníci naozaj zneužili (CISA KEV, voľné dielo) */
+const KEV_NAMES = { php: [/^php( group)?$/i, /^php$/i], 'apache-http-server': [/^apache$/i, /http server/i], wordpress: [/^wordpress$/i, /./], drupal: [/^drupal$/i, /./], joomla: [/^joomla/i, /./],
+  iis: [/^microsoft$/i, /internet information services/i], openssl: [/^openssl$/i, /./], nginx: [/^(nginx|f5)$/i, /nginx/i], jquery: [/^jquery$/i, /./] };
+function exploited(kev, slug) {
+  const k = KEV_NAMES[slug];
+  const hit = k ? kev.filter(v => k[0].test(String(v.vendorProject).trim()) && k[1].test(String(v.product).trim())).map(v => v.cveID).sort().reverse() : [];
+  return hit.length ? ` Pri tomto softvéri už útočníci zneužili napríklad ${hit.slice(0, 3).join(', ')}. Či sa to týka vašej verzie, musí overiť správca.` : '';
+}
+
+async function checkWeb(domain, F, out) {
+  const w = out.web = { read: false, bad: 0, missing: 0, outdated: [] };
+  const add = (sev, t, d, fix) => F.push({ sev, area: 'Web', t, d, fix });
+  let p = null;
+  if (WORKER) try {
+    const r = await getRetry(`${WORKER}?d=${encodeURIComponent(domain)}`, 45000);
+    if (r.ok) p = r.data;
+  } catch {}
+  if (!p) { add('info', 'Web sa teraz nepodarilo skontrolovať', 'Služba, ktorá číta verejnú stránku, neodpovedala. Skúste to znova neskôr.'); return; }
+  if (!p.web) {
+    if (p.badCert && !(await httpsWorks(domain))) out.badCert = true;
+    add('info', 'Web sa nepodarilo otvoriť', 'Na adrese sme cez HTTPS nenašli stránku. Doména možná nemá web.');
+    return;
   }
-  const vulns = [...new Set(out.hosts.flatMap(h => h.vulns))];
-  if (vulns.length) F.push({ sev: vulns.length >= 10 ? 'crit' : 'high', area: 'Server', t: `Server má ${vulns.length} ${pl(vulns.length, 'známu zraniteľnosť', 'známe zraniteľnosti', 'známych zraniteľností')} (CVE)`, d: 'Zistené podľa verzie softvéru, ktorú server o sebe prezrádza – môže ísť aj o falošný poplach, ak je softvér záplatovaný. Zoznam je nižšie.', fix: 'Aktualizujte softvér servera. Pri hostingu pošlite tento report poskytovateľovi.' });
-  out.kev = [];
-  if (vulns.length) {
+  w.url = p.url;
+  if (p.insecure) {
+    w.read = true; w.bad++;
+    add('med', 'Web presmeruje na nešifrovanú stránku', `Zo zabezpečenej adresy pošle návštevníka na ${p.url}. V cudzej Wi-Fi sa dá taká stránka odpočúvať alebo zmeniť.`, 'Na hostingu zapnite HTTPS pre celý web a presmerujte naň aj túto adresu.');
+    return;
+  }
+  if (p.code < 200 || p.code >= 300) {
+    add('info', 'Web nám svoju stránku neukázal', `Odpovedal kódom ${p.code}. Často ide o ochranu proti robotom, čo je v poriadku. Stránku sme preto nevedeli prečítať.`);
+    return;
+  }
+  w.read = true;
+  const to = new URL(p.url).hostname, where = to === domain || to.endsWith('.' + domain) ? '' : ` Doména presmeruje na ${to}, kontrolovali sme túto stránku.`;
+
+  if (p.plain === 'redirect') add('ok', 'Web presmeruje na zabezpečené HTTPS', 'Kto zadá adresu bez https, dostane sa na šifrovanú stránku.');
+  else if (p.plain === 'open') {
+    w.bad++;
+    add('med', 'Web funguje aj bez šifrovania (HTTP)', 'Kto otvorí adresu bez https, ostane na nešifrovanej stránke. V cudzej Wi-Fi sa dá taká stránka odpočúvať alebo zmeniť.', 'Zapnite na hostingu presmerovanie z HTTP na HTTPS, často je to jedno tlačidlo.');
+  }
+  if (!p.hsts) {
+    w.missing++;
+    add('low', 'Chýba ochrana HSTS', 'Prehliadač si nepamätá, že má na web chodiť vždy šifrovane.' + where, 'Až keď celý web spoľahlivo funguje cez HTTPS, pridajte hlavičku Strict-Transport-Security, najprv s krátkou platnosťou.');
+  }
+  const miss = [!p.csp && 'Content-Security-Policy (bráni vloženiu cudzieho kódu)', !p.frame && 'X-Frame-Options (bráni podvrhnutiu stránky v cudzom okne)', !p.nosniff && 'X-Content-Type-Options (bráni zámene typu súboru)'].filter(Boolean);
+  if (miss.length) {
+    w.missing++;
+    add('low', `Chýbajú doplnkové ochrany webu (${miss.length} z 3)`, miss.join(', ') + '.' + where, 'Pridajte tieto hlavičky na serveri alebo cez Cloudflare. Content-Security-Policy najprv vyskúšajte, zlé nastavenie môže pokaziť časti webu.');
+  } else if (p.hsts) add('ok', 'Web má nastavené doplnkové ochrany', 'Posiela prehliadaču HSTS, CSP aj ochranu proti podvrhnutiu.' + where);
+  if (p.cookies.length) {
+    w.missing++;
+    add('low', 'Prihlasovacie cookies sú slabšie chránené', `Cookie ${p.cookies.join(', ')} nemá príznak Secure alebo HttpOnly. Útočník ju môže ľahšie ukradnúť a prihlásiť sa namiesto používateľa.`, 'V nastavení webu zapnite pre cookies príznaky Secure a HttpOnly.');
+  }
+  if (p.badForm) { w.bad++; add('high', 'Formulár odosiela údaje bez šifrovania', 'Na stránke je formulár, ktorý posiela vyplnené údaje cez obyčajné HTTP.', 'Zmeňte adresu formulára na https.'); }
+  if (p.badContent) { w.bad++; add('med', 'Stránka načítava časť obsahu bez šifrovania', 'Skript alebo vložená stránka sa sťahuje cez HTTP. Prehliadač ju môže zablokovať a útočník zmeniť.', 'Zmeňte odkazy na https.'); }
+
+  w.software = p.software.map(s => `${s.name} ${s.version} – ${s.old === 1 ? 'zastarané' : s.old === 0 ? 'podporované' : 'podpora neoverená'}`);
+  w.softUnknown = p.software.some(s => s.old === -1);
+  const old = p.software.filter(s => s.old === 1);
+  let kev = [];
+  if (old.length) try { const r = await getRetry(KEV_URL, 15000); if (r.ok) kev = r.data.vulnerabilities; } catch {}
+  for (const s of old) {
+    const jq = s.slug === 'jquery';
+    w.outdated.push(`${s.name} ${s.version}`);
+    add(jq ? 'low' : s.distro ? 'med' : 'high', `Web zrejme používa zastaraný ${s.name} ${s.version}`,
+      (jq ? 'Verzie staršie ako 3.5.0 majú známe chyby, cez ktoré sa dá za určitých okolností vložiť cudzí kód.'
+        : 'Táto verzia už nedostáva bezpečnostné opravy od výrobcu.' + (s.distro ? ' Ak ju opravuje poskytovateľ systému (napríklad Ubuntu alebo Debian), môže byť v poriadku.' : ' Niektoré hostingy ju opravujú samy.'))
+        + exploited(kev, s.slug) + where,
+      jq ? 'Aktualizujte jQuery alebo tému a pluginy, ktoré ho prinášajú. Najprv to vyskúšajte na kópii webu.' : 'Aktualizujte na podporovanú verziu. Najprv si spravte zálohu a overte, že s ňou web funguje.');
+  }
+  if (p.software.length && !old.length && !w.softUnknown) add('ok', 'Viditeľný softvér je podporovaný', w.software.join(', ') + '.');
+}
+
+/* ---------- vlastný server alebo hosting (rovnaké pravidlá ako v appke) ---------- */
+const CF_NETS = '173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22'.split(' ').map(x => x.split('/'));
+const PROVIDER = /websupport|loopia|exohosting|exo ?technologies|webglobe|yegon|forpsi|\baruba|wedos|hostcreators|webhouse|\bplaton|active ?24|hetzner|\bovh|digitalocean|amazon|\baws\b|google|microsoft|azure|outlook\.com|github|fastly|akamai|linode|netlify|vercel|squarespace|\bwix|webnode|shoptet|shopify|upgates|contabo|ionos|strato\b|hostinger|namecheap|godaddy|seznam|vshosting|zoner|casablanca|master ?internet|superhosting|cloudflare|leaseweb|vultr|scaleway|oracle|rackspace|zoho|proton|mailgun|proofpoint|mimecast|barracuda|hornetsecurity|wpengine|automattic|incapsula|imperva|cloudfront/i;
+const HOSTING = /hosting|webhost|\bvps|data ?cent|\bcloud|dedicated|coloc?ation|server ?hous|\bidc\b/i;
+const ACCESS = /telekom|telecom|\bt-com|\borange|\bo2\b|\bupc\b|liberty ?global|\bantik|slovanet|\bswan\b|benestra|energotel|rainside|satro|vodafone|t-mobile|\bcetin\b|\bpoda\b|\bsanet\b|broadband|[avx]dsl|\bdsl|\bftt[hxbc]|dynamic|\bdyn[.-]|pppoe|residential|\bcable|wireless|\bwifi|customer|static[.-]/i;
+const INHOUSE = /^(mail|webmail|owa|exchange|intranet|remote|files|cloud|nas|crm|erp|portal)\d*\./;
+const ipNum = ip => ip.split('.').reduce((v, p) => v * 256 + Number(p), 0);
+const inCloudflare = ip => CF_NETS.some(([n, b]) => { const size = 2 ** (32 - b); return Math.floor(ipNum(ip) / size) === Math.floor(ipNum(n) / size); });
+
+/* komu patrí adresa: názov, popis a správca z verejného registra (RDAP) */
+async function owner(ip) {
+  for (const base of ['https://rdap.org/ip/', 'https://rdap.db.ripe.net/ip/']) {
     try {
-      const r = await getRetry(KEV_URL, 15000);
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const have = new Set(vulns);
-      out.kev = r.data.vulnerabilities.filter(v => have.has(v.cveID));
-      const n = out.kev.length;
-      if (n) F.push({ sev: 'crit', area: 'Server', t: n === 1 ? 'Možná zraniteľnosť, ktorú útočníci zneužívajú' : `Možné zraniteľnosti, ktoré útočníci zneužívajú (${n})`, d: 'Zistené nepriamo podľa verzie softvéru, preto to nemusí platiť. Nech to overí správca. Podľa zoznamu CISA KEV: ' + out.kev.slice(0, 8).map(v => `${v.cveID} (${v.vendorProject} ${v.product})`).join(', ') + (n > 8 ? ` a ďalších ${n - 8}` : '') + '.', fix: 'Čo najskôr overte verziu uvedeného softvéru. Ak je stará, aktualizujte ju. Pri hostingu pošlite report poskytovateľovi.' });
-    } catch { F.push({ sev: 'info', area: 'Server', t: 'Zoznam zneužívaných zraniteľností je nedostupný', d: 'Nevedeli sme overiť, či sa niektorá z nájdených zraniteľností práve zneužíva.' }); }
+      const r = await getJSON(base + ip, 9000);
+      if (!r.ok) continue;
+      const j = r.data, s = [j.name || ''];
+      for (const x of j.remarks || []) s.push(...(x.description || []));
+      for (const e of j.entities || []) if (/registrant|administrative|technical/.test(String(e.roles))) for (const f of (e.vcardArray || [])[1] || []) if (f[0] === 'fn') s.push(String(f[3]));
+      return s.join(' | ').replace(/_/g, ' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    } catch {}
   }
-  if (!anyRisk && !vulns.length) {
-    const ports = [...new Set(out.hosts.flatMap(h => h.ports))].sort((a, b) => a - b);
-    F.push({ sev: 'ok', area: 'Server', t: 'Žiadne rizikové porty ani známe zraniteľnosti', d: ports.length ? 'Otvorené porty: ' + ports.join(', ') : 'Verejná databáza o serveri nemá žiadne záznamy.' });
+  return '';
+}
+function classify(domain, own, ptr) {
+  const label = domain.split('.')[0], plain = label.replace(/[^a-z0-9]/g, '');
+  if (plain.length >= 5 && new RegExp(`(^|[^a-z0-9])(${label}|${plain})([^a-z0-9]|$)`, 'i').test(own)) return 'own';
+  const foreign = ptr === domain || ptr.endsWith('.' + domain) ? '' : ptr, all = own + ' | ' + foreign;
+  if (PROVIDER.test(all) || HOSTING.test(all)) return 'hosted';
+  if (/^(web|www|host|vhost|shared|cpanel|plesk)[a-z]*-?\d*\./.test(foreign)) return 'hosted';
+  return ACCESS.test(all) ? 'own' : 'unsure';
+}
+async function checkServer(domain, out) {
+  const s = out.server = { kind: null, text: 'Túto časť sa teraz nepodarilo overiť. Skúste kontrolu zopakovať.' };
+  if (!out.mx) return;
+  const a = async n => (await records(n, 'A').catch(() => [])).sort();
+  let web = await a(domain);
+  if (!web.length) web = await a('www.' + domain);
+  let known = false;
+  const hosts = new Set();
+  for (const m of out.mx) {
+    const h = m.replace(/^\s*\d+\s+/, '').replace(/\.$/, '').toLowerCase();
+    if (!h) continue;
+    if (!h.endsWith('.' + domain) && PROVIDER.test(h)) known = true; else hosts.add(h);
   }
+  const mail = new Set();
+  for (const h of [...hosts].sort().slice(0, 2)) { const x = await a(h); if (x.length) mail.add(x[0]); }
+  const other = [...new Set((out.alive || []).filter(x => INHOUSE.test(x.name) && !web.includes(x.ips[0])).map(x => x.ips[0]))].slice(0, 3);
+  const kind = {};
+  await Promise.all([...new Set([...web.slice(0, 1), ...mail, ...other])].map(async ip => {
+    if (inCloudflare(ip)) { kind[ip] = 'shield'; return; }
+    const ptr = (await records(ip.split('.').reverse().join('.') + '.in-addr.arpa', 'PTR').catch(() => [])).pop() || '';
+    kind[ip] = classify(domain, await owner(ip), ptr.replace(/\.$/, '').toLowerCase());
+  }));
+  const w = web.length ? kind[web[0]] : '', mk = [...mail].map(ip => kind[ip]);
+  const m = !out.mx.length ? '' : mk.includes('own') ? 'own' : known || mk.includes('hosted') ? 'hosted' : 'unsure';
+  if (w === 'own' || m === 'own' || other.some(ip => kind[ip] === 'own')) {
+    s.kind = 'own';
+    s.text = (w === 'own' && m === 'own' ? 'Web aj pošta bežia' : w === 'own' ? 'Web beží' : m === 'own' ? 'Pošta beží' : 'Časť služieb beží') + ' na vlastnom serveri. Staráte sa oň vy. Dajte si preveriť aj otvorené porty.';
+  } else if (w === 'shield') { s.kind = 'shield'; s.text = 'Skutočný server webu nevidno, a to je dobre. Bežne ho nevidí ani útočník.'; }
+  else if (!w && !m) s.text = 'Doména nemá web ani poštu.';
+  else if (w === 'unsure' || m === 'unsure') s.text = 'Z verejných údajov sa nedá zistiť, kde beží ' + (w === m ? 'web a pošta.' : w === 'unsure' ? 'web.' : 'pošta.');
+  else { s.kind = 'hosted'; s.text = (!w ? 'Pošta beží' : !m ? 'Web beží' : 'Web aj pošta bežia') + ' u poskytovateľa. O server sa stará on.'; }
+}
+function serverStrip(out) {
+  const s = out.server || { kind: null, text: 'Túto časť sa teraz nepodarilo overiť. Skúste kontrolu zopakovať.' };
+  const title = { own: 'Vlastný server', hosted: 'Bez vlastného servera', shield: 'Chránené cez Cloudflare' }[s.kind] || 'Server sa nedá určiť';
+  const d = { hosted: 'M7 18a4.5 4.5 0 01-.5-8.970 6 6 0 0111.600 1.200A4 4 0 0117.500 18z', shield: 'M12 3l8 3v6c0 4.500-3.400 7.800-8 9-4.600-1.200-8-4.500-8-9V6zM8.500 12l2.500 2.500 4.500-5' }[s.kind]
+    || 'M5 4h14a2 2 0 012 2v3a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2zM5 13h14a2 2 0 012 2v3a2 2 0 01-2 2H5a2 2 0 01-2-2v-3a2 2 0 012-2zM7 7.500h.01M7 16.500h.01';
+  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), path = document.createElementNS(NS, 'path');
+  for (const [k, v] of Object.entries({ width: 32, height: 32, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) svg.setAttribute(k, v);
+  path.setAttribute('d', d); svg.append(path);
+  return [el('div', { class: 'server ' + (s.kind === 'shield' ? 'shield-ok' : s.kind || 'none') }, svg, el('div', {}, el('strong', {}, title), el('span', {}, s.text))),
+    el('p', { class: 'server-note' }, 'Podľa verejných údajov. Výsledok je orientačný.')];
 }
 
 async function checkRegistration(domain, F) {
@@ -767,13 +867,13 @@ const GUIDES = [
     'DKIM zapnite v nastaveniach poskytovateľa pošty (Google Workspace, Microsoft 365, hosting) a pridajte záznam, ktorý vám vygeneruje.',
     'DMARC začnite s p=none, sledujte reporty a až potom sprísnite na quarantine a neskôr reject.',
     'Pošlite skúšobný e-mail a skontrolujte, že prišiel a nespadol do spamu.' ] },
-  { t: 'Zatvorenie rizikových portov a záplatovanie servera', when: f => f.area === 'Server' && f.sev !== 'ok' && f.sev !== 'info', steps: [
-    'Pri zdieľanom hostingu pošlite report poskytovateľovi – server spravuje on.',
-    'Vo firewalle servera alebo routera zakážte prístup z internetu na porty zo zoznamu.',
-    'Vzdialenú plochu, databázy a zdieľanie súborov sprístupňujte len cez VPN.',
-    'Pozor: ak server spravujete na diaľku, najprv si overte iný prístup, aby ste sa nezamkli vonku.',
-    'Aktualizujte systém, webový server a redakčný systém vrátane doplnkov.',
-    'Aktualizujte aj knižnice, ktoré web používa (napr. jQuery aspoň na verziu 3.5.0). Po aktualizácii skontrolujte, že web funguje.' ] },
+  { t: 'Ochrana a aktualizácia webu', when: f => f.area === 'Web' && f.sev !== 'ok' && f.sev !== 'info', steps: [
+    'Pred zmenou si spravte zálohu webu aj databázy.',
+    'Na hostingu zapnite presmerovanie z HTTP na HTTPS.',
+    'Aktualizujte redakčný systém, témy a pluginy. Nepoužívané odstráňte.',
+    'V administrácii hostingu prepnite PHP na podporovanú verziu a hneď overte, že web, objednávky a formuláre fungujú.',
+    'Ochranné hlavičky pridajte na serveri alebo cez Cloudflare, po jednej, a web po každej vyskúšajte.',
+    'Ak server spravuje poskytovateľ hostingu, pošlite mu tento report.' ] },
   { t: 'Zabudnuté a osirelé subdomény', when: f => f.area === 'Subdomény' && f.sev !== 'ok' && (f.sev !== 'info' || f.t.includes('neexistujúcu')), steps: [
     'Spíšte si subdomény z výsledkov vyššie a ku každej zistite, na čo slúži a kto ju spravuje.',
     'Nepotrebnú službu vypnite a jej záznam (A alebo CNAME) zmažte z DNS.',
@@ -830,34 +930,16 @@ async function checkMe() {
     const me = await getJSON('https://api.ipify.org?format=json', 10000);
     if (!me.ok || !me.data.ip) throw new Error('ip');
     const ip = me.data.ip;
-    const r = await getJSON('https://internetdb.shodan.io/' + encodeURIComponent(ip), 12000);
-    if (!r.ok && r.status !== 404) throw new Error('shodan');
-    const ports = (r.ok && r.data.ports) || [], vulns = (r.ok && r.data.vulns) || [];
+    const who = ip.includes(':') ? '' : (await owner(ip)).split(' | ')[0];
     const res = [line('Vaša verejná IP adresa: ' + ip, 'white')];
-    if (!ports.length && !vulns.length) res.push(line('Databáza Shodan o tejto adrese neeviduje otvorené porty ani zraniteľnosti. Nie je to záruka, že je sieť bezpečná.', 'ok'));
-    else {
-      if (ports.length) res.push(line('Z internetu viditeľné porty: ' + ports.map(x => RISKY[x] ? `${x} (${RISKY[x][0]} – rizikový)` : x).join(', '), ports.some(x => RISKY[x]) ? 'crit' : 'high'));
-      if (vulns.length) res.push(line(`Možné známe zraniteľnosti: ${vulns.length} (${vulns.slice(0, 8).join(', ')}${vulns.length > 8 ? '…' : ''})`, 'high'));
-      res.push(line('Ak o týchto službách neviete, v routeri vypnite presmerovanie portov, UPnP a správu z internetu, alebo sa opýtajte poskytovateľa.'));
-    }
+    if (who) res.push(line('Podľa verejného registra patrí sieti: ' + who));
+    res.push(line('V routeri skontrolujte, či máte vypnuté presmerovanie portov, UPnP a správu z internetu, ak ich nepotrebujete.'));
     res.push(line('Pri mobilných dátach a niektorých poskytovateľoch je adresa zdieľaná s inými zákazníkmi, výsledok potom nemusí patriť vám.', 'muted'));
     out.replaceChildren(...res);
   } catch { out.replaceChildren(line('Kontrola sa nepodarila. Skontrolujte internet alebo vypnite blokovač reklám a skúste znova.', 'high')); }
   btn.disabled = false;
 }
 $('#me-go').addEventListener('click', checkMe);
-
-/* zoznam CVE: prvých 15, zvyšok na tlačidlo */
-function cveList(all) {
-  const box = el('div', {});
-  const draw = open => {
-    const list = open ? all : all.slice(0, 15);
-    box.replaceChildren(el('div', {}, list.map((v, i) => [i ? ', ' : '', el('a', { href: `https://nvd.nist.gov/vuln/detail/${encodeURIComponent(v)}`, target: '_blank', rel: 'noopener' }, v)])));
-    if (all.length > 15) box.append(el('button', { type: 'button', class: 'noprint', style: 'margin-top:10px;background:transparent;border:1px solid var(--line2);border-radius:8px;color:var(--text);padding:8px 12px;cursor:pointer;font:inherit', onclick: () => draw(!open) }, open ? 'Zobraziť menej' : `Zobraziť všetky (${all.length})`));
-  };
-  draw(false);
-  return box;
-}
 
 /* ---------- vykreslenie ---------- */
 function copyBtn(text) {
@@ -907,13 +989,11 @@ function answersPanel(F, out) {
   else if (out.spoof === 'partly') rows.push(row(q1, 'ČIASTOČNE', 'high', 'Ochrana je nastavená len čiastočne. Niektoré podvodné e-maily vo vašom mene môžu stále prejsť, napríklad falošná faktúra zákazníkovi.'));
   else rows.push(row(q1, 'NIE', 'ok', 'E-maily, ktoré sa falošne tvária ako z vašej adresy, majú príjemcovia zahodiť alebo dať do spamu.'));
 
-  const q2 = 'Sú na serveri otvorené rizikové služby?';
-  const ports = [...new Set([
-    ...(out.hosts || []).flatMap(h => h.ports).filter(p => RISKY[p]),
-    ...F.flatMap(f => f.ports || [])])].sort((a, b) => a - b);
-  if (ports.length) rows.push(row(q2, 'ÁNO', 'crit', `Niektoré „dvere“ do servera sú otvorené pre celý internet (porty ${ports.join(', ')}). Útočník cez ne môže skúšať heslá, a ak uspeje, ukradnúť údaje, zašifrovať ich a žiadať výkupné, alebo vyradiť web.`));
-  else if (!out.hosts || !out.hosts.length || out.portsFailed) rows.push(unknown(q2));
-  else rows.push(row(q2, 'NENAŠLI', 'ok', 'Vo verejnej databáze nevidno otvorené rizikové služby. Údaje môžu byť niekoľko dní staré.'));
+  const q2 = 'Chýbajú webu základné ochrany?', w = out.web || {};
+  if (!w.read) rows.push(unknown(q2));
+  else if (w.bad) rows.push(row(q2, 'ÁNO', 'high', 'Časť webu funguje bez šifrovania. V cudzej Wi-Fi môže niekto stránku odpočúvať alebo návštevníkovi podstrčiť falošnú.'));
+  else if (w.missing) rows.push(row(q2, 'ČIASTOČNE', 'low', 'Web je šifrovaný, ale neposiela prehliadaču všetky ochrany. Útočník má o niečo ľahšiu cestu, napríklad pri podvrhnutí stránky.'));
+  else rows.push(row(q2, 'NIE', 'ok', 'Web je šifrovaný a posiela prehliadaču aj doplnkové ochrany.'));
 
   const q3 = 'Existujú domény podobné vašej?';
   const look = out.look || [], mail = look.filter(x => x.mail).length;
@@ -922,12 +1002,13 @@ function answersPanel(F, out) {
   else if (!out.look || out.lookFailed) rows.push(unknown(q3));
   else rows.push(row(q3, 'NENAŠLI', 'ok', 'Z bežných napodobenín vášho názvu sme nenašli zaregistrovanú žiadnu.'));
 
-  const q4 = 'Má server známe bezpečnostné chyby?';
-  const cves = new Set((out.hosts || []).flatMap(h => h.vulns)).size;
-  if (F.some(f => f.area === 'Server' && f.sev === 'crit' && f.t.includes('zneužívajú'))) rows.push(row(q4, 'MOŽNO', 'crit', 'Podľa verzie softvéru môže mať server chybu, ktorú útočníci práve zneužívajú. Cez takú chybu sa dá dostať dnu aj bez hesla. Nech to čo najskôr overí správca.'));
-  else if (cves) rows.push(row(q4, 'MOŽNO', 'high', `Podľa verzie softvéru môže mať server známe chyby (${cves}). Ak nie je aktualizovaný, útočník ich môže využiť na prienik. Nech to overí správca.`));
-  else if (!out.hosts || !out.hosts.length || out.portsFailed) rows.push(unknown(q4));
-  else rows.push(row(q4, 'NENAŠLI', 'ok', 'Vo verejnej databáze nie sú pri serveri zapísané žiadne známe chyby. Aj tak ho pravidelne aktualizujte.'));
+  const q4 = 'Beží web na zastaranom softvéri?';
+  const oldSoft = F.filter(f => f.t.startsWith('Web zrejme používa zastaraný')).map(f => f.sev);
+  if (!w.read || !w.software) rows.push(unknown(q4));
+  else if (w.outdated.length) rows.push(row(q4, 'MOŽNO', ORDER.find(s => oldSoft.includes(s)) || 'med', `Web prezrádza staršiu verziu: ${w.outdated.join(', ')}. Do zastaraného softvéru sa útočníci dostávajú najľahšie. Nech to overí správca.`));
+  else if (!w.software.length) rows.push(row(q4, 'NEVIDNO', 'info', 'Web svoj softvér a verziu neukazuje, čo je správne. Či je aktuálny, si overte u správcu.'));
+  else if (w.softUnknown) rows.push(unknown(q4));
+  else rows.push(row(q4, 'NIE', 'ok', `Softvér, ktorý web ukazuje, má ešte podporu výrobcu: ${w.software.join(', ')}.`));
 
   const q5 = 'Dajú sa zneužiť zabudnuté adresy vášho webu?';
   const subs = F.filter(f => f.area === 'Subdomény');
@@ -947,7 +1028,7 @@ function answersPanel(F, out) {
 
   return el('div', { class: 'answers' },
     el('div', { class: 'answers-head' }, el('h2', {}, 'Čo vám hrozí'), el('a', { href: '#security', class: 'noprint', onclick: () => { const d = $('#security details'); if (d) d.open = true; } }, 'RadarC8Security – ako to opraviť ↓')),
-    el('div', { class: 'cards' }, rows));
+    el('div', { class: 'cards' }, rows), serverStrip(out));
 }
 
 /* Guličky na radare: jedna za každý kritický, vysoký a stredný nález */
@@ -977,7 +1058,7 @@ function radarDots(F, out) {
     circle({ fill: color, class: 'dot' }).append(t);
   });
   /* zelený lúč iba vtedy, keď sa hlavné kontroly naozaj podarili */
-  const allOk = !hits.length && out.spoof && !out.portsFailed && out.hosts && out.hosts.length
+  const allOk = !hits.length && out.spoof && out.web && out.web.read
     && !F.some(f => f.t === 'Časť kontroly zlyhala');
   sweepColor(allOk ? '#4ADE80' : '#22D3EE');
   const n = s => F.filter(f => f.sev === s).length;
@@ -1030,17 +1111,12 @@ function render(domain, F, out) {
   R.append(el('div', { class: 'panel' }, el('h2', { class: 'sec-title' }, 'Výsledky kontroly'), el('p', { class: 'sec-sub' }, 'Najzávažnejšie hore. Pri DNS záznamoch stačí kliknúť na „Kopírovať“ a vložiť ich u správcu domény.'), items));
   R.append(shieldPanel(domain, F, score));
 
-  const hosts = (out.hosts || []).filter(h => !h.none);
-  if (hosts.length) {
+  if (out.web && out.web.software) {
     R.append(el('div', { class: 'panel' },
-      el('h2', { class: 'sec-title' }, 'Server: otvorené porty a zraniteľnosti'),
-      el('p', { class: 'sec-sub' }, 'Toto o vašom serveri verejne vidí ktokoľvek na internete (zdroj: Shodan InternetDB).'),
-      el('div', { class: 'tbl' }, el('table', {},
-        el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'IP adresa'), el('th', { scope: 'col' }, 'Otvorené porty'), el('th', { scope: 'col' }, 'Známe zraniteľnosti'))),
-        el('tbody', {}, hosts.map(h => el('tr', {},
-          el('td', {}, el('strong', {}, h.ip)),
-          el('td', {}, h.ports.length ? h.ports.slice().sort((a, b) => a - b).map(p => RISKY[p] ? `${p} ⚠` : String(p)).join(', ') : '–'),
-          el('td', {}, h.vulns.length ? cveList(h.vulns) : 'žiadne'))))))));
+      el('h2', { class: 'sec-title' }, 'Čo web o sebe prezrádza'),
+      el('p', { class: 'sec-sub' }, 'Otvorili sme len túto verejnú stránku ako bežný návštevník. Otvorené porty ani heslá neskúšame.'),
+      el('p', { style: 'margin:0' }, el('strong', {}, out.web.url)),
+      out.web.software.length ? el('ul', { style: 'margin:8px 0 0;padding-left:20px' }, out.web.software.map(x => el('li', {}, x))) : el('p', { style: 'margin:8px 0 0' }, 'Softvér ani verziu neukazuje, to je správne.')));
   }
 
   if (out.look && out.look.length) {
@@ -1106,7 +1182,7 @@ async function run(input) {
   $('#dots').replaceChildren(); $('#dots').closest('svg').setAttribute('aria-label', 'Radar');
   const F = [], out = {}, broken = [];
   const mark = progress([
-    { k: 'exist', t: 'Doména' }, { k: 'ports', t: 'Server' }, { k: 'mail', t: 'E-mail' }, { k: 'dns', t: 'DNS' },
+    { k: 'exist', t: 'Doména' }, { k: 'web', t: 'Web' }, { k: 'mail', t: 'E-mail' }, { k: 'dns', t: 'DNS' },
     { k: 'cert', t: 'Certifikát' }, { k: 'reg', t: 'Expirácia' }, { k: 'look', t: 'Falošné domény' }, { k: 'subs', t: 'Subdomény' }]);
   try {
     mark('exist', 'run');
@@ -1127,14 +1203,18 @@ async function run(input) {
     mark('exist', 'done');
     const task = async (k, fn) => { mark(k, 'run'); try { await fn(); } catch (e) { broken.push(k); F.push({ sev: 'info', area: 'Kontrola', t: 'Časť kontroly zlyhala', d: String(e.message || e) }); } mark(k, 'done'); };
     await Promise.all([
-      task('ports', () => checkPorts(domain, F, out)),
+      task('web', () => checkWeb(domain, F, out)),
       task('mail', () => checkEmail(domain, F, out)),
       task('dns', () => checkDns(domain, F)),
       task('cert', () => checkCerts(domain, F, out)),
       task('reg', () => checkRegistration(domain, F)),
       task('look', () => checkLookalikes(domain, F, out))
     ]);
-    await task('subs', () => checkSubdomains(domain, F, out));
+    await task('subs', async () => { try { await checkSubdomains(domain, F, out); } finally { await checkServer(domain, out); } });
+    if (out.badCert) {
+      for (let i = F.length - 1; i >= 0; i--) if (F[i].area === 'Certifikáty') F.splice(i, 1);
+      F.push({ sev: 'high', area: 'Certifikáty', t: 'Bezpečné pripojenie (HTTPS) zlyhalo', d: 'S webom sa nedá bezpečne spojiť. Certifikát môže byť neplatný, vypršaný alebo vystavený na iné meno.', fix: 'Otvorte web v prehliadači. Ak hlási chybu, obnovte certifikát na hostingu.' });
+    }
     const caa = F.find(f => f.id === 'caa');
     if (caa && out.issuers && out.issuers.length) {
       caa.rec = { type: 'CAA', name: '@', value: out.issuers.map(i => `0 issue "${i}"`).join('\n') };
@@ -1142,7 +1222,7 @@ async function run(input) {
     }
     render(domain, F, out);
     /* fajku nedostane časť, ktorú sa nepodarilo overiť */
-    if (out.portsFailed) broken.push('ports');
+    if (!out.web || !out.web.read) broken.push('web');
     if (out.lookFailed) broken.push('look');
     if (!out.spoof) broken.push('mail');
     broken.forEach(k => cardState(k, ''));
