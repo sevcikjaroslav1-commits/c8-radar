@@ -142,6 +142,8 @@ final class Texts {
 
     /* text podľa toho, či verzia používa Shodan */
     static String sources(String s) {
+        if (L.en) return Scanner.shodan ? s.replace("endoflife.date, CISA (via GitHub) and NVD", "endoflife.date and CISA (via GitHub), the server address to Shodan InternetDB and the domain name to crt.sh")
+                : s.replace(", crt.sh", "").replace(", Shodan InternetDB", "").replace("CISA KEV", "CISA KEV, NVD").replace("some allow only non-commercial use.", "some allow only non-commercial use. This product uses data from the NVD API but is not endorsed or certified by the NVD.").replace("the public home page of the domain", "the public home page of the domain and its public addresses");
         return Scanner.shodan ? s.replace("endoflife.date, CISA (cez GitHub) a NVD", "endoflife.date a CISA (cez GitHub), adresu servera so Shodan InternetDB a názov domény s crt.sh") : s.replace(", crt.sh", "").replace(", Shodan InternetDB", "").replace("CISA KEV", "CISA KEV, NVD").replace("niektoré povoľujú len nekomerčné použitie.", "niektoré povoľujú len nekomerčné použitie. This product uses data from the NVD API but is not endorsed or certified by the NVD.").replace("verejnú úvodnú stránku domény", "verejnú úvodnú stránku domény a jej verejných adries");
     }
 }

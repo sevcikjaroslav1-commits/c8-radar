@@ -78,6 +78,8 @@ public class MainActivity extends Activity {
     private final Map<String, View> ticks = new LinkedHashMap<>();
     private volatile int run;
     private Scanner.Result last;
+    /* výsledok, ktorý sa po zmene jazyka zobrazí znova */
+    private static Scanner.Result keep;
     private String adminHash;
     private TextView adminLabel;
 
@@ -85,6 +87,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         Scanner.shodan = getResources().getBoolean(R.bool.shodan);
+        L.init(this);
         adminHash = getString(R.string.admin_hash);
         boolean admin = isAdmin();
         Scanner.lockGuides = !admin;
@@ -113,14 +116,30 @@ public class MainActivity extends Activity {
         TextView name = title(Scanner.shodan ? "RadarC7S" : "RadarC8", 20, TEXT);
         name.setPadding(dp(10), 0, 0, 0);
         logo.addView(name);
-        root.addView(logo, center(4));
+        /* RadarC8 v strede, malé vlajky jazyka vpravo */
+        FrameLayout header = new FrameLayout(this);
+        header.addView(logo, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        LinearLayout flags = row();
+        for (boolean uk : new boolean[]{false, true}) {
+            Shapes.Flag f = new Shapes.Flag(this, uk);
+            f.setSelected(uk == L.en);
+            f.setAlpha(uk == L.en ? 1f : 0.4f);
+            f.setContentDescription(uk ? "English" : "Slovensky");
+            f.setOnClickListener(v -> setLanguage(uk));
+            flags.addView(f, new LinearLayout.LayoutParams(dp(36), dp(40)));
+        }
+        header.addView(flags, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.END | Gravity.CENTER_VERTICAL));
+        root.addView(header, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        TextView free = centered(text("Bezplatná kontrola domény", 12, MUTED, false));
+        free.setLetterSpacing(0.04f);
+        root.addView(free, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         holdForAdmin(logo);
         adminLabel = centered(text("Správca · návody odomknuté", 12, LILAC, true));
         adminLabel.setPadding(dp(12), dp(6), dp(12), dp(6));
         adminLabel.setVisibility(admin ? View.VISIBLE : View.GONE);
         adminLabel.setOnClickListener(v -> new AlertDialog.Builder(this)
-                .setTitle("Správca").setMessage("Chcete návody v tomto telefóne znova zamknúť?")
-                .setPositiveButton("Zamknúť", (d, w) -> setAdmin(false)).setNegativeButton("Nechať odomknuté", null).show());
+                .setTitle(L.t("Správca")).setMessage(L.t("Chcete návody v tomto telefóne znova zamknúť?"))
+                .setPositiveButton(L.t("Zamknúť"), (d, w) -> setAdmin(false)).setNegativeButton(L.t("Nechať odomknuté"), null).show());
         root.addView(adminLabel, center(4));
 
         LinearLayout badge = row();
@@ -133,15 +152,17 @@ public class MainActivity extends Activity {
         badge.addView(warn);
         root.addView(badge, center(14));
 
-        SpannableString slogan = new SpannableString("Zistite, čo o vašej firme vidí hacker – skôr, než to využije.");
-        slogan.setSpan(new ForegroundColorSpan(CYAN), slogan.toString().indexOf("skôr"), slogan.length(), 0);
+        String sl = L.t("Zistite, čo o vašej firme vidí hacker – skôr, než to využije.");
+        SpannableString slogan = new SpannableString(sl);
+        int hot = sl.indexOf(L.t("skôr, než to využije."));
+        slogan.setSpan(new ForegroundColorSpan(CYAN), Math.max(0, hot), slogan.length(), 0);
         TextView h1 = title("", 26, TEXT);
         h1.setText(slogan);
         h1.setGravity(Gravity.CENTER);
         root.addView(h1, gap(18));
 
         input = new EditText(this);
-        input.setHint("vasafirma.sk");
+        input.setHint(L.t("vasafirma.sk"));
         input.setHintTextColor(0xFF64748B);
         input.setTextColor(TEXT);
         input.setTextSize(17);
@@ -160,7 +181,7 @@ public class MainActivity extends Activity {
         go = button("Skontrolovať zadarmo", CYAN, BG);
         go.setOnClickListener(v -> start());
         root.addView(go, gap(10));
-        TextView note = text(Texts.sources("Bez registrácie · Nič neukladáme a nič aktívne neskenujeme · Verejné zdroje: Google a Cloudflare DNS, crt.sh, Shodan InternetDB, RDAP, endoflife.date, CISA KEV"), 12, MUTED, false);
+        TextView note = text(Texts.sources(L.t("Bez registrácie · Nič neukladáme a nič aktívne neskenujeme · Verejné zdroje: Google a Cloudflare DNS, crt.sh, Shodan InternetDB, RDAP, endoflife.date, CISA KEV")), 12, MUTED, false);
         note.setGravity(Gravity.CENTER);
         root.addView(note, gap(10));
         root.addView(termsLink("Kontrolou súhlasíte s podmienkami používania"), gap(0));
@@ -196,6 +217,13 @@ public class MainActivity extends Activity {
         pages.addView(netPage);
         setContentView(pages);
         root.requestFocus();
+        if (keep != null) {
+            Scanner.Result r = keep;
+            keep = null;
+            intro.setVisibility(View.GONE);
+            for (String k : cards.keySet()) cardState(k, false, true);
+            finishRun(++run, r, null);
+        }
     }
 
     /* ---------- úvodná obrazovka ---------- */
@@ -341,7 +369,7 @@ public class MainActivity extends Activity {
 
         LinearLayout head = row();
         TextView back = centered(text("←", 26, TEXT, false));
-        back.setContentDescription("Späť");
+        back.setContentDescription(L.t("Späť"));
         back.setClickable(true);
         back.setFocusable(true);
         back.setOnClickListener(v -> closeNetwork());
@@ -363,7 +391,7 @@ public class MainActivity extends Activity {
     }
 
     private void netSay(String s, int color) {
-        netStatus.setText(s);
+        netStatus.setText(L.t(s));
         netStatus.setTextColor(color);
     }
 
@@ -414,7 +442,7 @@ public class MainActivity extends Activity {
                 if (isFinishing()) return;
                 netGo.setEnabled(true);
                 netGo.setAlpha(1f);
-                netGo.setText("Hľadať znova");
+                netGo.setText(L.t("Hľadať znova"));
                 if (list == null) netSay("Hľadanie sa nepodarilo. Skúste to znova.", SEV_COLOR[Scanner.CRIT]);
                 else showDevices(list, gateway == null ? "" : gateway);
             });
@@ -470,7 +498,7 @@ public class MainActivity extends Activity {
             boolean named = k != null && !k[1].isEmpty();
             if (isNew) fresh++;
             String kind = d.type.isEmpty() || d.type.startsWith("neodpovedá") ? "neznáme zariadenie" : d.type;
-            String name = named ? k[1] : kind.substring(0, 1).toUpperCase(Locale.ROOT) + kind.substring(1);
+            String tk = L.t(kind), name = named ? k[1] : tk.substring(0, 1).toUpperCase(Locale.ROOT) + tk.substring(1);
             String more = k != null && !changed && d.name.isEmpty() && !d.router ? k[0] : named ? kind + (d.name.isEmpty() ? "" : ", " + d.name) : !d.name.isEmpty() ? d.name : d.silent ? "neodpovedá, možno telefón" : "";
 
             LinearLayout r = row();
@@ -525,13 +553,13 @@ public class MainActivity extends Activity {
                 dialog.dismiss();
                 EditText e = new EditText(this);
                 e.setSingleLine(true);
-                e.setHint("napr. kamera na dvore");
+                e.setHint(L.t("napr. kamera na dvore"));
                 e.setText(custom);
-                new AlertDialog.Builder(this).setTitle("Pomenovať " + d.ip).setView(e)
-                        .setPositiveButton("Uložiť", (dl, w) -> {
+                new AlertDialog.Builder(this).setTitle(L.t("Pomenovať ") + d.ip).setView(e)
+                        .setPositiveButton(L.t("Uložiť"), (dl, w) -> {
                             remember(d, gateway, e.getText().toString().trim());
                             showDevices(list, gateway);
-                        }).setNegativeButton("Zrušiť", null).show();
+                        }).setNegativeButton(L.t("Zrušiť"), null).show();
             });
             c.addView(rename, gap(10));
         }
@@ -575,7 +603,7 @@ public class MainActivity extends Activity {
         radar.show(null);
         progress.removeAllViews();
         resetCards();
-        checkStatus.setText("Kontrolujem…");
+        checkStatus.setText(L.t("Kontrolujem…"));
         checkStatus.setVisibility(View.VISIBLE);
         /* posun ku kartám, aby bolo vidieť, čo je už skontrolované */
         scroll.postDelayed(() -> {
@@ -599,7 +627,7 @@ public class MainActivity extends Activity {
         cardState(key, !done, done);
         int n = 0;
         for (View t : ticks.values()) if (t.getVisibility() == View.VISIBLE) n++;
-        checkStatus.setText("Kontrolujem… hotové " + n + " z " + ticks.size());
+        checkStatus.setText(L.t("Kontrolujem… hotové " + n + " z " + ticks.size()));
     }
 
     private void finishRun(int id, Scanner.Result r, String error) {
@@ -791,6 +819,14 @@ public class MainActivity extends Activity {
         return c;
     }
 
+    /* ---------- jazyk ---------- */
+    private void setLanguage(boolean english) {
+        if (L.en == english) return;
+        L.set(this, english);
+        keep = last;
+        recreate();
+    }
+
     /* ---------- správca: odomkne si návody heslom ---------- */
     private boolean isAdmin() {
         return !adminHash.isEmpty() && adminHash.equals(getSharedPreferences("spravca", MODE_PRIVATE).getString("h", ""));
@@ -818,24 +854,24 @@ public class MainActivity extends Activity {
         if (isAdmin() || isFinishing()) return;
         EditText e = new EditText(this);
         e.setSingleLine(true);
-        e.setHint("Heslo správcu");
+        e.setHint(L.t("Heslo správcu"));
         e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         FrameLayout f = new FrameLayout(this);
         f.setPadding(dp(20), dp(8), dp(20), 0);
         f.addView(e);
-        new AlertDialog.Builder(this).setTitle("Správca").setView(f)
-                .setPositiveButton("Odomknúť", (d, w) -> {
+        new AlertDialog.Builder(this).setTitle(L.t("Správca")).setView(f)
+                .setPositiveButton(L.t("Odomknúť"), (d, w) -> {
                     char[] pass = e.getText().toString().trim().toCharArray();
                     new Thread(() -> {
                         boolean ok = adminMatches(pass);
                         runOnUiThread(() -> {
                             if (isFinishing()) return;
                             if (ok) setAdmin(true);
-                            Toast.makeText(this, ok ? "Návody sú odomknuté" : "Nesprávne heslo", Toast.LENGTH_LONG).show();
+                            Toast.makeText(this, L.t(ok ? "Návody sú odomknuté" : "Nesprávne heslo"), Toast.LENGTH_LONG).show();
                         });
                     }).start();
                 })
-                .setNegativeButton("Zrušiť", null).show();
+                .setNegativeButton(L.t("Zrušiť"), null).show();
     }
 
     /* v apke je len odtlačok hesla (soľ:PBKDF2), nie heslo */
@@ -888,8 +924,8 @@ public class MainActivity extends Activity {
     }
 
     private void writeToUs(Scanner.Result r) {
-        String subject = "RadarC8 – oprava domény " + r.domain;
-        String body = "Dobrý deň,\n\nmám záujem o " + (Scanner.shodan ? "bezplatnú radu pri oprave" : "opravu") + " nálezov pre doménu " + r.domain + " (skóre " + r.score() + " %).\n\nĎakujem";
+        String subject = L.t("RadarC8 – oprava domény " + r.domain);
+        String body = L.t("Dobrý deň,\n\nmám záujem o " + (Scanner.shodan ? "bezplatnú radu pri oprave" : "opravu") + " nálezov pre doménu " + r.domain + " (skóre " + r.score() + " %).\n\nĎakujem");
         Intent mail = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + EMAIL + "?subject=" + Uri.encode(subject) + "&body=" + Uri.encode(body)));
         mail.putExtra(Intent.EXTRA_EMAIL, new String[]{EMAIL});
         mail.putExtra(Intent.EXTRA_SUBJECT, subject);
@@ -898,10 +934,10 @@ public class MainActivity extends Activity {
             startActivity(mail);
         } catch (ActivityNotFoundException e) {
             new AlertDialog.Builder(this)
-                    .setTitle("Napíšte nám")
-                    .setMessage("V telefóne sme nenašli aplikáciu na e-mail. Napíšte nám na " + EMAIL)
-                    .setPositiveButton("Kopírovať adresu", (d, w) -> copy(EMAIL))
-                    .setNegativeButton("Zavrieť", null)
+                    .setTitle(L.t("Napíšte nám"))
+                    .setMessage(L.t("V telefóne sme nenašli aplikáciu na e-mail. Napíšte nám na ") + EMAIL)
+                    .setPositiveButton(L.t("Kopírovať adresu"), (d, w) -> copy(EMAIL))
+                    .setNegativeButton(L.t("Zavrieť"), null)
                     .show();
         }
     }
@@ -927,7 +963,7 @@ public class MainActivity extends Activity {
         list.addView(text(date, 13, MUTED, false), gap(2));
         for (String[] t : rows) {
             list.addView(text(t[0], 16, TEXT, true), gap(16));
-            list.addView(text(Texts.sources(t[1]), 14, 0xFFCBD5E1, false), gap(4));
+            list.addView(text(Texts.sources(L.t(t[1])), 14, 0xFFCBD5E1, false), gap(4));
         }
         ScrollView sc = new ScrollView(this);
         sc.addView(list);
@@ -986,16 +1022,16 @@ public class MainActivity extends Activity {
             i.putExtra(Intent.EXTRA_STREAM, uri);
             i.setClipData(ClipData.newRawUri(null, uri));
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            startActivity(Intent.createChooser(i, "Zdieľať report"));
+            startActivity(Intent.createChooser(i, L.t("Zdieľať report")));
         } catch (Exception e) {
-            Toast.makeText(this, "Report sa nepodarilo vytvoriť.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, L.t("Report sa nepodarilo vytvoriť."), Toast.LENGTH_LONG).show();
         }
     }
 
     private void copy(String value) {
         ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
         cm.setPrimaryClip(ClipData.newPlainText("RadarC8", value));
-        Toast.makeText(this, "Skopírované ✓", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, L.t("Skopírované ✓"), Toast.LENGTH_SHORT).show();
     }
 
     @Override
@@ -1094,7 +1130,7 @@ public class MainActivity extends Activity {
 
     private TextView text(String s, int sp, int color, boolean bold) {
         TextView t = new TextView(this);
-        t.setText(s);
+        t.setText(L.t(s));
         t.setTextSize(sp);
         t.setTextColor(color);
         t.setLineSpacing(0, 1.15f);
@@ -1144,11 +1180,11 @@ public class MainActivity extends Activity {
         h.setClickable(true);
         h.setFocusable(true);
         content.setVisibility(open ? View.VISIBLE : View.GONE);
-        h.setText(title + (open ? "  ▲" : "  ▼"));
+        h.setText(L.t(title) + (open ? "  ▲" : "  ▼"));
         h.setOnClickListener(v -> {
             boolean show = content.getVisibility() != View.VISIBLE;
             content.setVisibility(show ? View.VISIBLE : View.GONE);
-            h.setText(title + (show ? "  ▲" : "  ▼"));
+            h.setText(L.t(title) + (show ? "  ▲" : "  ▼"));
         });
         wrapper.addView(h);
         wrapper.addView(content, gap(4));

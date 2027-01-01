@@ -16,6 +16,66 @@ final class Shapes {
     private Shapes() { }
 
     /** Blikajúca červená bodka v nápise hore. */
+    /** Malá vlajka jazyka; vybraná má pod sebou čiaru. */
+    static class Flag extends View {
+        private final boolean uk;
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path shield = new Path(), hills = new Path();
+        private final float d;
+
+        Flag(Context c, boolean uk) {
+            super(c);
+            this.uk = uk;
+            d = c.getResources().getDisplayMetrics().density;
+            setClickable(true);
+            setFocusable(true);
+            shield.moveTo(20, 11); shield.lineTo(44, 11); shield.lineTo(44, 32);
+            shield.cubicTo(44, 42, 38, 47, 32, 50); shield.cubicTo(26, 47, 20, 42, 20, 32); shield.close();
+            hills.moveTo(21, 40); hills.cubicTo(24, 36, 27, 36, 29, 39); hills.cubicTo(30, 36, 34, 36, 35, 39);
+            hills.cubicTo(37, 36, 40, 36, 43, 40); hills.cubicTo(41, 44, 37, 47, 32, 49); hills.cubicTo(27, 47, 23, 44, 21, 40); hills.close();
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            float fw = 22 * d, fh = uk ? 11 * d : 14.7f * d, x = (getWidth() - fw) / 2, y = (getHeight() - fh) / 2 - 2 * d;
+            canvas.save();
+            canvas.translate(x, y);
+            canvas.clipRect(0, 0, fw, fh);
+            p.setStyle(Paint.Style.FILL);
+            if (uk) {
+                canvas.scale(fw / 60f, fh / 30f);
+                canvas.drawColor(0xFF012169);
+                p.setStyle(Paint.Style.STROKE);
+                p.setColor(0xFFFFFFFF); p.setStrokeWidth(6);
+                canvas.drawLine(0, 0, 60, 30, p); canvas.drawLine(60, 0, 0, 30, p);
+                p.setColor(0xFFC8102E); p.setStrokeWidth(2);
+                canvas.drawLine(0, 0, 60, 30, p); canvas.drawLine(60, 0, 0, 30, p);
+                p.setColor(0xFFFFFFFF); p.setStrokeWidth(10);
+                canvas.drawLine(30, 0, 30, 30, p); canvas.drawLine(0, 15, 60, 15, p);
+                p.setColor(0xFFC8102E); p.setStrokeWidth(6);
+                canvas.drawLine(30, 0, 30, 30, p); canvas.drawLine(0, 15, 60, 15, p);
+            } else {
+                canvas.scale(fw / 90f, fh / 60f);
+                p.setColor(0xFFFFFFFF); canvas.drawRect(0, 0, 90, 20, p);
+                p.setColor(0xFF0B4EA2); canvas.drawRect(0, 20, 90, 40, p);
+                p.setColor(0xFFEE1C25); canvas.drawRect(0, 40, 90, 60, p);
+                canvas.drawPath(shield, p);
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2); p.setColor(0xFFFFFFFF);
+                canvas.drawPath(shield, p);
+                p.setStyle(Paint.Style.FILL);
+                canvas.drawRect(31, 15, 33, 40, p); canvas.drawRect(25.5f, 21, 38.5f, 23, p); canvas.drawRect(24, 27, 40, 29, p);
+                p.setColor(0xFF0B4EA2); canvas.drawPath(hills, p);
+            }
+            canvas.restore();
+            if (isSelected()) {
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(0xFF22D3EE);
+                float lw = 16 * d, ly = y + fh + 4 * d;
+                canvas.drawRoundRect(new RectF((getWidth() - lw) / 2, ly, (getWidth() + lw) / 2, ly + 2 * d), d, d, p);
+            }
+        }
+    }
+
     static class Blink extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
 
@@ -49,6 +109,11 @@ final class Shapes {
             canvas.drawLine(12 * k, 12 * k, 19 * k, 5 * k, p);
             p.setStyle(Paint.Style.FILL);
             canvas.drawCircle(12 * k, 12 * k, 2.4f * k, p);
+            /* červená bodka ako na ikone appky */
+            p.setColor(0xFF0B1220);
+            canvas.drawCircle(15.9f * k, 15.9f * k, 3.3f * k, p);
+            p.setColor(0xFFEF4444);
+            canvas.drawCircle(15.9f * k, 15.9f * k, 2.7f * k, p);
         }
     }
 
@@ -69,7 +134,7 @@ final class Shapes {
             size = Math.min(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 12, c.getResources().getDisplayMetrics()), 14 * d);
             p.setTypeface(face);
             p.setTextSize(size);
-            setContentDescription("Skóre " + score + " percent na stupnici: pod 55 vysoké riziko, 55 až 79 zvýšené riziko, od 80 dobré zabezpečenie");
+            setContentDescription(L.t("Skóre " + score + " percent na stupnici: pod 55 vysoké riziko, 55 až 79 zvýšené riziko, od 80 dobré zabezpečenie"));
         }
 
         @Override
@@ -87,7 +152,7 @@ final class Shapes {
                 p.setAlpha(here ? 255 : 72);
                 canvas.drawRoundRect(a, top, b, top + high, r, r, p);
                 p.setColor(0xFF94A3B8);
-                canvas.drawText(LABELS[i], a, top + high + 5 * d + size * 0.9f, p);
+                canvas.drawText(L.t(LABELS[i]), a, top + high + 5 * d + size * 0.9f, p);
             }
             float x = Math.max(8 * d, Math.min(w - 8 * d, w * score / 100));
             arrow.reset();
@@ -111,7 +176,7 @@ final class Shapes {
             this.score = score;
             this.color = color;
             this.face = face;
-            setContentDescription("Skóre " + score + " percent");
+            setContentDescription(L.t("Skóre " + score + " percent"));
         }
 
         @Override

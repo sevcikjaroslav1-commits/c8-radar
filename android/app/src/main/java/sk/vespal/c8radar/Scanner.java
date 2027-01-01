@@ -913,7 +913,7 @@ public class Scanner {
                 if (k > 0)
                     r.findings.add(new Finding(CRIT, "Server", k == 1 ? "Možná zraniteľnosť, ktorú útočníci zneužívajú" : "Možné zraniteľnosti, ktoré útočníci zneužívajú (" + k + ")",
                             "Zistené nepriamo podľa verzie softvéru, preto to nemusí platiť. Nech to overí správca. Podľa zoznamu CISA KEV: "
-                                    + String.join(", ", hit.subList(0, Math.min(8, k))) + (k > 8 ? " a ďalších " + (k - 8) : "") + ".")
+                                    + String.join(", ", hit.subList(0, Math.min(8, k))) + (k > 8 ? " (+" + (k - 8) + ")" : "") + ".")
                             .fix("Čo najskôr overte verziu uvedeného softvéru. Ak je stará, aktualizujte ju."));
             } catch (Exception e) {
                 add(r, INFO, "Server", "Zoznam zneužívaných zraniteľností je nedostupný", "Nevedeli sme overiť, či sa niektorá z nájdených zraniteľností práve zneužíva.");

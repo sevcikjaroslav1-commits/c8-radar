@@ -25,6 +25,7 @@ RadarC8 skontroluje doménu vašej firmy a zrozumiteľne ukáže, čo by mohol v
 Čo dostanete:
 • Skóre so semaforom a krátke odpovede, ktorým rozumie aj laik
 • Pri drobnostiach celý postup opravy, pri vážnejších nálezoch jeho začiatok a možnosť napísať nám
+• Po slovensky aj po anglicky
 • Report v PDF na tlač alebo zdieľanie so správcom
 • Moja sieť: prehľad zariadení pripojených na vašu domácu Wi-Fi
 • Rady, ako sa chrániť pred podvodmi
@@ -72,3 +73,38 @@ Prvé vydanie: kontrola domény, e-mailu a webu, skóre so semaforom, report v P
 
 ## Podpis
 V Settings → Secrets and variables → Actions sú dve heslá: `KEYSTORE_PASSWORD` (podpis) a `ADMIN_PASSWORD` (správca v appke). Podpisový kľúč si GitHub pri prvom zostavení vytvorí sám a odloží ho, zamknutý heslom, do konceptu vydania „PODPISOVY KLUC - NEMAZAT“. Ten sa nesmie zverejniť ani zmazať. V Releases potom pribudne `RadarC8-GooglePlay.aab`.
+
+## Záznam v obchode – angličtina (en-US)
+
+V Play Console: Záznam v hlavnom obchode → Spravovať preklady → Pridať vlastné preklady → angličtina (Spojené štáty) – en-US.
+
+**Name (max. 30):** RadarC8
+
+**Short description (max. 80):**
+See what a hacker sees about your company. Free domain, e-mail & website check.
+
+**Full description:**
+RadarC8 checks your company's domain and shows in plain language what a fraudster could misuse. Just enter a name such as yourcompany.com.
+
+What you'll find out:
+• Can someone send e-mails in your name? (SPF, DKIM, DMARC)
+• Is your website missing basic protections?
+• Does your website run on outdated software or have known flaws?
+• Are there domains similar to yours that fake invoices could come from?
+• Are company logins or forgotten addresses visible from the internet?
+• Is your certificate or domain about to expire?
+
+What you get:
+• A score with a traffic light and short answers anyone can understand
+• Advice on what to fix for every finding
+• A PDF report to print or share with your administrator
+• My network: an overview of devices connected to your home Wi-Fi
+• Tips on how to protect yourself from fraud
+
+No sign-up and no ads. We don't store the domains you check or the results.
+
+The app uses publicly available data and opens the domain's public pages as a regular visitor. It doesn't test open ports or passwords. Results are indicative and do not replace a professional security audit. Check mainly your own domains and networks.
+
+This product uses data from the NVD API but is not endorsed or certified by the NVD.
+
+**Release notes:** First release: domain, e-mail and website check, score with a traffic light, PDF report, home network device overview. Available in Slovak and English.
