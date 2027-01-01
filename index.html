@@ -578,8 +578,9 @@ async function checkSubdomains(domain, F, out) {
   const old = alive.filter(a => FORGOTTEN.test(a.name.slice(0, -domain.length - 1)));
   if (old.length) F.push({ sev: 'low', area: 'Subdomény', t: `${old.length}× možná zabudnutá subdoména`, d: old.slice(0, 8).map(a => a.name).join(', ') + (old.length > 8 ? '…' : '') + '. Zistené len podľa názvu, môžu byť v poriadku. Testovacie, staré a administračné adresy bývajú slabšie chránené.', fix: 'Overte, či ich ešte potrebujete. Nepotrebné vypnite a zmažte z DNS, ostatné aktualizujte a chráňte silným heslom a dvojfaktorom.' });
 
-  out.alive = alive;
-  if (!orphans.length && !old.length) F.push({ sev: 'ok', area: 'Subdomény', t: 'Nenašli sme zabudnuté ani osirelé subdomény', d: `Skontrolovaných adries: ${names.length}. Subdomény s neobvyklým názvom sa nemuseli nájsť.` });
+  out.alive = alive; out.wildcard = wildcard;
+  if (wildcard && !orphans.length && !old.length) F.push({ sev: 'info', area: 'Subdomény', t: 'Zabudnuté adresy sa nedajú spoľahlivo zistiť', d: 'DNS tejto domény odpovedá na každý názov, aj na vymyslený. Bežné názvy sme preto neskúšali' + (names.length ? `, overili sme len adresy, ktoré firma sama zverejňuje: ${names.length}.` : '.') });
+  else if (!orphans.length && !old.length) F.push({ sev: 'ok', area: 'Subdomény', t: 'Nenašli sme zabudnuté ani osirelé subdomény', d: `Skontrolovaných adries: ${names.length}. Subdomény s neobvyklým názvom sa nemuseli nájsť.` });
 }
 
 async function checkLookalikes(domain, F, out) {
@@ -645,7 +646,10 @@ async function checkServices(domain, F, out) {
   if (ad.size) F.push({ sev: 'med', area: 'Služby', t: 'Verejné DNS ohlasuje vnútornú firemnú sieť', d: [...ad].join(', ') + '. Tieto služby spravujú účty a heslá celej firmy a na internete nemajú čo robiť.', fix: 'Záznamy zmažte z verejného DNS a overte vo firewalle, že služby nie sú dostupné z internetu.' });
   if (open.size) F.push({ sev: 'info', area: 'Služby', t: 'Služby, ktoré firma ohlasuje v DNS', d: [...open].join(', ') + '. Je to bežné nastavenie, len si overte, že ich ešte používate.' });
   out.services = { guess, inner, ad: ad.size };
-  if (!guess.length && !inner.length && !ad.size) F.push({ sev: 'ok', area: 'Služby', t: 'Nenašli sme adresy, ktoré prezrádzajú firemné služby', d: 'Hľadali sme podľa bežných názvov a verejných záznamov. Otvorené porty sme neskúšali.' });
+  const blind = out.wildcard && !(out.alive || []).length;
+  out.services.blind = blind;
+  if (!guess.length && !inner.length && !ad.size && blind) F.push({ sev: 'info', area: 'Služby', t: 'Firemné služby sa podľa názvu nedajú hľadať', d: 'DNS tejto domény odpovedá na každý názov, aj na vymyslený. Otvorené porty sme neskúšali.' });
+  else if (!guess.length && !inner.length && !ad.size) F.push({ sev: 'ok', area: 'Služby', t: 'Nenašli sme adresy, ktoré prezrádzajú firemné služby', d: 'Hľadali sme podľa bežných názvov a verejných záznamov. Otvorené porty sme neskúšali.' });
 }
 
 /* ktokoľvek môže písať v mene firmy, ktorá používa e-mail: kritické ako v appke */
@@ -815,7 +819,7 @@ const GUIDES = [
     'Prihláste sa tam, kde spravujete DNS domény (registrátor alebo hosting).',
     'SPF a DMARC pridajte ako TXT záznamy – hodnoty skopírujte z výsledkov vyššie. SPF smie byť len jeden.',
     'DKIM zapnite v nastaveniach poskytovateľa pošty (Google Workspace, Microsoft 365, hosting) a pridajte záznam, ktorý vám vygeneruje.',
-    'DMARC začnite s p=none, sledujte reporty a až potom sprísnite na quarantine a neskôr reject.',
+    'Pri DMARC použite hodnotu z výsledkov vyššie. Ak je v nej p=none, pár týždňov sledujte reporty a potom prejdite na quarantine. Na reject až vtedy, keď kontrolou prechádzajú všetky vaše e-maily.',
     'Pošlite skúšobný e-mail a skontrolujte, že prišiel a nespadol do spamu.' ] },
   { t: 'Služby viditeľné z internetu', when: f => f.area === 'Služby' && f.sev !== 'ok' && f.sev !== 'info', steps: [
     'Ku každej nájdenej adrese zistite, na čo slúži, kto ju používa a či ju ešte treba.',
@@ -971,6 +975,7 @@ function answersPanel(F, out) {
   if (!sv) rows.push(unknown(q2));
   else if (sv.ad) rows.push(row(q2, 'ÁNO', 'med', 'Verejné DNS ohlasuje vnútornú firemnú sieť. Útočník z neho zistí, kde sú účty a heslá celej firmy.'));
   else if (sv.guess.length || sv.inner.length) rows.push(row(q2, 'MOŽNO', 'low', 'Názvy vašich adries prezrádzajú firemné služby. Útočník tak vie, kde začať. Overte, či majú byť dostupné z celého internetu.'));
+  else if (sv.blind) rows.push(row(q2, 'NEVIDNO', 'info', 'DNS vašej domény odpovedá na každý názov, preto sa firemné služby podľa názvu nedajú hľadať. Otvorené porty sme neskúšali.'));
   else rows.push(row(q2, 'NENAŠLI', 'ok', 'Podľa verejných názvov sme nenašli vzdialený prístup, databázu ani router. Otvorené porty sme neskúšali.'));
 
   const q3 = 'Existujú domény podobné vašej?';
@@ -988,6 +993,7 @@ function answersPanel(F, out) {
   const subs = F.filter(f => f.area === 'Subdomény');
   if (subs.some(f => f.t.startsWith('Osirelá'))) rows.push(row(q5, 'ÁNO', 'high', 'Adresa pod vašou doménou ukazuje na službu, ktorá už neexistuje. Ak ju obsadí podvodník, môže na nej zobraziť falošnú prihlasovaciu stránku pod vaším menom.'));
   else if (subs.some(f => f.t.includes('zabudnutá'))) rows.push(row(q5, 'MOŽNO', 'low', 'Našli sme adresy, ktoré vyzerajú ako testovacie alebo staré. Bývajú slabšie chránené a útočník ich skúša ako prvé. Overte, či ich ešte potrebujete.'));
+  else if (subs.some(f => f.t.startsWith('Zabudnuté adresy sa nedajú'))) rows.push(row(q5, 'NEVIDNO', 'info', 'DNS vašej domény odpovedá na každý názov, preto sa zabudnuté adresy zvonku nedajú rozoznať. Zoznam adries si pozrite u správcu domény.'));
   else if (subs.some(f => f.sev === 'ok' || f.t.includes('neexistujúcu'))) rows.push(row(q5, 'NENAŠLI', 'ok', 'Medzi bežnými názvami sme nenašli zabudnutú adresu, ktorú by mohol niekto zneužiť.'));
   else rows.push(unknown(q5));
 

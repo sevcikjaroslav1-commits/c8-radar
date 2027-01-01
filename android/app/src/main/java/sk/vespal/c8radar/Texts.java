@@ -12,7 +12,7 @@ final class Texts {
             "Prihláste sa tam, kde spravujete DNS záznamy domény (registrátor, hosting alebo Cloudflare).",
             "SPF a DMARC pridajte ako TXT záznamy – hodnoty skopírujte z výsledkov vyššie. SPF smie byť len jeden.",
             "DKIM zapnite v nastaveniach poskytovateľa pošty (Google Workspace, Microsoft 365, hosting) a pridajte záznam, ktorý vám vygeneruje.",
-            "DMARC začnite s p=none, sledujte reporty a až potom sprísnite na quarantine a neskôr reject.",
+            "Pri DMARC použite hodnotu z výsledkov vyššie. Ak je v nej p=none, pár týždňov sledujte reporty a potom prejdite na quarantine. Na reject až vtedy, keď kontrolou prechádzajú všetky vaše e-maily.",
             "Pošlite skúšobný e-mail a skontrolujte, že prišiel a nespadol do spamu."};
     private static final String[] PORTS = {"Zatvorenie rizikových portov a záplatovanie servera",
             "Pri zdieľanom hostingu pošlite report poskytovateľovi – server spravuje on.",
