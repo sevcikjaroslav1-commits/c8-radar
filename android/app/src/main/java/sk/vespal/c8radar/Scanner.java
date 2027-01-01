@@ -43,6 +43,9 @@ public class Scanner {
     /* bez Shodanu kontrolujeme menej vecí, preto každý nález váži viac */
     static final int[] SEV_PTS_STRICT = {35, 20, 10, 2, 0, 0};
 
+    /* zamknutý zvyšok postupu pri vážnejších nálezoch; správcovi sa odomkne heslom (rovnaké pravidlo má index.html) */
+    static boolean lockGuides = true;
+
     public static class Finding {
         public final int sev;
         public final String area, title, detail;
@@ -56,6 +59,24 @@ public class Scanner {
         }
 
         Finding fix(String f) { fix = f; return this; }
+
+        /** Pri vážnejšom náleze ukážeme len začiatok opravy. Končiaci certifikát či doménu nezamykáme, tam ide o čas. Ani opravu na jednu vetu. */
+        boolean locked() {
+            if (!lockGuides || shodan || sev > MED || (fix == null && recValue == null)) return false;
+            if (area.equals("Certifikáty") || area.equals("Doména") || area.equals("DNS")) return false;
+            boolean simple = recValue == null && fix.length() <= 100 && !fix.contains(". ") && !area.equals("Služby") && !area.equals("Server");
+            return !simple;
+        }
+
+        /** Popis nálezu; pri zamknutom bez rady k hodnote, ktorú nevidno. */
+        String shown() { return locked() ? detail.replace(" Adresa v rua= dostáva reporty – použite existujúcu schránku alebo časť rua= vynechajte.", "") : detail; }
+
+        /** Začiatok opravy, ktorý vidno vždy. */
+        String lead() {
+            if (fix != null || recValue == null) return fix;
+            return recName.equals("_dmarc") ? "Do DNS domény treba pridať alebo upraviť TXT záznam s názvom _dmarc. Povie ostatným, čo majú robiť s falošnými e-mailami."
+                    : "V DNS domény musí byť jeden správny TXT záznam SPF. Určuje, kto smie posielať e-maily vo vašom mene.";
+        }
 
         Finding rec(String type, String name, String value) {
             recType = type;
@@ -89,6 +110,7 @@ public class Scanner {
         public boolean portsFailed, webFailed, lookFailed;
         /* verzia bez Shodanu: nájdené prihlasovacie stránky a služby podľa názvu */
         boolean servicesDone;
+        boolean wildcard;           // DNS odpovedá na každý názov, skúšanie bežných mien nič nepovie
         /* softvér so známou verziou a jeho chyby z NVD */
         final List<Seen> seen = Collections.synchronizedList(new ArrayList<>());
         int cveAsked, cveTotal, cveSerious;
@@ -1273,7 +1295,10 @@ public class Scanner {
                         .fix("Porty zatvorte alebo sa obráťte na správcu servera."));
             } catch (Exception ignored) { }
         }
-        if (orphans == 0 && old.isEmpty())
+        r.wildcard = wildcard;
+        if (wildcard && orphans == 0 && old.isEmpty())
+            add(r, INFO, "Subdomény", "Zabudnuté adresy sa nedajú spoľahlivo zistiť", "DNS tejto domény odpovedá na každý názov, aj na vymyslený. Bežné názvy sme preto neskúšali" + (jobs.isEmpty() ? "." : ", overili sme len adresy, ktoré firma sama zverejňuje: " + jobs.size() + "."));
+        else if (orphans == 0 && old.isEmpty())
             add(r, OK, "Subdomény", "Nenašli sme zabudnuté ani osirelé subdomény", "Skontrolovaných adries: " + jobs.size() + ". Subdomény s neobvyklým názvom sa nemuseli nájsť.");
     }
 
@@ -1572,7 +1597,7 @@ public class Scanner {
             }
             if (!open.isEmpty()) add(r, INFO, "Služby", "Služby, ktoré firma ohlasuje v DNS", String.join(", ", open) + ". Je to bežné nastavenie, len si overte, že ich ešte používate.");
         }
-        if (r.panels.isEmpty() && r.gates.isEmpty() && r.guessed.isEmpty() && inner.isEmpty()) add(r, OK, "Služby", "Nenašli sme verejne viditeľné firemné prihlásenia", "Hľadali sme podľa bežných názvov a verejných záznamov. Otvorené porty sme neskúšali.");
+        if (!(r.wildcard && r.live.isEmpty()) && r.panels.isEmpty() && r.gates.isEmpty() && r.guessed.isEmpty() && inner.isEmpty()) add(r, OK, "Služby", "Nenašli sme verejne viditeľné firemné prihlásenia", "Hľadali sme podľa bežných názvov a verejných záznamov. Otvorené porty sme neskúšali.");
     }
 
     /* ---------- známe chyby servera podľa verzie, ktorú sám ukazuje (NVD, verejná databáza NIST) ---------- */
@@ -1729,6 +1754,7 @@ public class Scanner {
             else if (!r.gates.isEmpty()) a.add(new Answer(q2, "ÁNO", MED, "Našli sme vstup pre prácu na diaľku: " + String.join(", ", r.gates) + ". Býva verejný zámerne. Overte, že okrem hesla vyžaduje aj kód z mobilu a že je aktualizovaný."));
             else if (!r.guessed.isEmpty()) a.add(new Answer(q2, "MOŽNO", LOW, "Názvy vašich adries prezrádzajú firemné služby. Útočník tak vie, kde začať. Overte, či majú byť dostupné z celého internetu."));
             else if (!r.servicesDone) a.add(unknown(q2));
+            else if (r.wildcard && r.live.isEmpty()) a.add(new Answer(q2, "NEVIDNO", INFO, "DNS vašej domény odpovedá na každý názov, preto sa firemné služby podľa názvu nedajú hľadať. Otvorené porty sme neskúšali."));
             else a.add(new Answer(q2, "NENAŠLI", OK, "Podľa verejných názvov sme nenašli vzdialený prístup, databázu ani router. Otvorené porty sme neskúšali."));
         }
 
@@ -1795,6 +1821,7 @@ public class Scanner {
         String q5 = "Dajú sa zneužiť zabudnuté adresy vášho webu?";
         if (orphan) a.add(new Answer(q5, "ÁNO", HIGH, "Adresa pod vašou doménou ukazuje na službu, ktorá už neexistuje. Ak ju obsadí podvodník, môže na nej zobraziť falošnú prihlasovaciu stránku pod vaším menom."));
         else if (old) a.add(new Answer(q5, "MOŽNO", LOW, "Našli sme adresy, ktoré vyzerajú ako testovacie alebo staré. Bývajú slabšie chránené a útočník ich skúša ako prvé. Overte, či ich ešte potrebujete."));
+        else if (r.wildcard) a.add(new Answer(q5, "NEVIDNO", INFO, "DNS vašej domény odpovedá na každý názov, preto sa zabudnuté adresy zvonku nedajú rozoznať. Zoznam adries si pozrite u správcu domény."));
         else if (subsOk) a.add(new Answer(q5, "NENAŠLI", OK, "Medzi bežnými názvami sme nenašli zabudnutú adresu, ktorú by mohol niekto zneužiť."));
         else a.add(unknown(q5));
 

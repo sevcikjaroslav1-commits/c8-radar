@@ -76,7 +76,7 @@ final class Report {
         section("Kde beží web a pošta");
         item(null, 0, Scanner.serverTitle(r), r.serverText, null, null);
         section("Výsledky kontroly");
-        for (Scanner.Finding f : r.findings) item(Scanner.SEV_LABEL[f.sev], f.sev, f.title, f.area + " · " + f.detail, f.fix, f);
+        for (Scanner.Finding f : r.findings) item(Scanner.SEV_LABEL[f.sev], f.sev, f.title, f.area + " · " + f.shown(), f.locked() ? f.lead() : f.fix, f);
         servers();
         if (r.webUrl != null && r.software != null) {
             section("Čo web o sebe prezrádza");
@@ -157,7 +157,9 @@ final class Report {
         float h = 17 + (chip != null ? 18 : 0) + height(head, 11, semi);
         if (body != null && !body.isEmpty()) h += height(body, 9.5f, regular);
         if (fix != null) h += height("Ako opraviť: " + fix, 9.5f, regular);
-        if (f != null && f.recValue != null) h += 34 + height(f.recValue, 9, Typeface.MONOSPACE);
+        boolean locked = f != null && f.locked();
+        if (locked) h += 42;
+        else if (f != null && f.recValue != null) h += 34 + height(f.recValue, 9, Typeface.MONOSPACE);
         room(h < BOTTOM - M ? h : 48);
         Paint line = new Paint();
         line.setColor(LINE);
@@ -170,8 +172,21 @@ final class Report {
         text(head, 11, INK, semi, 0, 2);
         if (body != null && !body.isEmpty()) text(body, 9.5f, BODY, regular, 0, 2);
         if (fix != null) text("Ako opraviť: " + fix, 9.5f, INK, regular, 0, 2);
-        if (f != null && f.recValue != null) record(f);
+        if (locked) lock();
+        else if (f != null && f.recValue != null) record(f);
         y += 7;
+    }
+
+    /* zvyšok postupu je zakrytý */
+    private void lock() {
+        room(42);
+        Paint b = new Paint(Paint.ANTI_ALIAS_FLAG);
+        b.setColor(LINE);
+        y += 4;
+        c.drawRoundRect(new RectF(M, y, W - M - 30, y + 7), 3.5f, 3.5f, b);
+        c.drawRoundRect(new RectF(M, y + 12, W - M - 150, y + 19), 3.5f, 3.5f, b);
+        y += 23;
+        text("Celý postup máme pripravený. Napíšte nám: " + contact, 9.5f, VIOLET, semi, 0, 2);
     }
 
     private void record(Scanner.Finding f) {
@@ -267,7 +282,7 @@ final class Report {
     }
 
     private void contact() {
-        String t = Scanner.shodan ? "Neviete si rady? Poradíme pri oprave zadarmo." : "Neviete si rady? Poradíme Vám pri oprave.";
+        String t = Scanner.shodan ? "Neviete si rady? Poradíme pri oprave zadarmo." : "Neviete si rady? Opravíme to za Vás.";
         room(90);
         y += 12;
         Paint b = new Paint(Paint.ANTI_ALIAS_FLAG);

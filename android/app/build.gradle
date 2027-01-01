@@ -2,13 +2,15 @@ plugins { id 'com.android.application' }
 android {
   namespace 'sk.vespal.c8radar'
   compileSdk 36
-  defaultConfig { applicationId 'sk.vespal.c8radar'; minSdk 24; targetSdk 36; versionCode 40; versionName '3.27'
+  defaultConfig { applicationId 'sk.vespal.c8radar'; minSdk 24; targetSdk 36; versionCode 48; versionName '3.35'
     // gradle -Pshodan=false zostaví verziu bez Shodanu, dá sa nainštalovať vedľa bežnej
     boolean withShodan = !'false'.equals(project.findProperty('shodan'))
     // -Pplay=true: vydanie pre Google Play. Označenie sa po vydaní už nesmie zmeniť.
     boolean play = 'true'.equals(project.findProperty('play'))
     if (play && withShodan) throw new GradleException('Na Google Play ide len verzia bez Shodanu')
     if (play) { applicationId 'sk.vespal.radarc8' } else if (!withShodan) { applicationIdSuffix '.bez' }
+    // odtlačok hesla správcu (soľ:PBKDF2), prázdny = správca vypnutý
+    resValue 'string', 'admin_hash', System.getenv('RC8_ADMIN_HASH') ?: ''
     resValue 'bool', 'shodan', String.valueOf(withShodan)
     resValue 'string', 'app_name', withShodan ? 'RadarC7S' : 'RadarC8'
   }

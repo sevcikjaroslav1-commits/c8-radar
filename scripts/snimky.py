@@ -35,7 +35,7 @@ def check(domain,tag):
         for t in texts():
             if t not in seen: seen.append(t)
         if i<13: up()
-        if i in (0,1,2,3): shot(f'3-{tag}-{i+1}')
+        if i in (0,1,2,3,4,5): shot(f'3-{tag}-{i+1}')
         if find('Podmienky používania'): break
     say('\n'.join(seen)); say('=======')
 check('connect8.eu','c8')
@@ -47,4 +47,22 @@ if n: tap(n); time.sleep(8); shot('5-report'); say('OKNO TLAČE', sh('dumpsys','
 n=find('Zdieľať')
 if n: tap(n); time.sleep(3); shot('6-zdielat'); say('ZDIEĽANIE',texts()[:12]); sh('input','keyevent','4')
 check('vespal.sk','vespal')
+def top():
+    for _ in range(22): sh('input','swipe','540','700','540','2000','200')
+    time.sleep(2)
+def pdf(name):
+    top(); up(900); n=find('Report (PDF)')
+    if n: tap(n); time.sleep(8); shot(name); sh('input','keyevent','4'); time.sleep(2)
+pdf('7-report-zamknuty')
+top(); n=find('RadarC8'); x,y=mid(n)
+sh('input','swipe',str(x),str(y),str(x),str(y),'1000'); time.sleep(1); say('krátke podržanie, dialóg:',bool(find('Odomknúť')))
+def unlock(p):
+    sh('input','swipe',str(x),str(y),str(x),str(y),'3800'); time.sleep(1); say('dialóg:',bool(find('Odomknúť')))
+    e=next((n for n in nodes() if n['class'].endswith('EditText') and n.get('password')=='true'),None); tap(e); sh('input','text',p); time.sleep(1); tap(find('Odomknúť') or find('ODOMKNÚŤ')); time.sleep(5)
+unlock('zleheslo12345'); say('po zlom hesle:',bool(find('Správca')))
+unlock('skusobneheslo1'); say('po správnom hesle:',bool(find('Správca'))); shot('8-spravca')
+for i in range(6):
+    up(); shot(f'9-odomknute-{i+1}')
+pdf('10-report-cely')
+sh('am','force-stop',PKG); sh('monkey','-p',PKG,'-c','android.intent.category.LAUNCHER','1'); time.sleep(6); say('po reštarte:',bool(find('Správca')))
 say('PÁDY',subprocess.run(['adb','logcat','-d','-s','AndroidRuntime:E'],capture_output=True,text=True).stdout[-2500:])

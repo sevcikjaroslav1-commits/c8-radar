@@ -7,8 +7,12 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh release download --pattern RadarC8.apk --output app.apk
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.11.1' }
+      - env: { RC8_ADMIN_HASH: 'abcd1234abcd1234:72bfb45666806dbc6258c9b4afde62b08563c9b4' }
+        run: gradle -p android assembleDebug -Pshodan=false && cp android/app/build/outputs/apk/debug/app-debug.apk app.apk
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm

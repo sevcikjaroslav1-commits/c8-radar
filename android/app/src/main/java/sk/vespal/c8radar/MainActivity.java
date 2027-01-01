@@ -78,11 +78,16 @@ public class MainActivity extends Activity {
     private final Map<String, View> ticks = new LinkedHashMap<>();
     private volatile int run;
     private Scanner.Result last;
+    private String adminHash;
+    private TextView adminLabel;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         Scanner.shodan = getResources().getBoolean(R.bool.shodan);
+        adminHash = getString(R.string.admin_hash);
+        boolean admin = isAdmin();
+        Scanner.lockGuides = !admin;
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
@@ -109,12 +114,20 @@ public class MainActivity extends Activity {
         name.setPadding(dp(10), 0, 0, 0);
         logo.addView(name);
         root.addView(logo, center(4));
+        holdForAdmin(logo);
+        adminLabel = centered(text("Správca · návody odomknuté", 12, LILAC, true));
+        adminLabel.setPadding(dp(12), dp(6), dp(12), dp(6));
+        adminLabel.setVisibility(admin ? View.VISIBLE : View.GONE);
+        adminLabel.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle("Správca").setMessage("Chcete návody v tomto telefóne znova zamknúť?")
+                .setPositiveButton("Zamknúť", (d, w) -> setAdmin(false)).setNegativeButton("Nechať odomknuté", null).show());
+        root.addView(adminLabel, center(4));
 
         LinearLayout badge = row();
         badge.setBackground(box(0xFF0E2A3A, CYAN, 30, 2));
         badge.setPadding(dp(18), dp(9), dp(18), dp(9));
         badge.addView(new Shapes.Blink(this), new LinearLayout.LayoutParams(dp(12), dp(12)));
-        TextView warn = text("SYSTÉM VČASNÉHO VAROVANIA", 13, 0xFFA5F3FC, true);
+        TextView warn = text("ZISTITE VIAC O SVOJEJ DOMÉNE", 13, 0xFFA5F3FC, true);
         warn.setLetterSpacing(0.08f);
         warn.setPadding(dp(12), 0, 0, 0);
         badge.addView(warn);
@@ -666,15 +679,21 @@ public class MainActivity extends Activity {
         results.addView(fixButton(r), gap(14));
 
         results.addView(heading("Výsledky kontroly"), gap(20));
-        results.addView(text("Najzávažnejšie hore.", 13, MUTED, false));
-        for (Scanner.Finding f : r.findings) results.addView(finding(f, r.domain), gap(8));
+        results.addView(text("Najzávažnejšie hore. Pred každou zmenou si spravte zálohu.", 13, MUTED, false));
+        for (Scanner.Finding f : r.findings) results.addView(finding(f, r), gap(8));
 
         /* RadarC8Security – návody a pod posledným z nich tlačidlo */
         LinearLayout body = column();
         body.addView(text("Návody krok za krokom podľa toho, čo Radar našiel. Pred každou zmenou si odložte pôvodné nastavenie.", 13, MUTED, false), gap(8));
         for (String[] g : Texts.guides(r)) {
             LinearLayout list = column();
-            for (int i = 1; i < g.length; i++) list.addView(text(i + ".  " + g[i], 14, MUTED, false), gap(8));
+            boolean locked = Texts.locked(g, r);
+            for (int i = 1; i < g.length; i++) {
+                /* upozornenia ostávajú čitateľné vždy */
+                boolean show = !locked || i <= 2 || g[i].startsWith("Pozor");
+                list.addView(show ? text(i + ".  " + g[i], 14, MUTED, false) : blurred(i + ".  " + g[i], 1), gap(8));
+            }
+            if (locked) list.addView(lockRow(r), gap(10));
             body.addView(foldable(g[0], TEXT, PANEL, list, false), gap(8));
         }
         body.addView(fixButton(r), gap(14));
@@ -738,13 +757,24 @@ public class MainActivity extends Activity {
         return c;
     }
 
-    private View finding(Scanner.Finding f, String domain) {
+    private View finding(Scanner.Finding f, Scanner.Result r) {
+        String domain = r.domain;
         LinearLayout c = card();
         c.addView(chip(Scanner.SEV_LABEL[f.sev], f.sev), wrap());
         c.addView(text(f.title, 16, TEXT, true), gap(6));
-        TextView d = text(f.area + " · " + f.detail, 14, MUTED, false);
+        TextView d = text(f.area + " · " + f.shown(), 14, MUTED, false);
         d.setTextIsSelectable(true);
         c.addView(d, gap(4));
+        if (f.locked()) {
+            TextView lead = text("Ako opraviť: " + f.lead(), 14, TEXT, false);
+            lead.setMaxLines(2);
+            lead.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            c.addView(lead, gap(8));
+            String[] g = Texts.guide(f.area);
+            c.addView(blurred(String.join(" ", java.util.Arrays.copyOfRange(g, 2, g.length)), 3), gap(2));
+            c.addView(lockRow(r), gap(10));
+            return c;
+        }
         if (f.fix != null) c.addView(text("Ako opraviť: " + f.fix, 14, TEXT, false), gap(8));
         if (f.recValue != null) {
             String name = f.recName.equals("@") ? "@ (" + domain + ")" : f.recName + " (" + f.recName + "." + domain + ")";
@@ -760,16 +790,105 @@ public class MainActivity extends Activity {
         return c;
     }
 
+    /* ---------- správca: odomkne si návody heslom ---------- */
+    private boolean isAdmin() {
+        return !adminHash.isEmpty() && adminHash.equals(getSharedPreferences("spravca", MODE_PRIVATE).getString("h", ""));
+    }
+
+    private void setAdmin(boolean on) {
+        getSharedPreferences("spravca", MODE_PRIVATE).edit().putString("h", on ? adminHash : "").apply();
+        Scanner.lockGuides = !on;
+        adminLabel.setVisibility(on ? View.VISIBLE : View.GONE);
+        if (last != null && results.getChildCount() > 0) render(last);
+    }
+
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    private void holdForAdmin(View v) {
+        if (adminHash.isEmpty() || Scanner.shodan) return;
+        Runnable ask = this::askAdmin;
+        v.setOnTouchListener((x, e) -> {
+            if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) v.postDelayed(ask, 3000);
+            else if (e.getActionMasked() == android.view.MotionEvent.ACTION_UP || e.getActionMasked() == android.view.MotionEvent.ACTION_CANCEL) v.removeCallbacks(ask);
+            return true;
+        });
+    }
+
+    private void askAdmin() {
+        if (isAdmin() || isFinishing()) return;
+        EditText e = new EditText(this);
+        e.setSingleLine(true);
+        e.setHint("Heslo správcu");
+        e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        FrameLayout f = new FrameLayout(this);
+        f.setPadding(dp(20), dp(8), dp(20), 0);
+        f.addView(e);
+        new AlertDialog.Builder(this).setTitle("Správca").setView(f)
+                .setPositiveButton("Odomknúť", (d, w) -> {
+                    char[] pass = e.getText().toString().trim().toCharArray();
+                    new Thread(() -> {
+                        boolean ok = adminMatches(pass);
+                        runOnUiThread(() -> {
+                            if (isFinishing()) return;
+                            if (ok) setAdmin(true);
+                            Toast.makeText(this, ok ? "Návody sú odomknuté" : "Nesprávne heslo", Toast.LENGTH_LONG).show();
+                        });
+                    }).start();
+                })
+                .setNegativeButton("Zrušiť", null).show();
+    }
+
+    /* v apke je len odtlačok hesla (soľ:PBKDF2), nie heslo */
+    private boolean adminMatches(char[] pass) {
+        if (pass.length == 0) return false;
+        try {
+            String[] p = adminHash.split(":");
+            byte[] salt = p[0].getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+            byte[] h = javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1")
+                    .generateSecret(new javax.crypto.spec.PBEKeySpec(pass, salt, 200000, 160)).getEncoded();
+            StringBuilder s = new StringBuilder();
+            for (byte b : h) s.append(String.format(Locale.ROOT, "%02x", b & 0xff));
+            return s.toString().equals(p[1]);
+        } catch (java.security.GeneralSecurityException | RuntimeException e) {
+            return false;
+        }
+    }
+
+    /* ---------- zamknutý zvyšok postupu ---------- */
+    private View blurred(String s, int lines) {
+        TextView v = text(s, 14, TEXT, false);
+        v.setMaxLines(lines);
+        v.setAlpha(0.75f);
+        v.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+        v.getPaint().setMaskFilter(new android.graphics.BlurMaskFilter(dp(4), android.graphics.BlurMaskFilter.Blur.NORMAL));
+        v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        return v;
+    }
+
+    private View lockRow(Scanner.Result r) {
+        LinearLayout c = row();
+        c.setBackground(box(0xFF1E1638, PURPLE, 10));
+        c.setPadding(dp(12), dp(12), dp(12), dp(12));
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(R.drawable.ic_lock);
+        icon.setColorFilter(LILAC);
+        c.addView(icon, new LinearLayout.LayoutParams(dp(20), dp(20)));
+        TextView t = text("Celý postup máme pripravený. Napíšte nám.", 14, 0xFFDDD6FE, true);
+        t.setPadding(dp(10), 0, 0, 0);
+        c.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        c.setOnClickListener(v -> writeToUs(r));
+        return c;
+    }
+
     /* ---------- Poradíme pri oprave ---------- */
     private View fixButton(Scanner.Result r) {
-        TextView b = button(Scanner.shodan ? "Poradíme pri oprave\nzadarmo" : "Poradíme Vám pri oprave", PURPLE, 0xFFFFFFFF);
+        TextView b = button(Scanner.shodan ? "Poradíme pri oprave\nzadarmo" : "Opravíme to za Vás", PURPLE, 0xFFFFFFFF);
         b.setOnClickListener(v -> writeToUs(r));
         return b;
     }
 
     private void writeToUs(Scanner.Result r) {
         String subject = "RadarC8 – oprava domény " + r.domain;
-        String body = "Dobrý deň,\n\nmám záujem o " + (Scanner.shodan ? "bezplatnú radu pri oprave" : "pomoc pri oprave") + " nálezov pre doménu " + r.domain + " (skóre " + r.score() + " %).\n\nĎakujem";
+        String body = "Dobrý deň,\n\nmám záujem o " + (Scanner.shodan ? "bezplatnú radu pri oprave" : "opravu") + " nálezov pre doménu " + r.domain + " (skóre " + r.score() + " %).\n\nĎakujem";
         Intent mail = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + EMAIL + "?subject=" + Uri.encode(subject) + "&body=" + Uri.encode(body)));
         mail.putExtra(Intent.EXTRA_EMAIL, new String[]{EMAIL});
         mail.putExtra(Intent.EXTRA_SUBJECT, subject);
