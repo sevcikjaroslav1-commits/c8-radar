@@ -63,12 +63,6 @@ public class Scanner {
         }
     }
 
-    public static class Host {
-        public String ip;
-        public final List<Integer> ports = new ArrayList<>();
-        public final List<String> vulns = new ArrayList<>();
-    }
-
     public static class Look {
         public String domain, why;
         public boolean web, mail;
@@ -77,11 +71,15 @@ public class Scanner {
     public static class Result {
         public String domain;
         public final List<Finding> findings = Collections.synchronizedList(new ArrayList<>());
-        public final List<Host> hosts = new ArrayList<>();
+        /* čo web prezradil o svojom softvéri; null = web sa nepodarilo prečítať */
+        public List<String> software;
+        public String webUrl;
         public final List<Look> looks = new ArrayList<>();
         public String spoof;            // yes / partly / no / null = nevieme
-        public boolean portsFailed, lookFailed;
-        final Set<Integer> subPorts = Collections.synchronizedSet(new LinkedHashSet<>());
+        public boolean webFailed, lookFailed;
+        boolean softUnknown;
+        int webBad, webMissing;     // vážnejšie chyby a chýbajúce doplnkové ochrany
+        final List<String> outdated = new ArrayList<>();
         final Set<String> subdomains = Collections.synchronizedSet(new LinkedHashSet<>());
         final Set<String> issuers = Collections.synchronizedSet(new LinkedHashSet<>());
 
@@ -97,20 +95,12 @@ public class Scanner {
             return n;
         }
 
-        public List<Integer> riskyPorts() {
-            Set<Integer> s = new LinkedHashSet<>();
-            for (Host h : hosts) for (int p : h.ports) if (RISKY.containsKey(p)) s.add(p);
-            s.addAll(subPorts);
-            List<Integer> l = new ArrayList<>(s);
-            Collections.sort(l);
-            return l;
-        }
     }
 
     public interface Progress { void step(String key, boolean done); }
 
     public static final String[][] STEPS = {
-            {"exist", "Doména"}, {"ports", "Server"}, {"mail", "E-mail"}, {"dns", "DNS"},
+            {"exist", "Doména"}, {"web", "Web"}, {"mail", "E-mail"}, {"dns", "DNS"},
             {"cert", "Certifikát"}, {"reg", "Expirácia"}, {"look", "Falošné domény"}, {"subs", "Subdomény"}};
 
     public static class ScanException extends Exception {
@@ -123,6 +113,25 @@ public class Scanner {
         final String body;
         Response(int code, String body) { this.code = code; this.body = body; }
         boolean ok() { return code >= 200 && code < 300; }
+    }
+
+    static final String AGENT = "Mozilla/5.0 (compatible; RadarC8; +https://sevcikjaroslav1-commits.github.io/c8-radar/)";
+
+    public static class Page {
+        int code;
+        String url = "", body = "";
+        final Map<String, List<String>> headers = new LinkedHashMap<>();
+
+        void add(String name, String value) {
+            String k = name.toLowerCase(Locale.ROOT);
+            if (!headers.containsKey(k)) headers.put(k, new ArrayList<>());
+            headers.get(k).add(value);
+        }
+
+        String header(String name) {
+            List<String> v = headers.get(name);
+            return v == null ? "" : String.join(", ", v);
+        }
     }
 
     public static class Net {
@@ -149,6 +158,59 @@ public class Scanner {
             } finally {
                 c.disconnect();
             }
+        }
+
+        /** Otvorí jednu stránku ako bežný návštevník. Presmerovanie nenasleduje, vráti ho volajúcemu. */
+        public Page page(String url) throws IOException {
+            URL u = new URL(url);
+            Page p = new Page();
+            p.url = url;
+            if (u.getProtocol().equals("http")) {
+                /* nešifrovanú stránku čítame len preto, aby sme zistili, či web presmeruje na https */
+                try (java.net.Socket s = new java.net.Socket()) {
+                    s.connect(new java.net.InetSocketAddress(u.getHost(), 80), 8000);
+                    s.setSoTimeout(8000);
+                    s.getOutputStream().write(("GET " + (u.getFile().isEmpty() ? "/" : u.getFile()) + " HTTP/1.1\r\nHost: " + u.getHost() + "\r\nUser-Agent: " + AGENT + "\r\nConnection: close\r\n\r\n").getBytes("US-ASCII"));
+                    String raw = read(s.getInputStream(), 65536);
+                    String[] lines = raw.split("\r?\n\r?\n", 2)[0].split("\r?\n");
+                    Matcher m = Pattern.compile("^HTTP/\\S+ (\\d{3})").matcher(lines[0]);
+                    if (!m.find()) throw new IOException("neplatná odpoveď");
+                    p.code = Integer.parseInt(m.group(1));
+                    for (int i = 1; i < lines.length; i++) {
+                        int c = lines[i].indexOf(':');
+                        if (c > 0) p.add(lines[i].substring(0, c), lines[i].substring(c + 1).trim());
+                    }
+                }
+                return p;
+            }
+            HttpURLConnection c = (HttpURLConnection) u.openConnection();
+            c.setConnectTimeout(10000);
+            c.setReadTimeout(12000);
+            c.setInstanceFollowRedirects(false);
+            c.setRequestProperty("User-Agent", AGENT);
+            c.setRequestProperty("Accept", "text/html,*/*;q=0.5");
+            try {
+                p.code = c.getResponseCode();
+                for (Map.Entry<String, List<String>> e : c.getHeaderFields().entrySet())
+                    if (e.getKey() != null) for (String v : e.getValue()) p.add(e.getKey(), v);
+                InputStream in = p.code < 400 ? c.getInputStream() : c.getErrorStream();
+                if (in != null) p.body = read(in, 700_000);
+                return p;
+            } finally {
+                c.disconnect();
+            }
+        }
+
+        private static String read(InputStream in, int max) throws IOException {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[16384];
+            int n;
+            try {
+                while (out.size() < max && (n = in.read(buf)) > 0) out.write(buf, 0, n);
+            } catch (IOException e) {
+                if (out.size() == 0) throw e;
+            }
+            return out.toString("UTF-8");
         }
 
         /** Dátum vypršania certifikátu; SSLException = certifikát nie je dôveryhodný. */
@@ -308,7 +370,7 @@ public class Scanner {
         final Result r = new Result();
         r.domain = domain;
         List<Callable<Void>> jobs = new ArrayList<>();
-        jobs.add(task(r, progress, "ports", () -> checkPorts(r)));
+        jobs.add(task(r, progress, "web", () -> checkWeb(r)));
         jobs.add(task(r, progress, "mail", () -> checkEmail(r)));
         jobs.add(task(r, progress, "dns", () -> checkDns(r)));
         jobs.add(task(r, progress, "cert", () -> checkCerts(r)));
@@ -334,7 +396,7 @@ public class Scanner {
                 c.run();
             } catch (Exception e) {
                 r.findings.add(new Finding(INFO, "Kontrola", "Časť kontroly zlyhala", String.valueOf(e.getMessage())));
-                if (key.equals("ports")) r.portsFailed = true;
+                if (key.equals("web")) r.webFailed = true;
                 if (key.equals("look")) r.lookFailed = true;
             }
             p.step(key, true);
@@ -618,20 +680,7 @@ public class Scanner {
         }
     }
 
-    /* ---------- server ---------- */
-    public static final Map<Integer, Object[]> RISKY = new LinkedHashMap<>();
-
-    static {
-        Object[][] t = {
-                {23, "Telnet", CRIT}, {445, "SMB – zdieľanie súborov Windows", CRIT}, {3389, "RDP – vzdialená plocha Windows", CRIT},
-                {5900, "VNC – vzdialená plocha", CRIT}, {27017, "MongoDB databáza", CRIT}, {6379, "Redis", CRIT},
-                {9200, "Elasticsearch", CRIT}, {2375, "Docker API", CRIT}, {21, "FTP", HIGH}, {139, "NetBIOS", HIGH},
-                {3306, "MySQL databáza", HIGH}, {5432, "PostgreSQL databáza", HIGH}, {1433, "MS SQL databáza", HIGH},
-                {11211, "Memcached", HIGH}, {5985, "WinRM – vzdialená správa Windows", HIGH}, {8291, "MikroTik Winbox", HIGH},
-                {161, "SNMP", MED}, {1723, "PPTP VPN (zastaraná)", MED}};
-        for (Object[] o : t) RISKY.put((Integer) o[0], new Object[]{o[1], o[2]});
-    }
-
+    /* ---------- web: čítame len to, čo ukáže každému návštevníkovi ---------- */
     private static final String KEV = "https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json";
 
     /* zdroj, ktorý práve neodpovedal, skúsime po chvíli ešte raz */
@@ -644,86 +693,219 @@ public class Scanner {
         return net.get(url, ms, null);
     }
 
-    private Host shodan(String ip) throws Exception {
-        Response res = getRetry("https://internetdb.shodan.io/" + ip, 12000);
-        Host h = new Host();
-        h.ip = ip;
-        if (res.code == 404) return h;
-        if (!res.ok()) throw new IOException("HTTP " + res.code);
-        JSONObject j = new JSONObject(res.body);
-        JSONArray p = j.optJSONArray("ports"), v = j.optJSONArray("vulns");
-        for (int i = 0; p != null && i < p.length(); i++) h.ports.add(p.getInt(i));
-        for (int i = 0; v != null && i < v.length(); i++) h.vulns.add(v.getString(i));
-        Collections.sort(h.ports);
-        return h;
+    static class Soft {
+        final String slug, name, version;
+        final boolean distro;      // verzie z Linuxu bývajú opravované aj po konci podpory
+        Soft(String slug, String name, String version, boolean distro) { this.slug = slug; this.name = name; this.version = version; this.distro = distro; }
     }
 
-    private void checkPorts(Result r) throws Exception {
-        Set<String> ips = new LinkedHashSet<>(safe(r.domain, "A"));
-        ips.addAll(safe("www." + r.domain, "A"));
-        List<String> list = new ArrayList<>(ips);
-        Collections.sort(list);
-        if (list.size() > 3) list = list.subList(0, 3);
-        if (list.isEmpty()) {
-            add(r, INFO, "Server", "Doména nemá IP adresu servera", "Kontrolu portov sme preskočili.");
-            return;
+    static List<Soft> detect(Page p) {
+        String head = p.header("server") + " " + p.header("x-powered-by") + " " + p.header("x-generator");
+        String gen = group(p.body, "<meta[^>]+name=[\"']generator[\"'][^>]+content=[\"']([^\"']+)");
+        if (gen == null) gen = group(p.body, "<meta[^>]+content=[\"']([^\"']+)[\"'][^>]+name=[\"']generator[\"']");
+        if (gen == null) gen = "";
+        List<Soft> out = new ArrayList<>();
+        soft(out, "php", "PHP", group(head, "\\bPHP/(\\d+\\.\\d+(?:\\.\\d+)?)"), false);
+        soft(out, "apache-http-server", "Apache", group(head, "\\bApache/(\\d+\\.\\d+(?:\\.\\d+)?)"), true);
+        soft(out, "nginx", "nginx", group(head, "\\bnginx/(\\d+\\.\\d+(?:\\.\\d+)?)"), true);
+        soft(out, "openssl", "OpenSSL", group(head, "\\bOpenSSL/(\\d+\\.\\d+(?:\\.\\d+)?)"), true);
+        soft(out, "iis", "Microsoft IIS", group(head, "\\bMicrosoft-IIS/(\\d+\\.\\d+)"), false);
+        String wp = group(gen, "WordPress (\\d+\\.\\d+(?:\\.\\d+)?)");
+        if (wp == null) wp = group(p.body, "/wp-includes/js/(?:wp-embed|wp-emoji-release)(?:\\.min)?\\.js\\?ver=(\\d+\\.\\d+(?:\\.\\d+)?)");
+        soft(out, "wordpress", "WordPress", wp, false);
+        soft(out, "drupal", "Drupal", group(gen + " " + p.header("x-generator"), "Drupal (\\d+(?:\\.\\d+)*)"), false);
+        soft(out, "joomla", "Joomla", group(gen, "Joomla!? (\\d+\\.\\d+(?:\\.\\d+)?)"), false);
+        String jq = group(p.body, "jquery[-.](\\d+\\.\\d+(?:\\.\\d+)?)(?:\\.slim)?(?:\\.min)?\\.js");
+        if (jq == null) jq = group(p.body, "/jquery/(\\d+\\.\\d+(?:\\.\\d+)?)/jquery(?:\\.slim)?(?:\\.min)?\\.js");
+        if (jq == null) jq = group(p.body, "/jquery(?:\\.min)?\\.js\\?ver=(\\d+\\.\\d+(?:\\.\\d+)?)");
+        soft(out, "jquery", "jQuery", jq, false);
+        return out;
+    }
+
+    private static void soft(List<Soft> out, String slug, String name, String version, boolean distro) {
+        if (version != null) out.add(new Soft(slug, name, version, distro));
+    }
+
+    static int compare(String a, String b) {
+        String[] x = a.split("\\."), y = b.split("\\.");
+        for (int i = 0; i < Math.max(x.length, y.length); i++) {
+            int d = (i < x.length ? Integer.parseInt(x[i]) : 0) - (i < y.length ? Integer.parseInt(y[i]) : 0);
+            if (d != 0) return d;
         }
-        int failed = 0;
-        for (String ip : list) {
-            try {
-                r.hosts.add(shodan(ip));
-            } catch (Exception e) {
-                failed++;
+        return 0;
+    }
+
+    /** 1 = bez podpory, 0 = podporovaná, -1 = nevieme. Údaje: endoflife.date (licencia MIT). */
+    private int outdated(Soft s) {
+        if (s.slug.equals("jquery")) return compare(s.version, "3.5.0") < 0 ? 1 : 0;
+        if (s.slug.equals("iis")) return compare(s.version, "10.0") < 0 ? 1 : 0;
+        try {
+            Response r = getRetry("https://endoflife.date/api/" + s.slug + ".json", 12000);
+            if (!r.ok()) return -1;
+            JSONArray a = new JSONArray(r.body);
+            JSONObject best = null;
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.getJSONObject(i);
+                String c = o.optString("cycle");
+                if ((s.version.equals(c) || s.version.startsWith(c + ".")) && (best == null || c.length() > best.optString("cycle").length())) best = o;
             }
+            if (best == null) return -1;
+            Object eol = best.opt("eol");
+            if (eol instanceof Boolean) return (Boolean) eol ? 1 : 0;
+            return parseDate(String.valueOf(eol)) < System.currentTimeMillis() ? 1 : 0;
+        } catch (Exception e) {
+            return -1;
         }
-        r.portsFailed = failed > 0;
-        if (failed == list.size()) {
-            add(r, INFO, "Server", "Kontrola portov je teraz nedostupná", "Zdroj Shodan InternetDB neodpovedal. Skúste to znova neskôr.");
-            return;
-        }
-        Set<Integer> seen = new LinkedHashSet<>();
-        Set<String> vulns = new LinkedHashSet<>();
-        for (Host h : r.hosts) {
-            vulns.addAll(h.vulns);
-            for (int p : h.ports) {
-                Object[] risk = RISKY.get(p);
-                if (risk == null || !seen.add(p)) continue;
-                r.findings.add(new Finding((Integer) risk[1], "Server", "Port " + p + " (" + risk[0] + ") je otvorený do internetu",
-                        "IP " + h.ip + ". Útočníci takéto služby automaticky skúšajú – hádajú heslá a zneužívajú chyby.")
-                        .fix("Zatvorte port vo firewalle alebo ho sprístupnite len cez VPN. Pri zdieľanom hostingu sa obráťte na poskytovateľa."));
-            }
-        }
-        if (!vulns.isEmpty()) {
-            int n = vulns.size();
-            r.findings.add(new Finding(n >= 10 ? CRIT : HIGH, "Server", "Server má " + n + " " + plural(n, "známu zraniteľnosť", "známe zraniteľnosti", "známych zraniteľností") + " (CVE)",
-                    "Zistené podľa verzie softvéru, ktorú server o sebe prezrádza – môže ísť aj o falošný poplach, ak je softvér záplatovaný. Zoznam je nižšie.")
-                    .fix("Aktualizujte softvér servera. Pri hostingu pošlite tento report poskytovateľovi."));
-            try {
-                Response res = getRetry(KEV, 15000);
-                if (!res.ok()) throw new IOException("HTTP " + res.code);
-                JSONArray a = new JSONObject(res.body).getJSONArray("vulnerabilities");
-                List<String> hit = new ArrayList<>();
-                for (int i = 0; i < a.length(); i++) {
-                    JSONObject v = a.getJSONObject(i);
-                    if (vulns.contains(v.optString("cveID")))
-                        hit.add(v.optString("cveID") + " (" + v.optString("vendorProject") + " " + v.optString("product") + ")");
+    }
+
+    private static final String[][] KEV_NAMES = {{"php", "^php( group)?$", "^php$"}, {"apache-http-server", "^apache$", "http server"}, {"wordpress", "^wordpress$", "."}, {"drupal", "^drupal$", "."},
+            {"joomla", "^joomla", "."}, {"iis", "^microsoft$", "internet information services"}, {"openssl", "^openssl$", "."}, {"nginx", "^(nginx|f5)$", "nginx"}, {"jquery", "^jquery$", "."}};
+
+    /* chyby tohto softvéru, ktoré útočníci naozaj zneužili (CISA KEV, voľné dielo) */
+    private String exploited(JSONArray kev, Soft s) {
+        List<String> hit = new ArrayList<>();
+        for (String[] k : KEV_NAMES)
+            if (k[0].equals(s.slug))
+                for (int i = kev.length() - 1; i >= 0; i--) {
+                    JSONObject v = kev.optJSONObject(i);
+                    if (v != null && has(v.optString("vendorProject").trim(), k[1]) && has(v.optString("product").trim(), k[2])) hit.add(v.optString("cveID"));
                 }
-                int k = hit.size();
-                if (k > 0)
-                    r.findings.add(new Finding(CRIT, "Server", k == 1 ? "Možná zraniteľnosť, ktorú útočníci zneužívajú" : "Možné zraniteľnosti, ktoré útočníci zneužívajú (" + k + ")",
-                            "Zistené nepriamo podľa verzie softvéru, preto to nemusí platiť. Nech to overí správca. Podľa zoznamu CISA KEV: "
-                                    + String.join(", ", hit.subList(0, Math.min(8, k))) + (k > 8 ? " a ďalších " + (k - 8) : "") + ".")
-                            .fix("Čo najskôr overte verziu uvedeného softvéru. Ak je stará, aktualizujte ju."));
-            } catch (Exception e) {
-                add(r, INFO, "Server", "Zoznam zneužívaných zraniteľností je nedostupný", "Nevedeli sme overiť, či sa niektorá z nájdených zraniteľností práve zneužíva.");
+        Collections.sort(hit, Collections.reverseOrder());
+        return hit.isEmpty() ? "" : " Pri tomto softvéri už útočníci zneužili napríklad " + String.join(", ", hit.subList(0, Math.min(3, hit.size()))) + ". Či sa to týka vašej verzie, musí overiť správca.";
+    }
+
+    private static String host(String url) {
+        try {
+            return new URL(url).getHost().toLowerCase(Locale.ROOT);
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /* ide po presmerovaniach ako prehliadač, najviac päťkrát */
+    private Page open(String url) throws IOException {
+        Page p = null;
+        for (int i = 0; i < 6; i++) {
+            p = net.page(url);
+            String to = p.header("location");
+            if (p.code < 300 || p.code >= 400 || to.isEmpty()) return p;
+            url = new URL(new URL(url), to).toString();
+            if (!url.startsWith("https://")) { p.url = url; return p; }
+        }
+        return p;
+    }
+
+    private void checkWeb(Result r) throws Exception {
+        String domain = r.domain;
+        Page p = null;
+        for (String h : new String[]{domain, "www." + domain}) {
+            try {
+                p = open("https://" + h + "/");
+                if (p.code >= 200 && p.code < 300) break;
+            } catch (IOException ignored) { }
+        }
+        if (p == null) {
+            r.webFailed = true;
+            add(r, INFO, "Web", "Web sa nepodarilo otvoriť", "Na adrese sme cez HTTPS nenašli stránku. Doména možná nemá web.");
+            return;
+        }
+        r.webUrl = p.url;
+        if (p.url.startsWith("http://")) {
+            r.webBad++;
+            r.findings.add(new Finding(MED, "Web", "Web presmeruje na nešifrovanú stránku", "Zo zabezpečenej adresy pošle návštevníka na " + p.url + ". V cudzej Wi-Fi sa dá taká stránka odpočúvať alebo zmeniť.")
+                    .fix("Na hostingu zapnite HTTPS pre celý web a presmerujte naň aj túto adresu."));
+            return;
+        }
+        if (p.code < 200 || p.code >= 300) {
+            r.webFailed = true;
+            add(r, INFO, "Web", "Web nám svoju stránku neukázal", "Odpovedal kódom " + p.code + ". Často ide o ochranu proti robotom, čo je v poriadku. Stránku sme preto nevedeli prečítať.");
+            return;
+        }
+        String to = host(p.url), where = to.equals(domain) || to.endsWith("." + domain) ? "" : " Doména presmeruje na " + to + ", kontrolovali sme túto stránku.";
+
+        /* 1. prechod z http na https */
+        try {
+            Page h = net.page("http://" + domain + "/");
+            String loc = h.header("location").toLowerCase(Locale.ROOT);
+            for (int i = 0; i < 3 && h.code >= 300 && h.code < 400 && loc.startsWith("http://"); i++) {
+                h = net.page(h.header("location"));
+                loc = h.header("location").toLowerCase(Locale.ROOT);
             }
+            if (h.code >= 300 && h.code < 400 && loc.startsWith("https://")) add(r, OK, "Web", "Web presmeruje na zabezpečené HTTPS", "Kto zadá adresu bez https, dostane sa na šifrovanú stránku.");
+            else if (h.code >= 200 && h.code < 300) {
+                r.findings.add(new Finding(MED, "Web", "Web funguje aj bez šifrovania (HTTP)", "Kto otvorí adresu bez https, ostane na nešifrovanej stránke. V cudzej Wi-Fi sa dá taká stránka odpočúvať alebo zmeniť.")
+                        .fix("Zapnite na hostingu presmerovanie z HTTP na HTTPS, často je to jedno tlačidlo."));
+                r.webBad++;
+            }
+        } catch (IOException ignored) {
+            /* port 80 je zatvorený: nešifrovaná stránka neexistuje */
         }
-        if (seen.isEmpty() && vulns.isEmpty()) {
-            Set<Integer> ports = new LinkedHashSet<>();
-            for (Host h : r.hosts) ports.addAll(h.ports);
-            add(r, OK, "Server", "Žiadne rizikové porty ani známe zraniteľnosti",
-                    ports.isEmpty() ? "Verejná databáza o serveri nemá žiadne záznamy." : "Otvorené porty: " + ports.toString().replaceAll("[\\[\\]]", ""));
+
+        /* 2. ochrany, ktoré web posiela prehliadaču */
+        String csp = p.header("content-security-policy");
+        if (p.header("strict-transport-security").isEmpty()) {
+            r.findings.add(new Finding(LOW, "Web", "Chýba ochrana HSTS", "Prehliadač si nepamätá, že má na web chodiť vždy šifrovane." + where)
+                    .fix("Až keď celý web spoľahlivo funguje cez HTTPS, pridajte hlavičku Strict-Transport-Security, najprv s krátkou platnosťou."));
+            r.webMissing++;
         }
+        List<String> miss = new ArrayList<>();
+        if (csp.isEmpty()) miss.add("Content-Security-Policy (bráni vloženiu cudzieho kódu)");
+        if (p.header("x-frame-options").isEmpty() && !has(csp, "frame-ancestors")) miss.add("X-Frame-Options (bráni podvrhnutiu stránky v cudzom okne)");
+        if (!has(p.header("x-content-type-options"), "nosniff")) miss.add("X-Content-Type-Options (bráni zámene typu súboru)");
+        if (!miss.isEmpty()) {
+            r.findings.add(new Finding(LOW, "Web", "Chýbajú doplnkové ochrany webu (" + miss.size() + " z 3)", String.join(", ", miss) + "." + where)
+                    .fix("Pridajte tieto hlavičky na serveri alebo cez Cloudflare. Content-Security-Policy najprv vyskúšajte, zlé nastavenie môže pokaziť časti webu."));
+            r.webMissing++;
+        } else if (!p.header("strict-transport-security").isEmpty()) add(r, OK, "Web", "Web má nastavené doplnkové ochrany", "Posiela prehliadaču HSTS, CSP aj ochranu proti podvrhnutiu." + where);
+
+        /* 3. prihlasovacie cookies */
+        List<String> weak = new ArrayList<>();
+        List<String> cookies = p.headers.get("set-cookie");
+        if (cookies != null) for (String c : cookies) {
+            String n = c.split("=", 2)[0].trim();
+            if (has(n, "sess|sid$|auth|token|login") && !has(n, "csrf|xsrf") && (!has(c, ";\\s*secure") || !has(c, ";\\s*httponly")) && !weak.contains(n)) weak.add(n);
+        }
+        if (!weak.isEmpty()) {
+            r.findings.add(new Finding(LOW, "Web", "Prihlasovacie cookies sú slabšie chránené", "Cookie " + String.join(", ", weak) + " nemá príznak Secure alebo HttpOnly. Útočník ju môže ľahšie ukradnúť a prihlásiť sa namiesto používateľa.")
+                    .fix("V nastavení webu zapnite pre cookies príznaky Secure a HttpOnly."));
+            r.webMissing++;
+        }
+
+        /* 4. nezabezpečený obsah na šifrovanej stránke */
+        if (has(p.body, "<form[^>]+action=[\"']http://")) {
+            r.findings.add(new Finding(HIGH, "Web", "Formulár odosiela údaje bez šifrovania", "Na stránke je formulár, ktorý posiela vyplnené údaje cez obyčajné HTTP.").fix("Zmeňte adresu formulára na https."));
+            r.webBad++;
+        }
+        if (has(p.body, "<(script|iframe)[^>]+src=[\"']http://")) {
+            r.findings.add(new Finding(MED, "Web", "Stránka načítava časť obsahu bez šifrovania", "Skript alebo vložená stránka sa sťahuje cez HTTP. Prehliadač ju môže zablokovať a útočník zmeniť.").fix("Zmeňte odkazy na https."));
+            r.webBad++;
+        }
+
+        /* 5. softvér a jeho verzia */
+        List<Soft> soft = detect(p);
+        r.software = new ArrayList<>();
+        JSONArray kev = null;
+        for (Soft s : soft) {
+            int old = outdated(s);
+            r.software.add(s.name + " " + s.version + (old == 1 ? " – zastarané" : old == 0 ? " – podporované" : " – podpora neoverená"));
+            if (old == -1) { r.softUnknown = true; continue; }
+            if (old == 0) continue;
+            if (kev == null) {
+                kev = new JSONArray();
+                try {
+                    Response res = getRetry(KEV, 15000);
+                    if (res.ok()) kev = new JSONObject(res.body).getJSONArray("vulnerabilities");
+                } catch (Exception ignored) { }
+            }
+            boolean jq = s.slug.equals("jquery");
+            r.outdated.add(s.name + " " + s.version);
+            r.findings.add(new Finding(jq ? LOW : s.distro ? MED : HIGH, "Web", "Web zrejme používa zastaraný " + s.name + " " + s.version,
+                    (jq ? "Verzie staršie ako 3.5.0 majú známe chyby, cez ktoré sa dá za určitých okolností vložiť cudzí kód." : "Táto verzia už nedostáva bezpečnostné opravy od výrobcu."
+                            + (s.distro ? " Ak ju opravuje poskytovateľ systému (napríklad Ubuntu alebo Debian), môže byť v poriadku." : " Niektoré hostingy ju opravujú samy."))
+                            + exploited(kev, s) + where)
+                    .fix(jq ? "Aktualizujte jQuery alebo tému a pluginy, ktoré ho prinášajú. Najprv to vyskúšajte na kópii webu." : "Aktualizujte na podporovanú verziu. Najprv si spravte zálohu a overte, že s ňou web funguje."));
+        }
+        if (!soft.isEmpty() && r.outdated.isEmpty() && !r.softUnknown) add(r, OK, "Web", "Viditeľný softvér je podporovaný", String.join(", ", r.software) + ".");
     }
 
     /* ---------- podobné domény ---------- */
@@ -853,24 +1035,6 @@ public class Scanner {
                     String.join(", ", old.subList(0, Math.min(8, old.size()))) + (old.size() > 8 ? "…" : "") + ". Zistené len podľa názvu, môžu byť v poriadku. Testovacie, staré a administračné adresy bývajú slabšie chránené.")
                     .fix("Overte, či ich ešte potrebujete. Nepotrebné vypnite a zmažte z DNS, ostatné aktualizujte a chráňte silným heslom a dvojfaktorom."));
 
-        Set<String> mainIps = new LinkedHashSet<>();
-        for (Host h : r.hosts) mainIps.add(h.ip);
-        Map<String, String> others = new LinkedHashMap<>();
-        for (Sub s : alive)
-            for (String ip : s.ips)
-                if (!mainIps.contains(ip) && !ip.matches("(10\\.|127\\.|192\\.168\\.|172\\.(1[6-9]|2\\d|3[01])\\.).*") && !others.containsKey(ip) && others.size() < 5)
-                    others.put(ip, s.name);
-        for (Map.Entry<String, String> o : others.entrySet()) {
-            try {
-                List<Integer> bad = new ArrayList<>();
-                for (int p : shodan(o.getKey()).ports) if (RISKY.containsKey(p)) bad.add(p);
-                if (bad.isEmpty()) continue;
-                r.subPorts.addAll(bad);
-                r.findings.add(new Finding(HIGH, "Subdomény", o.getValue() + ": rizikové porty " + bad.toString().replaceAll("[\\[\\]]", ""),
-                        "Subdoména beží na inom serveri (IP " + o.getKey() + ") a má do internetu otvorené služby, ktoré útočníci skúšajú.")
-                        .fix("Porty zatvorte alebo sa obráťte na správcu servera."));
-            } catch (Exception ignored) { }
-        }
         if (orphans == 0 && old.isEmpty())
             add(r, OK, "Subdomény", "Nenašli sme zabudnuté ani osirelé subdomény", "Skontrolovaných adries: " + jobs.size() + ". Subdomény s neobvyklým názvom sa nemuseli nájsť.");
     }
@@ -894,11 +1058,11 @@ public class Scanner {
         else if (r.spoof.equals("partly")) a.add(new Answer(q1, "ČIASTOČNE", HIGH, "Ochrana je nastavená len čiastočne. Niektoré podvodné e-maily vo vašom mene môžu stále prejsť, napríklad falošná faktúra zákazníkovi."));
         else a.add(new Answer(q1, "NIE", OK, "E-maily, ktoré sa falošne tvária ako z vašej adresy, majú príjemcovia zahodiť alebo dať do spamu."));
 
-        String q2 = "Sú na serveri otvorené rizikové služby?";
-        List<Integer> ports = r.riskyPorts();
-        if (!ports.isEmpty()) a.add(new Answer(q2, "ÁNO", CRIT, "Niektoré „dvere“ do servera sú otvorené pre celý internet (porty " + ports.toString().replaceAll("[\\[\\]]", "") + "). Útočník cez ne môže skúšať heslá, a ak uspeje, ukradnúť údaje, zašifrovať ich a žiadať výkupné, alebo vyradiť web."));
-        else if (r.hosts.isEmpty() || r.portsFailed) a.add(unknown(q2));
-        else a.add(new Answer(q2, "NENAŠLI", OK, "Vo verejnej databáze nevidno otvorené rizikové služby. Údaje môžu byť niekoľko dní staré."));
+        String q2 = "Chýbajú webu základné ochrany?";
+        if (r.webFailed) a.add(unknown(q2));
+        else if (r.webBad > 0) a.add(new Answer(q2, "ÁNO", HIGH, "Časť webu funguje bez šifrovania. V cudzej Wi-Fi môže niekto stránku odpočúvať alebo návštevníkovi podstrčiť falošnú."));
+        else if (r.webMissing > 0) a.add(new Answer(q2, "ČIASTOČNE", LOW, "Web je šifrovaný, ale neposiela prehliadaču všetky ochrany. Útočník má o niečo ľahšiu cestu, napríklad pri podvrhnutí stránky."));
+        else a.add(new Answer(q2, "NIE", OK, "Web je šifrovaný a posiela prehliadaču aj doplnkové ochrany."));
 
         String q3 = "Existujú domény podobné vašej?";
         int mail = 0;
@@ -908,11 +1072,12 @@ public class Scanner {
         else if (r.lookFailed) a.add(unknown(q3));
         else a.add(new Answer(q3, "NENAŠLI", OK, "Z bežných napodobenín vášho názvu sme nenašli zaregistrovanú žiadnu."));
 
-        boolean exploited = false, orphan = false, old = false, subsOk = false, certOk = false, regOk = false;
+        int softSev = INFO;
+        boolean orphan = false, old = false, subsOk = false, certOk = false, regOk = false;
         int worst = OK;
         StringBuilder expiry = new StringBuilder();
         for (Finding f : r.findings) {
-            if (f.area.equals("Server") && f.sev == CRIT && f.title.contains("zneužívajú")) exploited = true;
+            if (f.title.startsWith("Web zrejme používa zastaraný")) softSev = Math.min(softSev, f.sev);
             if (f.area.equals("Subdomény")) {
                 if (f.title.startsWith("Osirelá")) orphan = true;
                 if (f.title.contains("zabudnutá")) old = true;
@@ -925,13 +1090,12 @@ public class Scanner {
                 expiry.append(f.title).append(". ");
             }
         }
-        String q4 = "Má server známe bezpečnostné chyby?";
-        Set<String> cves = new LinkedHashSet<>();
-        for (Host h : r.hosts) cves.addAll(h.vulns);
-        if (exploited) a.add(new Answer(q4, "MOŽNO", CRIT, "Podľa verzie softvéru môže mať server chybu, ktorú útočníci práve zneužívajú. Cez takú chybu sa dá dostať dnu aj bez hesla. Nech to čo najskôr overí správca."));
-        else if (!cves.isEmpty()) a.add(new Answer(q4, "MOŽNO", HIGH, "Podľa verzie softvéru môže mať server známe chyby (" + cves.size() + "). Ak nie je aktualizovaný, útočník ich môže využiť na prienik. Nech to overí správca."));
-        else if (r.hosts.isEmpty() || r.portsFailed) a.add(unknown(q4));
-        else a.add(new Answer(q4, "NENAŠLI", OK, "Vo verejnej databáze nie sú pri serveri zapísané žiadne známe chyby. Aj tak ho pravidelne aktualizujte."));
+        String q4 = "Beží web na zastaranom softvéri?";
+        if (r.webFailed || r.software == null) a.add(unknown(q4));
+        else if (!r.outdated.isEmpty()) a.add(new Answer(q4, "MOŽNO", softSev, "Web prezrádza staršiu verziu: " + String.join(", ", r.outdated) + ". Do zastaraného softvéru sa útočníci dostávajú najľahšie. Nech to overí správca."));
+        else if (r.software.isEmpty()) a.add(new Answer(q4, "NEVIDNO", INFO, "Web svoj softvér a verziu neukazuje, čo je správne. Či je aktuálny, si overte u správcu."));
+        else if (r.softUnknown) a.add(unknown(q4));
+        else a.add(new Answer(q4, "NIE", OK, "Softvér, ktorý web ukazuje, má ešte podporu výrobcu: " + String.join(", ", r.software) + "."));
 
         String q5 = "Dajú sa zneužiť zabudnuté adresy vášho webu?";
         if (orphan) a.add(new Answer(q5, "ÁNO", HIGH, "Adresa pod vašou doménou ukazuje na službu, ktorá už neexistuje. Ak ju obsadí podvodník, môže na nej zobraziť falošnú prihlasovaciu stránku pod vaším menom."));
