@@ -173,6 +173,9 @@ public class MainActivity extends Activity {
         footer.setGravity(Gravity.CENTER);
         root.addView(footer, gap(24));
         root.addView(termsLink("Podmienky používania"), gap(0));
+        TextView privacy = termsLink("Ochrana súkromia");
+        privacy.setOnClickListener(v -> showText("Ochrana súkromia", Texts.PRIVACY_DATE, Texts.PRIVACY));
+        root.addView(privacy, gap(0));
 
         FrameLayout pages = new FrameLayout(this);
         pages.addView(scroll);
@@ -789,20 +792,20 @@ public class MainActivity extends Activity {
         t.setPadding(dp(12), dp(14), dp(12), dp(14));
         t.setClickable(true);
         t.setFocusable(true);
-        t.setOnClickListener(v -> showTerms());
+        t.setOnClickListener(v -> showText("Podmienky používania", Texts.TERMS_DATE, Texts.TERMS));
         return t;
     }
 
-    private void showTerms() {
+    private void showText(String head, String date, String[][] rows) {
         Dialog d = new Dialog(this);
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout box = column();
         box.setBackground(box(PANEL, LINE, 16));
         box.setPadding(dp(18), dp(18), dp(18), dp(14));
-        box.addView(title("Podmienky používania", 21, TEXT));
+        box.addView(title(head, 21, TEXT));
         LinearLayout list = column();
-        list.addView(text(Texts.TERMS_DATE, 13, MUTED, false), gap(2));
-        for (String[] t : Texts.TERMS) {
+        list.addView(text(date, 13, MUTED, false), gap(2));
+        for (String[] t : rows) {
             list.addView(text(t[0], 16, TEXT, true), gap(16));
             list.addView(text(Texts.sources(t[1]), 14, 0xFFCBD5E1, false), gap(4));
         }

@@ -2,13 +2,25 @@ plugins { id 'com.android.application' }
 android {
   namespace 'sk.vespal.c8radar'
   compileSdk 36
-  defaultConfig { applicationId 'sk.vespal.c8radar'; minSdk 24; targetSdk 36; versionCode 39; versionName '3.26'
+  defaultConfig { applicationId 'sk.vespal.c8radar'; minSdk 24; targetSdk 36; versionCode 40; versionName '3.27'
     // gradle -Pshodan=false zostaví verziu bez Shodanu, dá sa nainštalovať vedľa bežnej
     boolean withShodan = !'false'.equals(project.findProperty('shodan'))
-    if (!withShodan) { applicationIdSuffix '.bez' }
+    // -Pplay=true: vydanie pre Google Play. Označenie sa po vydaní už nesmie zmeniť.
+    boolean play = 'true'.equals(project.findProperty('play'))
+    if (play && withShodan) throw new GradleException('Na Google Play ide len verzia bez Shodanu')
+    if (play) { applicationId 'sk.vespal.radarc8' } else if (!withShodan) { applicationIdSuffix '.bez' }
     resValue 'bool', 'shodan', String.valueOf(withShodan)
     resValue 'string', 'app_name', withShodan ? 'RadarC7S' : 'RadarC8'
   }
   buildFeatures { resValues true }
+  signingConfigs {
+    release {
+      if (System.getenv('RC8_KEYSTORE')) {
+        storeFile file(System.getenv('RC8_KEYSTORE')); storePassword System.getenv('RC8_KEYSTORE_PASSWORD')
+        keyAlias System.getenv('RC8_KEY_ALIAS'); keyPassword System.getenv('RC8_KEY_PASSWORD')
+      }
+    }
+  }
+  buildTypes { release { if (System.getenv('RC8_KEYSTORE')) signingConfig signingConfigs.release } }
   compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

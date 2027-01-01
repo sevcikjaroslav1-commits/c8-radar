@@ -108,8 +108,20 @@ final class Texts {
             {"7. Dostupnosť a zmeny", "Nástroj poskytujeme zadarmo a bez záruky, že bude vždy dostupný. Podmienky môžeme zmeniť, platí znenie zverejnené na stránke RadarC8."},
             {"8. Kontakt", "Otázky alebo žiadosť o súhlas pošlite na radarc8security@gmail.com."}};
 
+    /* rovnaké znenie ako sukromie.html na stránke */
+    static final String PRIVACY_DATE = "Platia od 1. 1. 2027.";
+    static final String[][] PRIVACY = {
+            {"V skratke", "RadarC8 nemá prihlásenie, reklamy ani analytiku. Prevádzkuje ho VESPAL s. r. o., Horné Vestenice, Slovensko, a z aplikácie nedostáva žiadne údaje, kým nám sami nenapíšete."},
+            {"Kontrola domény", "Názov domény, ktorú zadáte, pošle aplikácia verejným službám, aby zistila výsledok: Google DNS a Cloudflare DNS, registrom domén a adries (rdap.org, RIPE a príslušný register). Otvorí aj verejnú stránku tejto domény. Verziu nájdeného softvéru porovná so službami endoflife.date, CISA (cez GitHub) a NVD. Tieto služby pri tom technicky vidia vašu IP adresu a majú vlastné pravidlá. My doménu ani výsledok neukladáme."},
+            {"Moja sieť", "Hľadanie zariadení v domácej sieti spúšťate sami a prebieha len medzi telefónom a vašou sieťou. Zoznam zariadení ani názvy, ktoré im dáte, z telefónu neodosielame. Používajte ho len na vlastnej sieti alebo so súhlasom majiteľa."},
+            {"Čo ostáva v telefóne", "Názvy a označenia zariadení vo vašej sieti a posledný vytvorený report. Odinštalovaním aplikácie sa vymažú."},
+            {"Report", "Report sa vytvorí v telefóne. Komu ho pošlete alebo kde ho vytlačíte, rozhodujete vy."},
+            {"Keď nám napíšete", "Tlačidlo Poradíme Vám pri oprave otvorí vašu e-mailovú aplikáciu. Správu odošlete sami. Vašu adresu a text použijeme len na odpoveď a vybavenie vašej žiadosti. Ak chcete správu vymazať, napíšte nám."},
+            {"Povolenia", "Aplikácia používa len prístup na internet a informáciu o pripojení k sieti. Polohu, kontakty, fotky ani súbory nečíta."},
+            {"Vaše práva a kontakt", "Môžete nás požiadať o prístup k údajom, ktoré ste nám poslali e-mailom, o ich opravu alebo vymazanie, a podať sťažnosť Úradu na ochranu osobných údajov SR. Kontakt: radarc8security@gmail.com."}};
+
     /* text podľa toho, či verzia používa Shodan */
     static String sources(String s) {
-        return Scanner.shodan ? s : s.replace(", crt.sh", "").replace(", Shodan InternetDB", "").replace("CISA KEV", "CISA KEV, NVD").replace("niektoré povoľujú len nekomerčné použitie.", "niektoré povoľujú len nekomerčné použitie. This product uses data from the NVD API but is not endorsed or certified by the NVD.").replace("verejnú úvodnú stránku domény", "verejnú úvodnú stránku domény a jej verejných adries");
+        return Scanner.shodan ? s.replace("endoflife.date, CISA (cez GitHub) a NVD", "endoflife.date a CISA (cez GitHub), adresu servera so Shodan InternetDB a názov domény s crt.sh") : s.replace(", crt.sh", "").replace(", Shodan InternetDB", "").replace("CISA KEV", "CISA KEV, NVD").replace("niektoré povoľujú len nekomerčné použitie.", "niektoré povoľujú len nekomerčné použitie. This product uses data from the NVD API but is not endorsed or certified by the NVD.").replace("verejnú úvodnú stránku domény", "verejnú úvodnú stránku domény a jej verejných adries");
     }
 }
