@@ -110,6 +110,6 @@ final class Texts {
 
     /* text podľa toho, či verzia používa Shodan */
     static String sources(String s) {
-        return Scanner.shodan ? s : s.replace(", Shodan InternetDB", "").replace("verejnú úvodnú stránku domény", "verejnú úvodnú stránku domény a jej verejných adries");
+        return Scanner.shodan ? s : s.replace(", crt.sh", "").replace(", Shodan InternetDB", "").replace("verejnú úvodnú stránku domény", "verejnú úvodnú stránku domény a jej verejných adries");
     }
 }

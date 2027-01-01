@@ -239,6 +239,26 @@ public class Scanner {
             return out.toString("UTF-8");
         }
 
+        /** Certifikát webu: {vydavateľ, adresa, adresa, …} tak, ako ho server ukáže každému návštevníkovi. */
+        public List<String> certNames(String host) throws Exception {
+            HttpsURLConnection c = (HttpsURLConnection) new URL("https://" + host + "/").openConnection();
+            c.setConnectTimeout(10000);
+            c.setReadTimeout(10000);
+            c.setInstanceFollowRedirects(false);
+            c.setRequestMethod("HEAD");
+            try {
+                c.connect();
+                X509Certificate x = (X509Certificate) c.getServerCertificates()[0];
+                List<String> out = new ArrayList<>();
+                out.add(x.getIssuerX500Principal().getName());
+                if (x.getSubjectAlternativeNames() != null)
+                    for (List<?> n : x.getSubjectAlternativeNames()) if (Integer.valueOf(2).equals(n.get(0))) out.add(String.valueOf(n.get(1)));
+                return out;
+            } finally {
+                c.disconnect();
+            }
+        }
+
         /** Dátum vypršania certifikátu; SSLException = certifikát nie je dôveryhodný. */
         public Date certExpiry(String host) throws IOException {
             HttpsURLConnection c = (HttpsURLConnection) new URL("https://" + host + "/").openConnection();
@@ -483,7 +503,9 @@ public class Scanner {
         all = txt(domain);
         List<String> spf = new ArrayList<>();
         for (String t : all) if (has(t, "^v=spf1\\b")) spf.add(t);
+        if (!shodan) for (String t : spf) for (String x : t.split("\\s+")) known(r, x.replaceFirst("(?i)^[-~?+]?(a|mx|include|redirect)[:=]", "").replaceFirst("/\\d+$", ""));
         r.mx.addAll(mx);
+        if (!shodan) for (String m : mx) known(r, m.replaceFirst("^\\s*\\d+\\s+", ""));
         boolean hasMail = !mx.isEmpty();
         String spfState = "";
 
@@ -654,9 +676,27 @@ public class Scanner {
         return n == 1 ? one : n >= 2 && n <= 4 ? few : many;
     }
 
+    /* adresa firmy, ktorú sama zverejňuje (certifikát, odkazy na webe, pošta) */
+    private static void known(Result r, String host) {
+        String h = host.trim().toLowerCase(Locale.ROOT).replaceFirst("\\.$", "");
+        if (h.endsWith("." + r.domain) && h.matches("[a-z0-9_.-]+")) r.subdomains.add(h);
+    }
+
     private void checkCerts(Result r) {
         String domain = r.domain;
         boolean listed = false;
+        /* bez Shodanu nepoužívame ani crt.sh; adresy a vydavateľa prečítame z certifikátu webu */
+        if (!shodan) {
+            listed = true;
+            for (String host : new String[]{domain, "www." + domain}) {
+                try {
+                    List<String> names = net.certNames(host);
+                    for (String[] is : ISSUERS) if (has(names.get(0), is[0])) r.issuers.add(is[1]);
+                    for (String n : names.subList(1, names.size())) known(r, n);
+                    break;
+                } catch (Exception ignored) { }
+            }
+        } else
         /* crt.sh: zoznam subdomén a vydavateľov; býva preťažený, bez neho sa zaobídeme */
         try {
             Response res = net.get("https://crt.sh/?q=" + URLEncoder.encode(domain, "UTF-8") + "&output=json&exclude=expired", 25000, null);
@@ -983,6 +1023,10 @@ public class Scanner {
             add(r, INFO, "Web", "Web nám svoju stránku neukázal", "Odpovedal kódom " + p.code + ". Často ide o ochranu proti robotom, čo je v poriadku. Stránku sme preto nevedeli prečítať.");
             return;
         }
+        if (!shodan) {
+            Matcher link = Pattern.compile("//([a-z0-9-]+(?:\\.[a-z0-9-]+)*\\." + Pattern.quote(domain) + ")(?![a-z0-9.-])", Pattern.CASE_INSENSITIVE).matcher(p.body);
+            for (int i = 0; i < 200 && link.find(); i++) known(r, link.group(1));
+        }
         String to = host(p.url), where = to.equals(domain) || to.endsWith("." + domain) ? "" : " Doména presmeruje na " + to + ", kontrolovali sme túto stránku.";
 
         /* 1. prechod z http na https */
@@ -1151,10 +1195,10 @@ public class Scanner {
         Collections.sort(sorted);
         names = new LinkedHashSet<>(sorted);
         boolean wildcard = !safe("x" + Long.toString(System.nanoTime(), 36) + "." + domain, "A").isEmpty();
-        if (!wildcard) for (String c : (shodan ? COMMON : COMMON + " " + SERVICE_NAMES).split(" ")) names.add(c + "." + domain);
+        if (!wildcard) for (String c : (shodan ? COMMON : COMMON + " " + SERVICE_NAMES + " " + MORE_NAMES).split(" ")) names.add(c + "." + domain);
         List<Callable<Sub>> jobs = new ArrayList<>();
         for (String name : names) {
-            if (jobs.size() >= (shodan ? 80 : 120)) break;
+            if (jobs.size() >= (shodan ? 80 : 300)) break;
             jobs.add(() -> {
                 Sub s = new Sub();
                 s.name = name;
@@ -1173,7 +1217,7 @@ public class Scanner {
         int failed = 0, orphans = 0;
         List<Sub> alive = new ArrayList<>();
         List<String> old = new ArrayList<>();
-        for (Sub s : parallel(8, jobs)) {
+        for (Sub s : parallel(shodan ? 8 : 16, jobs)) {
             if (s == null || s.failed) { failed++; continue; }
             if (s.orphan) {
                 orphans++;
@@ -1397,6 +1441,9 @@ public class Scanner {
             {"router|mikrotik|fw|firewall|gw|gateway", "router alebo firewall"}, {"kamera|kamery|cam|camera|nvr|dvr", "kamery"},
             {"proxmox|esxi|vcenter|idrac|ilo", "správa serverov"}, {"jenkins|gitlab|git", "vývoj softvéru"}};
     private static final String SERVICE_NAMES = "rdp rds rdweb ts sslvpn citrix sql mysql pma nas synology qnap router mikrotik fw firewall gw gateway kamera kamery cam nvr dvr proxmox vcenter jenkins gitlab git owa exchange";
+
+    /* bežné názvy firemných adries, náhrada za databázu certifikátov */
+    private static final String MORE_NAMES = "sklad objednavky faktury fakturacia dochadzka eshop2 obchod katalog cennik rezervacie rezervacia zakaznik zakaznici klient klienti zona portal2 ucto uctovnictvo mzdy pohoda money helios sap stary stara novy nova test1 test2 testweb demo1 web web1 web2 www2 m mobile wap forum wiki docs help helpdesk support podpora ticket tickets status monitor monitoring zabbix grafana nagios log logs stat stats analytics partner partneri b2b b2c shop2 store pay platby media img images static cdn assets download uploads share data owncloud nextcloud drive sharepoint teams zoom meet video stream tv radio jira redmine svn repo ci build jobs kariera school kurzy elearning moodle skola info news newsletter mailing smtp imap pop pop3 mx mx1 mx2 webmail2 mail1 mail2 ns1 ns2 dns cpanel plesk webdisk whm hosting server1 server2 srv srv1 host auth login sso secure ssl gis mapy mapa api2 dev2 beta2 sandbox uat qa preprod prod live archiv archive zaloha zalohy old2";
 
     /* {znaky na verejnej stránke alebo v jej adrese, názov} */
     private static final String[][] PANELS = {{"/RDWeb|RD Web Access|Remote Desktop Web", "Vzdialená plocha Windows (RD Web)"}, {"/remote/login|FortiGate|FortiToken", "VPN Fortinet"},
