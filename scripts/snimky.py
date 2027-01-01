@@ -20,6 +20,11 @@ time.sleep(40); sh('settings','put','global','hide_error_dialogs','1'); sh('sett
 w=find('Wait')
 if w: tap(w)
 for c in ('enter','clock -e hhmm 1000','battery -e level 100 -e plugged false','network -e wifi show -e level 4 -e fully true -e mobile hide','notifications -e visible false'): sh('am','broadcast','-a','com.android.systemui.demo','-e','command',*c.split())
+# obrázky do obchodu po slovensky: prepnúť vlajkou
+sh('am','force-stop',PKG); sh('monkey','-p',PKG,'-c','android.intent.category.LAUNCHER','1'); time.sleep(6)
+n=next((x for x in nodes() if x.get('content-desc')=='Slovensky'),None)
+if n: tap(n); time.sleep(4)
+say('SK zapnuté:',bool(find('Skontrolovať zadarmo')))
 def check(domain,tag):
     sh('am','force-stop',PKG); sh('monkey','-p',PKG,'-c','android.intent.category.LAUNCHER','1'); time.sleep(6)
     if tag=='c8': shot('1-uvod')
