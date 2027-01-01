@@ -43,6 +43,9 @@ public class Scanner {
     /* bez Shodanu kontrolujeme menej vecí, preto každý nález váži viac */
     static final int[] SEV_PTS_STRICT = {35, 20, 10, 2, 0, 0};
 
+    /* zamknutý zvyšok postupu pri vážnejších nálezoch; vypnuté, zapnúť až po rozhodnutí (aj v index.html, podmienkach a texte obchodu) */
+    static boolean lockGuides = false;
+
     public static class Finding {
         public final int sev;
         public final String area, title, detail;
@@ -56,6 +59,18 @@ public class Scanner {
         }
 
         Finding fix(String f) { fix = f; return this; }
+
+        /** Pri vážnejšom náleze ukážeme len začiatok opravy. Končiaci certifikát či doménu nezamykáme, tam ide o čas. */
+        boolean locked() {
+            return lockGuides && !shodan && sev <= MED && (fix != null || recValue != null) && !area.equals("Certifikáty") && !area.equals("Doména") && !area.equals("DNS");
+        }
+
+        /** Začiatok opravy, ktorý vidno vždy. */
+        String lead() {
+            if (fix != null || recValue == null) return fix;
+            return recName.equals("_dmarc") ? "Do DNS domény treba pridať alebo upraviť TXT záznam s názvom _dmarc. Povie ostatným, čo majú robiť s falošnými e-mailami."
+                    : "V DNS domény musí byť jeden správny TXT záznam SPF. Určuje, kto smie posielať e-maily vo vašom mene.";
+        }
 
         Finding rec(String type, String name, String value) {
             recType = type;

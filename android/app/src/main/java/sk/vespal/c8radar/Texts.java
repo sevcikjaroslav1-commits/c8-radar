@@ -62,6 +62,26 @@ final class Texts {
             "Zálohujte web aj dáta, jednu kópiu držte mimo servera a občas skúste obnovu.",
             "Zrušte účty ľudí, ktorí už vo firme nepracujú."};
 
+    /** Návod, ktorý patrí k oblasti nálezu. */
+    static String[] guide(String area) {
+        switch (area) {
+            case "E-mail": return MAIL;
+            case "Server": return PORTS;
+            case "Služby": return LOGINS;
+            case "Web": return WEB;
+            case "Subdomény": return SUBS;
+            case "Falošné domény": return FAKE;
+            default: return ACCOUNTS;
+        }
+    }
+
+    static boolean locked(String[] guide, Scanner.Result r) {
+        synchronized (r.findings) {
+            for (Scanner.Finding f : r.findings) if (f.locked() && guide(f.area) == guide) return true;
+        }
+        return false;
+    }
+
     static List<String[]> guides(Scanner.Result r) {
         boolean mail = false, ports = false, logins = false, web = false, subs = false, fake = false, cert = false;
         synchronized (r.findings) {

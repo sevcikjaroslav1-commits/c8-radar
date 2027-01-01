@@ -69,6 +69,9 @@ th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vert
 th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
 tr:last-child td{border-bottom:0}
 .muted{color:var(--muted)}
+.lead2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.blur{filter:blur(4.5px);opacity:.75;user-select:none;-webkit-user-select:none;max-height:4.5em;overflow:hidden;line-height:1.5;margin-top:4px}
+button.lockrow{display:flex;gap:10px;align-items:center;width:100%;height:auto;margin-top:10px;padding:11px 12px;background:#1E1638;border:1px solid #7C3AED;border-radius:10px;color:#DDD6FE;font:inherit;font-size:14px;font-weight:600;line-height:1.35;text-align:left;cursor:pointer;filter:none}
 .guide{border-top:1px solid var(--line)}
 .guide:first-of-type{border-top:0}
 .guide summary{cursor:pointer;padding:14px 0;font-weight:600;color:var(--white)}
@@ -193,6 +196,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);font-s
   h1,h2,h3,.item strong{color:#111}
   .muted,.sec-sub,.item .d,.summary p,.rec span{color:#444}
   .fix{background:#f5f7fa;border-color:#ddd;color:#111}
+  button.lockrow{background:#f5f3ff;color:#4c1d95}
   code{color:#0e5f73}
   .item{border-color:#ddd;break-inside:avoid}
   th,td{border-color:#ddd}
@@ -208,7 +212,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);font-s
 <div class="side"><a class="logo" href="./">
 <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#22D3EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5"/><path d="M12 12l7-7"/></svg>
 RadarC8</a></div>
-<span class="badge"><i></i>Zisti viac o svojej doméne</span>
+<span class="badge"><i></i>Zistite viac o svojej doméne</span>
 <div class="side right muted">Bezplatná kontrola domény</div>
 </div></header>
 
@@ -849,11 +853,30 @@ const GUIDES = [
     'Zrušte účty ľudí, ktorí už vo firme nepracujú.' ] }
 ];
 
+/* Pri vážnejšom náleze ukážeme len začiatok opravy. Končiaci certifikát či doménu nezamykáme, tam ide o čas. */
+const LOCK_GUIDES = false; /* zatiaľ vypnuté, rovnaký vypínač má appka */
+const isLocked = f => LOCK_GUIDES && ['crit', 'high', 'med'].includes(f.sev) && !!(f.fix || f.rec) && !['Certifikáty', 'Doména', 'DNS'].includes(f.area);
+const leadOf = f => f.fix || (f.rec.name === '_dmarc'
+  ? 'Do DNS domény treba pridať alebo upraviť TXT záznam s názvom _dmarc. Povie ostatným, čo majú robiť s falošnými e-mailami.'
+  : 'V DNS domény musí byť jeden správny TXT záznam SPF. Určuje, kto smie posielať e-maily vo vašom mene.');
+/* rozmazaný text je len výplň */
+const filler = n => el('div', { class: 'blur', 'aria-hidden': 'true' }, 'Zvyšok postupu vám radi vysvetlíme, stačí nám napísať správu. '.repeat(n));
+const lockRow = (domain, score) => {
+  const b = el('button', { type: 'button', class: 'lockrow' });
+  b.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A78BFA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+  b.append(el('span', {}, 'Celý postup máme pripravený. Napíšte nám.'));
+  if (SHIELD.email) b.addEventListener('click', () => askForm(domain, score));
+  return b;
+};
+const lockBox = (f, domain, score) => el('div', { class: 'fix' }, el('div', { class: 'lead2' }, 'Ako opraviť: ' + leadOf(f)), filler(6), lockRow(domain, score));
+
 function shieldPanel(domain, F, score) {
   const list = GUIDES.filter(g => g.always || F.some(g.when));
   const body = el('div', { class: 'panel' },
     el('p', { class: 'sec-sub' }, 'Návody krok za krokom podľa toho, čo Radar našiel. Pred každou zmenou si odložte pôvodné nastavenie.'),
-    list.map(g => el('details', { class: 'guide' }, el('summary', {}, g.t), el('ol', {}, g.steps.map(x => el('li', {}, x))))));
+    list.map(g => el('details', { class: 'guide' }, el('summary', {}, g.t), F.some(f => isLocked(f) && g.when && g.when(f))
+      ? [el('ol', { style: 'margin-bottom:4px' }, g.steps.map((x, i) => i === 0 || x.startsWith('Pozor') ? el('li', { value: i + 1 }, x) : null)), filler(4), el('div', { style: 'margin-bottom:16px' }, lockRow(domain, score))]
+      : el('ol', {}, g.steps.map(x => el('li', {}, x))))));
   const panel = el('div', { class: 'noprint shield', id: 'security' },
     el('details', { class: 'frame' }, el('summary', {}, el('h2', {}, 'RadarC8Security – ako to opraviť')), body));
   /* rovnaké tlačidlo ako hore, vždy pod posledným návodom */
@@ -1059,9 +1082,9 @@ function render(domain, F, out) {
   const items = F.map(f => el('div', { class: 'item' },
     el('div', { class: 'chipcol' }, el('span', { class: 'chip c-' + f.sev }, SEV[f.sev].label)),
     el('div', { style: 'min-width:0;flex:1' }, el('strong', {}, f.t), el('div', { class: 'd' }, f.area + ' · ' + f.d),
-      f.fix ? el('div', { class: 'fix' }, 'Ako opraviť: ' + f.fix) : null,
-      f.rec ? recBox(f.rec, domain) : null)));
-  R.append(el('div', { class: 'panel' }, el('h2', { class: 'sec-title' }, 'Výsledky kontroly'), el('p', { class: 'sec-sub' }, 'Najzávažnejšie hore. Pri DNS záznamoch stačí kliknúť na „Kopírovať“ a vložiť ich u správcu domény.'), items));
+      isLocked(f) ? lockBox(f, domain, score) : [f.fix ? el('div', { class: 'fix' }, 'Ako opraviť: ' + f.fix) : null,
+      f.rec ? recBox(f.rec, domain) : null])));
+  R.append(el('div', { class: 'panel' }, el('h2', { class: 'sec-title' }, 'Výsledky kontroly'), el('p', { class: 'sec-sub' }, 'Najzávažnejšie hore. Pred každou zmenou si spravte zálohu. Pri DNS záznamoch stačí kliknúť na „Kopírovať“ a vložiť ich u správcu domény.'), items));
   R.append(shieldPanel(domain, F, score));
 
   if (out.look && out.look.length) {

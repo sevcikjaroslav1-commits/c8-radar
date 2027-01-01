@@ -114,7 +114,7 @@ public class MainActivity extends Activity {
         badge.setBackground(box(0xFF0E2A3A, CYAN, 30, 2));
         badge.setPadding(dp(18), dp(9), dp(18), dp(9));
         badge.addView(new Shapes.Blink(this), new LinearLayout.LayoutParams(dp(12), dp(12)));
-        TextView warn = text("ZISTI VIAC O SVOJEJ DOMÉNE", 13, 0xFFA5F3FC, true);
+        TextView warn = text("ZISTITE VIAC O SVOJEJ DOMÉNE", 13, 0xFFA5F3FC, true);
         warn.setLetterSpacing(0.08f);
         warn.setPadding(dp(12), 0, 0, 0);
         badge.addView(warn);
@@ -666,15 +666,21 @@ public class MainActivity extends Activity {
         results.addView(fixButton(r), gap(14));
 
         results.addView(heading("Výsledky kontroly"), gap(20));
-        results.addView(text("Najzávažnejšie hore.", 13, MUTED, false));
-        for (Scanner.Finding f : r.findings) results.addView(finding(f, r.domain), gap(8));
+        results.addView(text("Najzávažnejšie hore. Pred každou zmenou si spravte zálohu.", 13, MUTED, false));
+        for (Scanner.Finding f : r.findings) results.addView(finding(f, r), gap(8));
 
         /* RadarC8Security – návody a pod posledným z nich tlačidlo */
         LinearLayout body = column();
         body.addView(text("Návody krok za krokom podľa toho, čo Radar našiel. Pred každou zmenou si odložte pôvodné nastavenie.", 13, MUTED, false), gap(8));
         for (String[] g : Texts.guides(r)) {
             LinearLayout list = column();
-            for (int i = 1; i < g.length; i++) list.addView(text(i + ".  " + g[i], 14, MUTED, false), gap(8));
+            boolean locked = Texts.locked(g, r);
+            for (int i = 1; i < g.length; i++) {
+                /* upozornenia ostávajú čitateľné vždy */
+                boolean show = !locked || i == 1 || g[i].startsWith("Pozor");
+                list.addView(show ? text(i + ".  " + g[i], 14, MUTED, false) : blurred(i + ".  " + g[i], 2), gap(8));
+            }
+            if (locked) list.addView(lockRow(r), gap(10));
             body.addView(foldable(g[0], TEXT, PANEL, list, false), gap(8));
         }
         body.addView(fixButton(r), gap(14));
@@ -738,13 +744,24 @@ public class MainActivity extends Activity {
         return c;
     }
 
-    private View finding(Scanner.Finding f, String domain) {
+    private View finding(Scanner.Finding f, Scanner.Result r) {
+        String domain = r.domain;
         LinearLayout c = card();
         c.addView(chip(Scanner.SEV_LABEL[f.sev], f.sev), wrap());
         c.addView(text(f.title, 16, TEXT, true), gap(6));
         TextView d = text(f.area + " · " + f.detail, 14, MUTED, false);
         d.setTextIsSelectable(true);
         c.addView(d, gap(4));
+        if (f.locked()) {
+            TextView lead = text("Ako opraviť: " + f.lead(), 14, TEXT, false);
+            lead.setMaxLines(2);
+            lead.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            c.addView(lead, gap(8));
+            String[] g = Texts.guide(f.area);
+            c.addView(blurred(String.join(" ", java.util.Arrays.copyOfRange(g, 2, g.length)), 3), gap(2));
+            c.addView(lockRow(r), gap(10));
+            return c;
+        }
         if (f.fix != null) c.addView(text("Ako opraviť: " + f.fix, 14, TEXT, false), gap(8));
         if (f.recValue != null) {
             String name = f.recName.equals("@") ? "@ (" + domain + ")" : f.recName + " (" + f.recName + "." + domain + ")";
@@ -757,6 +774,32 @@ public class MainActivity extends Activity {
             copy.setOnClickListener(x -> copy(f.recValue));
             c.addView(copy, gap(8));
         }
+        return c;
+    }
+
+    /* ---------- zamknutý zvyšok postupu ---------- */
+    private View blurred(String s, int lines) {
+        TextView v = text(s, 14, TEXT, false);
+        v.setMaxLines(lines);
+        v.setAlpha(0.75f);
+        v.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+        v.getPaint().setMaskFilter(new android.graphics.BlurMaskFilter(dp(4), android.graphics.BlurMaskFilter.Blur.NORMAL));
+        v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        return v;
+    }
+
+    private View lockRow(Scanner.Result r) {
+        LinearLayout c = row();
+        c.setBackground(box(0xFF1E1638, PURPLE, 10));
+        c.setPadding(dp(12), dp(12), dp(12), dp(12));
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(R.drawable.ic_lock);
+        icon.setColorFilter(LILAC);
+        c.addView(icon, new LinearLayout.LayoutParams(dp(20), dp(20)));
+        TextView t = text("Celý postup máme pripravený. Napíšte nám.", 14, 0xFFDDD6FE, true);
+        t.setPadding(dp(10), 0, 0, 0);
+        c.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        c.setOnClickListener(v -> writeToUs(r));
         return c;
     }
 
