@@ -41,7 +41,7 @@ This product uses data from the NVD API but is not endorsed or certified by the 
 |---|---|
 | Zásady ochrany súkromia | `https://sevcikjaroslav1-commits.github.io/c8-radar/sukromie.html` |
 | Reklamy | Nie |
-| Prístup k aplikácii | Všetky funkcie sú dostupné bez prihlásenia |
+| Prístup k aplikácii | Niektoré funkcie sú obmedzené. Názov pokynov: Správca. Pokyny: „Bežné funkcie fungujú bez prihlásenia. Režim správcu slúži prevádzkovateľovi a zobrazí celé návody na opravu: podržte logo RadarC8 hore 3 sekundy a zadajte heslo. / All regular features work without login. Operator mode shows full repair guides: hold the RadarC8 logo at the top for 3 seconds and enter the password.“ Heslo zadá majiteľ priamo do Play Console, používateľské meno: spravca |
 | Hodnotenie obsahu | Všetky ostatné typy aplikácií, na všetky otázky Nie |
 | Cieľová skupina | 18+ (aplikácia je pre firmy) |
 | Reklamný identifikátor | Nie |
