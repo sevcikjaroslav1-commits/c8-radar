@@ -733,7 +733,8 @@ public class Scanner {
                 long exp = net.certExpiry(host).getTime();
                 long left = Math.floorDiv(exp - System.currentTimeMillis(), DAY);
                 String d = "Certifikát pre " + host + " platí do " + date(exp) + " (" + days(left) + ").";
-                if (left < 14) r.findings.add(new Finding(HIGH, "Certifikáty", "SSL certifikát vyprší o " + days(left), d).fix("Obnovte certifikát alebo zapnite automatické obnovovanie."));
+                if (left > 3 && left < 14) r.findings.add(new Finding(MED, "Certifikáty", "SSL certifikát vyprší o " + days(left), d + " Mnohé certifikáty sa obnovia samy až tesne pred koncom.").fix("Overte u hostingu, či sa certifikát obnovuje automaticky. Ak áno, netreba nič robiť, ak nie, obnovte ho teraz."));
+                else if (left <= 3) r.findings.add(new Finding(HIGH, "Certifikáty", "SSL certifikát vyprší o " + days(left), d).fix("Obnovte certifikát alebo zapnite automatické obnovovanie."));
                 else if (left < 30) add(r, OK, "Certifikáty", "SSL certifikát je platný", d + " Zvyčajne sa obnoví sám, overte si automatické obnovovanie.");
                 else add(r, OK, "Certifikáty", "SSL certifikát je platný", d);
                 return;
@@ -1798,7 +1799,10 @@ public class Scanner {
         else a.add(unknown(q5));
 
         String q6 = "Môže vám vypadnúť web alebo doména?";
-        if (expiry.length() > 0) a.add(new Answer(q6, "ÁNO", worst, expiry + "Ak to nevyriešite, návštevníci uvidia varovanie alebo prestane fungovať web aj pošta."));
+        boolean onlyCert = expiry.length() > 0 && worst == MED;
+        for (Finding f : r.findings) if (f.sev <= MED && f.area.equals("Doména")) onlyCert = false;
+        if (onlyCert) a.add(new Answer(q6, "OVERTE SI", MED, expiry + "Certifikát sa zvyčajne obnoví sám pred koncom platnosti. Overte si to u hostingu. Keby sa neobnovil, návštevníci uvidia varovanie."));
+        else if (expiry.length() > 0) a.add(new Answer(q6, "ÁNO", worst, expiry + "Ak to nevyriešite, návštevníci uvidia varovanie alebo prestane fungovať web aj pošta."));
         else if (certOk && regOk) a.add(new Answer(q6, "NIE", OK, "Certifikát teraz platí a registrácia domény nekončí v najbližších 60 dňoch."));
         else if (certOk) a.add(new Answer(q6, "OVERTE SI", INFO, "Certifikát teraz platí, ale dátum, dokedy máte zaplatenú doménu, nie je verejný. Pozrite si ho u registrátora a zapnite automatické predlžovanie."));
         else a.add(unknown(q6));
