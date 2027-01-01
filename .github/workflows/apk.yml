@@ -47,8 +47,12 @@ jobs:
           RC8_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           RC8_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          echo "$KEYSTORE_BASE64" | base64 -di > "$RUNNER_TEMP/upload.jks"
           export RC8_KEYSTORE="$RUNNER_TEMP/upload.jks"
+          # názov kľúča a jeho heslo netreba zadávať, keď je v súbore jediný
+          [ -n "$RC8_KEY_PASSWORD" ] || export RC8_KEY_PASSWORD="$RC8_KEYSTORE_PASSWORD"
+          [ -n "$RC8_KEY_ALIAS" ] || export RC8_KEY_ALIAS="$(LC_ALL=C keytool -J-Duser.language=en -list -keystore "$RC8_KEYSTORE" -storepass:env RC8_KEYSTORE_PASSWORD | grep PrivateKeyEntry | head -1 | cut -d, -f1)"
+          [ -n "$RC8_KEY_ALIAS" ] || { echo "Kľúč sa nepodarilo otvoriť, skontrolujte heslo"; exit 1; }
           gradle -p android bundleRelease -Pshodan=false -Pplay=true
           cp android/app/build/outputs/bundle/release/app-release.aab RadarC8-GooglePlay.aab
       # bez podpisu aspoň overíme, že sa vydanie dá zostaviť
