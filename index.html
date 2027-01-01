@@ -75,7 +75,7 @@ tr:last-child td{border-bottom:0}
 .guide ol{margin:0 0 16px;padding-left:22px;color:var(--text);font-size:15px;line-height:1.7}
 .cta{display:inline-block;background:var(--accent);color:var(--bg);font-weight:600;text-decoration:none;padding:14px 22px;border-radius:12px}
 .cta:hover{color:var(--bg)}
-.printhead,.printfoot{display:none}
+.printhead,.printfoot,.printcontact{display:none}
 .hero-grid{display:flex;flex-wrap:wrap;align-items:center;gap:40px}
 .hero-main{flex:1 1 540px;min-width:0}
 .hero-radar{flex:1 1 320px;min-width:0;display:flex;justify-content:center}
@@ -173,7 +173,8 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);font-s
   header,.hero,footer,.noprint{display:none!important}
   main.wrap{max-width:none;padding:0}
   #results{display:flex!important;padding:0;gap:12px}
-  .printhead,.printfoot{display:block}
+  .printhead,.printfoot,.printcontact{display:block}
+  .printcontact{border:2px solid #7C3AED;border-radius:10px;padding:10px 14px;color:#111;break-inside:avoid}
   .card{background:#fff;border-color:#ccc;break-inside:avoid;padding:12px;flex-basis:160px}
   .server,.server.shield-ok,.server.none{background:#fff;border-color:#bbb}.server strong,.server div span,.server.shield-ok strong,.server.none strong{color:#111}
   .card strong,.answers h2{color:#111}
@@ -216,7 +217,7 @@ RadarC8</a></div>
 <input id="d" name="d" type="text" inputmode="url" placeholder="vasafirma.sk" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" required>
 <button id="go" type="submit">Skontrolovať zadarmo</button>
 </form>
-<p class="note">Bez registrácie · Nič neukladáme a nič aktívne neskenujeme · Verejné zdroje: Google a Cloudflare DNS, crt.sh, Shodan InternetDB, RDAP</p>
+<p class="note">Bez registrácie · Nič neukladáme a nič aktívne neskenujeme · Verejné zdroje: Google a Cloudflare DNS, crt.sh, Shodan InternetDB, RDAP · Kontrolou súhlasíte s <a href="podmienky.html">podmienkami používania</a></p>
 </div>
 <div class="hero-radar"><svg viewBox="0 0 400 400" width="400" height="400" class="radar" role="img" aria-label="Radar">
 <circle cx="200" cy="200" r="190" fill="#0F172A" stroke="#1E3A4C" stroke-width="2"></circle>
@@ -292,7 +293,7 @@ RadarC8</a></div>
 </section>
 </main>
 
-<footer><div class="wrap">© 2026 RadarC8 · prevádzkuje VESPAL s. r. o. · Výsledok je orientačný.</div></footer>
+<footer><div class="wrap">© 2026 RadarC8 · prevádzkuje VESPAL s. r. o. · Výsledok je orientačný. · <a href="podmienky.html">Podmienky používania</a></div></footer>
 
 <script>
 'use strict';
@@ -1147,7 +1148,9 @@ function render(domain, F, out) {
       el('p', { style: 'margin:0;font-family:ui-monospace,Consolas,monospace;font-size:13px;line-height:1.9' }, list.join(' · '), out.subdomains.length > max ? ` · … a ďalších ${out.subdomains.length - max}` : '')));
   }
 
-  R.append(el('div', { class: 'printfoot' }, `Vygenerované nástrojom RadarC8 · ${location.origin}${location.pathname}?d=${domain} · Výsledok je orientačný.`));
+  if (SHIELD.email) R.append(el('div', { class: 'printcontact' }, el('strong', {}, 'Neviete si rady? Poradíme pri oprave zadarmo.'),
+    el('div', {}, `RadarC8 · ${SHIELD.email} · ${location.origin}${location.pathname}`)));
+  R.append(el('div', { class: 'printfoot' }, `Vygenerované nástrojom RadarC8 · ${location.origin}${location.pathname}?d=${domain} · Výsledok je orientačný. Report je určený pre majiteľa domény, bez súhlasu RadarC8 ho nemožno použiť na platené služby.`));
   R.append(el('p', { class: 'note noprint' }, 'Chcete, aby sme vás upozornili, keď sa objaví nová falošná doména alebo vyprší certifikát? Priebežné sledovanie pripravujeme.'));
   /* posunúť len keď výsledok nie je vidno, aby radar ostal na obrazovke */
   if (R.getBoundingClientRect().top > innerHeight * 0.85) R.scrollIntoView({ behavior: 'smooth', block: 'start' });

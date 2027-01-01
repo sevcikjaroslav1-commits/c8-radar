@@ -45,3 +45,6 @@ Zraniteľnosti servera sa porovnávajú s verejným zoznamom práve zneužívan�
 ## Ďalšie kroky (neskôr)
 - Hodinové sledovanie cez GitHub Actions + upozornenia na Telegram
 - Vlastný Firebase projekt (Spark, zadarmo) len pre Radar
+
+## Práva
+© 2026 VESPAL s. r. o. Všetky práva vyhradené. Kód je verejne viditeľný len preto, aby stránka mohla bežať na GitHub Pages. Kopírovanie a použitie bez písomného súhlasu nie je dovolené. Podmienky: `podmienky.html`.

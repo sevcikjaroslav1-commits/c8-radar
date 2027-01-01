@@ -86,4 +86,16 @@ final class Texts {
             {"Dvojité overenie", "Zapnite ho na e-maile, v banke, na hostingu a pri správe domény.", "Radšej aplikácia na kódy ako SMS.", "Každá služba má iné heslo, uložené v správcovi hesiel.", "Kód z mobilu nikomu nediktujte."},
             {"Zálohy", "Zálohujte web, databázu aj dôležité súbory, ideálne denne.", "Jednu kópiu majte mimo servera a odpojenú od siete.", "Raz za štvrťrok vyskúšajte, či sa dá záloha obnoviť."},
             {"Overenie platby", "Nové alebo zmenené číslo účtu overte telefonicky.", "Volajte na číslo, ktoré už poznáte, nie na to z e-mailu.", "Pri „súrnej“ platbe spomaľte a overte ju.", "Väčšie platby nech schvália dvaja ľudia."}};
+
+    /* rovnaké znenie ako podmienky.html na stránke */
+    static final String TERMS_DATE = "Platí od 1. 1. 2027.";
+    static final String[][] TERMS = {
+            {"1. Čo je RadarC8", "RadarC8 je bezplatný nástroj na orientačnú kontrolu bezpečnosti domény. Prevádzkuje ho VESPAL s. r. o., kontakt: radarc8security@gmail.com. Používaním stránky alebo aplikácie súhlasíte s týmito podmienkami."},
+            {"2. Na čo ho môžete používať", "Nástroj je určený najmä na kontrolu vlastnej domény alebo domény, o ktorú sa staráte. Výsledky nesmiete použiť na útok, vydieranie, obťažovanie ani na neoprávnený vstup do cudzích systémov. Nájdené chyby cudzej firmy nezverejňujte, upozornite radšej priamo ju."},
+            {"3. Podnikanie a kopírovanie", "Bez nášho písomného súhlasu nesmiete nástroj ani jeho výsledky používať na poskytovanie platených služieb iným, kopírovať jeho kód, texty a vzhľad, vydávať ho za vlastný, ani ho hromadne alebo automaticky spúšťať. Report o vlastnej doméne môžete bez obmedzenia poslať svojmu správcovi, hostingu alebo zamestnancom."},
+            {"4. Odkiaľ sú údaje", "Výsledky pochádzajú z verejných zdrojov: Google a Cloudflare DNS, crt.sh, RDAP, Shodan InternetDB, CISA KEV a endoflife.date. Aplikácia navyše otvorí verejnú úvodnú stránku domény ako bežný návštevník. Porty ani heslá sami neskúšame. Zdroje majú aj vlastné podmienky a niektoré povoľujú len nekomerčné použitie."},
+            {"5. Presnosť výsledkov", "Výsledok je orientačný. Údaje môžu byť staršie, neúplné alebo nesprávne. Dobré skóre neznamená, že je doména bezpečná, a nízke skóre neznamená, že ju niekto napadol. Nástroj nenahrádza odborný bezpečnostný audit."},
+            {"6. Rady a návody", "Pred každou zmenou si spravte zálohu a odložte pôvodné nastavenie. Ak si nie ste istí, obráťte sa na svojho správcu alebo hosting. Za zmeny, ktoré vykonáte, zodpovedáte vy. Zodpovednosť, ktorú zákon nedovoľuje vylúčiť, tým nie je dotknutá."},
+            {"7. Dostupnosť a zmeny", "Nástroj poskytujeme zadarmo a bez záruky, že bude vždy dostupný. Podmienky môžeme zmeniť, platí znenie zverejnené na stránke RadarC8."},
+            {"8. Kontakt", "Otázky alebo žiadosť o súhlas pošlite na radarc8security@gmail.com."}};
 }

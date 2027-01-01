@@ -141,6 +141,7 @@ public class MainActivity extends Activity {
         TextView note = text("Bez registrácie · Nič neukladáme a nič aktívne neskenujeme · Verejné zdroje: Google a Cloudflare DNS, crt.sh, Shodan InternetDB, RDAP, endoflife.date, CISA KEV", 12, MUTED, false);
         note.setGravity(Gravity.CENTER);
         root.addView(note, gap(10));
+        root.addView(termsLink("Kontrolou súhlasíte s podmienkami používania"), gap(0));
 
         radar = new RadarView(this);
         root.addView(radar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(130)));
@@ -162,6 +163,7 @@ public class MainActivity extends Activity {
         TextView footer = text("© 2026 RadarC8 · prevádzkuje VESPAL s. r. o. · Výsledok je orientačný. · verzia " + version(), 12, MUTED, false);
         footer.setGravity(Gravity.CENTER);
         root.addView(footer, gap(24));
+        root.addView(termsLink("Podmienky používania"), gap(0));
 
         FrameLayout pages = new FrameLayout(this);
         pages.addView(scroll);
@@ -764,6 +766,41 @@ public class MainActivity extends Activity {
         }
     }
 
+    /* ---------- podmienky používania ---------- */
+    private TextView termsLink(String label) {
+        TextView t = centered(text(label, 12, CYAN, false));
+        t.setPadding(dp(12), dp(14), dp(12), dp(14));
+        t.setClickable(true);
+        t.setFocusable(true);
+        t.setOnClickListener(v -> showTerms());
+        return t;
+    }
+
+    private void showTerms() {
+        Dialog d = new Dialog(this);
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout box = column();
+        box.setBackground(box(PANEL, LINE, 16));
+        box.setPadding(dp(18), dp(18), dp(18), dp(14));
+        box.addView(title("Podmienky používania", 21, TEXT));
+        LinearLayout list = column();
+        list.addView(text(Texts.TERMS_DATE, 13, MUTED, false), gap(2));
+        for (String[] t : Texts.TERMS) {
+            list.addView(text(t[0], 16, TEXT, true), gap(16));
+            list.addView(text(t[1], 14, 0xFFCBD5E1, false), gap(4));
+        }
+        ScrollView sc = new ScrollView(this);
+        sc.addView(list);
+        box.addView(sc, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        TextView close = button("Zavrieť", CYAN, BG);
+        close.setOnClickListener(v -> d.dismiss());
+        box.addView(close, gap(12));
+        d.setContentView(box);
+        d.getWindow().setBackgroundDrawable(new ColorDrawable(0));
+        d.getWindow().setLayout(Math.round(getResources().getDisplayMetrics().widthPixels * 0.94f), Math.round(getResources().getDisplayMetrics().heightPixels * 0.85f));
+        d.show();
+    }
+
     private void share(Scanner.Result r) {
         StringBuilder s = new StringBuilder("RadarC8 – bezpečnostný report\nDoména: " + r.domain + "\nOrientačné skóre: " + r.score() + " %\nServer: " + Scanner.serverTitle(r) + ". " + r.serverText + "\n");
         for (Scanner.Finding f : r.findings) {
@@ -771,6 +808,8 @@ public class MainActivity extends Activity {
             if (f.fix != null) s.append("Ako opraviť: ").append(f.fix).append('\n');
             if (f.recValue != null) s.append("DNS ").append(f.recType).append(' ').append(f.recName).append(": ").append(f.recValue).append('\n');
         }
+        s.append("\nNeviete si rady? Poradíme pri oprave zadarmo.\nRadarC8 · ").append(EMAIL).append("\nhttps://sevcikjaroslav1-commits.github.io/c8-radar/?d=").append(r.domain)
+                .append("\n\nVýsledok je orientačný. Report je určený pre majiteľa domény, bez súhlasu RadarC8 ho nemožno použiť na platené služby.\n");
         Intent i = new Intent(Intent.ACTION_SEND);
         i.setType("text/plain");
         i.putExtra(Intent.EXTRA_SUBJECT, "RadarC8 report " + r.domain);
