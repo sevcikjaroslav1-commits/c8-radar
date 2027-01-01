@@ -161,7 +161,7 @@ public class MainActivity extends Activity {
         addChecks(root);
         addNetwork(root);
         addProtection(root);
-        TextView footer = text((Scanner.shodan ? "© 2026 RadarC7S ·" : "© 2026 RadarC8 ·") + " prevádzkuje VESPAL s. r. o. · Výsledok je orientačný. · verzia " + version(), 12, MUTED, false);
+        TextView footer = text((Scanner.shodan ? "© 2026 RadarC7S ·" : "© 2026 RadarC8 ·") + " prevádzkuje VESPAL s. r. o. · Výsledok je orientačný. · verzia " + version() + (Scanner.shodan ? "" : "\nThis product uses data from the NVD API but is not endorsed or certified by the NVD."), 12, MUTED, false);
         footer.setGravity(Gravity.CENTER);
         root.addView(footer, gap(24));
         root.addView(termsLink("Podmienky používania"), gap(0));
@@ -183,7 +183,7 @@ public class MainActivity extends Activity {
         else intro.addView(answer("Vidno z internetu firemné prihlásenia?", "ÁNO", Scanner.HIGH, "Útočník tam môže skúšať ukradnuté heslá a dostať sa do firmy."), gap(8));
         intro.addView(answer("Chýbajú webu základné ochrany?", "ČIASTOČNE", Scanner.LOW, "Web je šifrovaný, ale neposiela prehliadaču všetky ochrany."), gap(8));
         intro.addView(answer("Existujú domény podobné vašej?", "ÁNO", Scanner.MED, "Niekto z nich môže písať vašim zákazníkom. Overte, komu patria."), gap(8));
-        if (Scanner.shodan) intro.addView(answer("Má server známe bezpečnostné chyby?", "MOŽNO", Scanner.CRIT, "Cez neaktualizovaný softvér sa dá dostať dnu aj bez hesla."), gap(8));
+        intro.addView(answer("Má server známe bezpečnostné chyby?", "MOŽNO", Scanner.CRIT, "Cez neaktualizovaný softvér sa dá dostať dnu aj bez hesla."), gap(8));
         intro.addView(answer("Beží web na zastaranom softvéri?", "MOŽNO", Scanner.HIGH, "Do zastaraného softvéru sa útočníci dostávajú najľahšie."), gap(8));
         intro.addView(answer("Dajú sa zneužiť zabudnuté adresy vášho webu?", "ÁNO", Scanner.HIGH, "Podvodník môže na starej adrese zobraziť falošnú stránku pod vaším menom."), gap(8));
         intro.addView(answer("Môže vám vypadnúť web alebo doména?", "NIE", Scanner.OK, "Certifikát platí a registrácia domény čoskoro nekončí."), gap(8));

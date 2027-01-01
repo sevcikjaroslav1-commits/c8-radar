@@ -89,6 +89,10 @@ public class Scanner {
         public boolean portsFailed, webFailed, lookFailed;
         /* verzia bez Shodanu: nájdené prihlasovacie stránky a služby podľa názvu */
         boolean servicesDone;
+        /* softvér so známou verziou a jeho chyby z NVD */
+        final List<Seen> seen = Collections.synchronizedList(new ArrayList<>());
+        int cveAsked, cveTotal;
+        boolean cveFailed, cveKev;
         final Set<String> webIps = new LinkedHashSet<>();
         final List<String> panels = new ArrayList<>(), guessed = new ArrayList<>();
         /* čo web prezradil o svojom softvéri; null = web sa nepodarilo prečítať */
@@ -434,7 +438,13 @@ public class Scanner {
                     checkServer(r);
                 }
             }).call();
-            if (!shodan) task(r, progress, "ports", () -> checkServices(r)).call();
+            if (!shodan) task(r, progress, "ports", () -> {
+                try {
+                    checkServices(r);
+                } finally {
+                    checkCves(r);
+                }
+            }).call();
         } catch (Exception e) {
             throw new ScanException("Kontrola sa nepodarila. Skúste to znova o chvíľu.");
         }
@@ -1012,6 +1022,7 @@ public class Scanner {
             return;
         }
         r.webUrl = p.url;
+        remember(r, p);
         if (p.url.startsWith("http://")) {
             r.webBad++;
             r.findings.add(new Finding(MED, "Web", "Web presmeruje na nešifrovanú stránku", "Zo zabezpečenej adresy pošle návštevníka na " + p.url + ". V cudzej Wi-Fi sa dá taká stránka odpočúvať alebo zmeniť.")
@@ -1032,6 +1043,7 @@ public class Scanner {
         /* 1. prechod z http na https */
         try {
             Page h = net.page("http://" + domain + "/");
+            remember(r, h);
             String loc = h.header("location").toLowerCase(Locale.ROOT);
             for (int i = 0; i < 3 && h.code >= 300 && h.code < 400 && loc.startsWith("http://"); i++) {
                 h = net.page(h.header("location"));
@@ -1484,6 +1496,7 @@ public class Scanner {
                     /* kam nás poslali inam, to už nie je služba tejto firmy */
                     String at = host(p.url);
                     if (!at.equals(domain) && !at.endsWith("." + domain)) return new String[]{h, null, ""};
+                    remember(r, p);
                     return new String[]{h, panel(p), MAIL_LOGIN.matcher(p.url + "\n" + p.body).find() ? "mail" : ""};
                 } catch (IOException e) {
                     return new String[]{h, null, ""};
@@ -1548,6 +1561,128 @@ public class Scanner {
             if (!open.isEmpty()) add(r, INFO, "Služby", "Služby, ktoré firma ohlasuje v DNS", String.join(", ", open) + ". Je to bežné nastavenie, len si overte, že ich ešte používate.");
         }
         if (r.panels.isEmpty() && r.guessed.isEmpty() && inner.isEmpty()) add(r, OK, "Služby", "Nenašli sme verejne viditeľné firemné prihlásenia", "Hľadali sme podľa bežných názvov a verejných záznamov. Otvorené porty sme neskúšali.");
+    }
+
+    /* ---------- známe chyby servera podľa verzie, ktorú sám ukazuje (NVD, verejná databáza NIST) ---------- */
+    /* {softvér, výrobca a produkt v NVD}; OpenSSL chýba, lebo server neukazuje písmeno verzie (1.1.1k) */
+    private static final String[][] NVD_NAMES = {{"php", "php:php"}, {"apache-http-server", "apache:http_server"}, {"nginx", "f5:nginx"}, {"wordpress", "wordpress:wordpress"}, {"drupal", "drupal:drupal"}, {"joomla", "joomla:joomla\\!"}};
+    private static final Pattern PATCHED = Pattern.compile("ubuntu|debian|\\+deb|centos|red ?hat|rocky|almalinux|fedora|suse|\\.el\\d|amzn", Pattern.CASE_INSENSITIVE);
+
+    static class Seen {
+        final Soft soft;
+        final String host;
+        final boolean patched, windows;    // verziu s opravami od Linuxu ukazuje server slovom (Ubuntu) a podobne
+        Seen(Soft soft, String host, boolean patched, boolean windows) { this.soft = soft; this.host = host; this.patched = patched; this.windows = windows; }
+    }
+
+    static class Cves {
+        int total, serious;
+        final List<String> top = new ArrayList<>(), kev = new ArrayList<>();
+    }
+
+    /* softvér z každej stránky, ktorú sme aj tak otvorili */
+    private static void remember(Result r, Page p) {
+        if (shodan || p == null) return;
+        String head = p.header("server") + " " + p.header("x-powered-by");
+        synchronized (r.seen) {
+            for (Soft s : detect(p)) {
+                boolean known = false;
+                for (Seen x : r.seen) if (x.soft.slug.equals(s.slug) && x.soft.version.equals(s.version)) known = true;
+                if (!known) r.seen.add(new Seen(s, host(p.url), PATCHED.matcher(head).find(), has(head, "win32|win64|microsoft|windows")));
+            }
+        }
+    }
+
+    /* opakovaná kontrola nemá zbytočne zaťažovať NVD (najviac 5 dopytov za 30 sekúnd) */
+    private static final Map<String, Cves> NVD_CACHE = Collections.synchronizedMap(new LinkedHashMap<>());
+
+    /** null = NVD neodpovedala alebo túto verziu nepozná */
+    private Cves cves(Seen x) {
+        String product = null;
+        for (String[] n : NVD_NAMES) if (n[0].equals(x.soft.slug)) product = n[1];
+        if (product == null) return null;
+        String cpe = "cpe:2.3:a:" + product + ":" + x.soft.version + ":*:*:*:*:*:*:*";
+        Cves c = NVD_CACHE.get(cpe);
+        if (c != null) return c;
+        try {
+            Response res = net.get("https://services.nvd.nist.gov/rest/json/cves/2.0?cpeName=" + URLEncoder.encode(cpe, "UTF-8") + "&isVulnerable&noRejected&resultsPerPage=500", 30000, "application/json");
+            if (!res.ok()) return null;
+            c = parseCves(new JSONObject(res.body), x.windows);
+            NVD_CACHE.put(cpe, c);
+            return c;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    static Cves parseCves(JSONObject j, boolean windows) {
+        Cves c = new Cves();
+        List<Object[]> list = new ArrayList<>();
+        JSONArray a = j.optJSONArray("vulnerabilities");
+        for (int i = 0; a != null && i < a.length(); i++) {
+            JSONObject v = a.optJSONObject(i) == null ? null : a.optJSONObject(i).optJSONObject("cve");
+            if (v == null) continue;
+            String id = v.optString("id");
+            /* túto chybu má len PHP na Windows */
+            if (id.equals("CVE-2024-4577") && !windows) continue;
+            double score = -1;
+            JSONObject m = v.optJSONObject("metrics");
+            for (String k : new String[]{"cvssMetricV31", "cvssMetricV30", "cvssMetricV40"}) {
+                JSONArray s = m == null ? null : m.optJSONArray(k);
+                for (int n = 0; s != null && n < s.length(); n++) {
+                    JSONObject d = s.optJSONObject(n) == null ? null : s.optJSONObject(n).optJSONObject("cvssData");
+                    if (d != null) score = Math.max(score, d.optDouble("baseScore", -1));
+                }
+            }
+            /* pradávne záznamy bez dnešného hodnotenia sa ťahajú pri každej verzii, nerátame ich */
+            if (score < 0) continue;
+            c.total++;
+            if (score >= 7) c.serious++;
+            if (v.has("cisaExploitAdd")) c.kev.add(id);
+            list.add(new Object[]{score, id});
+        }
+        Collections.sort(list, (x, y) -> Double.compare((Double) y[0], (Double) x[0]));
+        for (Object[] o : list.subList(0, Math.min(5, list.size()))) c.top.add(o[1] + " (" + o[0] + ")");
+        return c;
+    }
+
+    private void checkCves(Result r) throws Exception {
+        List<Seen> list = new ArrayList<>();
+        synchronized (r.seen) {
+            for (Seen x : r.seen) {
+                boolean full = x.soft.version.split("\\.").length >= 3 || x.soft.slug.equals("joomla") || x.soft.slug.equals("wordpress") || x.soft.slug.equals("drupal") && x.soft.version.contains(".");
+                for (String[] n : NVD_NAMES) if (full && n[0].equals(x.soft.slug) && list.size() < 4) list.add(x);
+            }
+        }
+        r.cveAsked = list.size();
+        if (list.isEmpty()) return;
+        List<Callable<Cves>> jobs = new ArrayList<>();
+        for (Seen x : list) jobs.add(() -> cves(x));
+        List<Cves> got = parallel(4, jobs);
+        for (int i = 0; i < list.size(); i++) {
+            Seen x = list.get(i);
+            Cves c = got.get(i);
+            String name = x.soft.name + " " + x.soft.version, at = x.host.isEmpty() || x.host.equals(r.domain) || x.host.equals("www." + r.domain) ? "" : " na " + x.host;
+            if (c == null) { r.cveFailed = true; continue; }
+            if (c.total == 0) continue;
+            r.cveTotal += c.total;
+            String maybe = x.patched ? " Server ukazuje verziu z Linuxu, ktorý opravy dopĺňa bez zmeny čísla. Chyby preto môžu byť už opravené." : " Zistené len podľa čísla verzie, hosting ju mohol opraviť sám.";
+            int sev = c.serious == 0 || x.patched ? MED : c.serious >= 10 ? CRIT : HIGH;
+            r.findings.add(new Finding(sev, "Web", name + at + " má " + c.total + " " + plural(c.total, "známu chybu", "známe chyby", "známych chýb") + ", z toho vážnych " + c.serious,
+                    "Najvážnejšie: " + String.join(", ", c.top) + "." + maybe)
+                    .fix("Overte u správcu alebo hostingu, či je " + x.soft.name + " opravený. Ak nie, aktualizujte ho. Najprv si spravte zálohu."));
+            if (!c.kev.isEmpty()) {
+                r.cveKev = true;
+                r.findings.add(new Finding(x.patched ? HIGH : CRIT, "Web", name + at + ": možná chyba, ktorú útočníci už zneužili",
+                        "Podľa zoznamu CISA KEV: " + String.join(", ", c.kev.subList(0, Math.min(5, c.kev.size()))) + "." + maybe)
+                        .fix("Nech to správca overí čo najskôr. Ak server spravuje hosting, pošlite mu tento report."));
+            }
+            /* to isté netrestáme dvakrát */
+            for (int k = 0; k < r.findings.size(); k++) {
+                Finding f = r.findings.get(k);
+                if (f.sev < LOW && f.title.equals("Web zrejme používa zastaraný " + name)) r.findings.set(k, new Finding(LOW, f.area, f.title, f.detail).fix(f.fix));
+            }
+        }
     }
 
     /* ---------- odpovede „Čo vám hrozí“ ---------- */
@@ -1624,6 +1759,15 @@ public class Scanner {
             else if (!cves.isEmpty()) a.add(new Answer(q4, "MOŽNO", HIGH, "Podľa verzie softvéru môže mať server známe chyby (" + cves.size() + "). Ak nie je aktualizovaný, útočník ich môže využiť na prienik. Nech to overí správca."));
             else if (r.hosts.isEmpty() || r.portsFailed) a.add(unknown(q4));
             else a.add(new Answer(q4, "NENAŠLI", OK, "Vo verejnej databáze nie sú pri serveri zapísané žiadne známe chyby. Aj tak ho pravidelne aktualizujte."));
+        }
+
+        if (!shodan) {
+            String q4 = "Má server známe bezpečnostné chyby?";
+            if (r.cveKev) a.add(new Answer(q4, "MOŽNO", CRIT, "Podľa verzie softvéru môže mať server chybu, ktorú útočníci už zneužili. Cez takú chybu sa niekedy dá dostať dnu aj bez hesla. Nech to čo najskôr overí správca."));
+            else if (r.cveTotal > 0) a.add(new Answer(q4, "MOŽNO", HIGH, "Podľa verzie softvéru môže mať server známe chyby (" + r.cveTotal + "). Ak nie je opravený, útočník ich môže využiť na prienik. Nech to overí správca."));
+            else if (r.cveFailed) a.add(unknown(q4));
+            else if (r.cveAsked > 0) a.add(new Answer(q4, "NENAŠLI", OK, "K verzii softvéru, ktorú server ukazuje, sme nenašli známe chyby. Aj tak ho pravidelne aktualizujte."));
+            else a.add(new Answer(q4, "NEVIDNO", INFO, "Server presnú verziu svojho softvéru neukazuje, čo je správne. Či je aktuálny, si overte u správcu."));
         }
 
         String qs = "Beží web na zastaranom softvéri?";
