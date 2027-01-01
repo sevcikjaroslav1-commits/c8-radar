@@ -10,7 +10,7 @@ jobs:
         with: { distribution: temurin, java-version: '21' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.11.1' }
-      - run: gradle -p android testDebugUnitTest -Pshodan=false 2>&1 | tail -60
+      - run: gradle -p android testDebugUnitTest -Pshodan=false -Pandroid.useAndroidX=true 2>&1 | tail -60
       - if: always()
         run: |
           mkdir -p /tmp/out && cp -r android/app/build/nahlad/* /tmp/out/ || true
