@@ -91,7 +91,7 @@ public class Scanner {
         boolean servicesDone;
         /* softvér so známou verziou a jeho chyby z NVD */
         final List<Seen> seen = Collections.synchronizedList(new ArrayList<>());
-        int cveAsked, cveTotal;
+        int cveAsked, cveTotal, cveSerious;
         boolean cveFailed, cveKev;
         final Set<String> webIps = new LinkedHashSet<>();
         final List<String> panels = new ArrayList<>(), guessed = new ArrayList<>();
@@ -1666,9 +1666,10 @@ public class Scanner {
             if (c == null) { r.cveFailed = true; continue; }
             if (c.total == 0) continue;
             r.cveTotal += c.total;
+            r.cveSerious += c.serious;
             String maybe = x.patched ? " Server ukazuje verziu z Linuxu, ktorý opravy dopĺňa bez zmeny čísla. Chyby preto môžu byť už opravené." : " Zistené len podľa čísla verzie, hosting ju mohol opraviť sám.";
-            int sev = c.serious == 0 || x.patched ? MED : c.serious >= 10 ? CRIT : HIGH;
-            r.findings.add(new Finding(sev, "Web", name + at + " má " + c.total + " " + plural(c.total, "známu chybu", "známe chyby", "známych chýb") + ", z toho vážnych " + c.serious,
+            int sev = c.serious == 0 ? LOW : x.patched ? MED : c.serious >= 10 ? CRIT : HIGH;
+            r.findings.add(new Finding(sev, "Web", name + at + " má " + c.total + " " + plural(c.total, "známu chybu", "známe chyby", "známych chýb") + (c.serious == 0 ? ", žiadna nie je vážna" : ", z toho vážnych " + c.serious),
                     "Najvážnejšie: " + String.join(", ", c.top) + "." + maybe)
                     .fix("Overte u správcu alebo hostingu, či je " + x.soft.name + " opravený. Ak nie, aktualizujte ho. Najprv si spravte zálohu."));
             if (!c.kev.isEmpty()) {
@@ -1764,6 +1765,7 @@ public class Scanner {
         if (!shodan) {
             String q4 = "Má server známe bezpečnostné chyby?";
             if (r.cveKev) a.add(new Answer(q4, "MOŽNO", CRIT, "Podľa verzie softvéru môže mať server chybu, ktorú útočníci už zneužili. Cez takú chybu sa niekedy dá dostať dnu aj bez hesla. Nech to čo najskôr overí správca."));
+            else if (r.cveTotal > 0 && r.cveSerious == 0) a.add(new Answer(q4, "DROBNÉ", LOW, "K softvéru, ktorý web ukazuje, sú známe len menej vážne chyby (" + r.cveTotal + "). Odstráni ich aktualizácia na najnovšiu verziu."));
             else if (r.cveTotal > 0) a.add(new Answer(q4, "MOŽNO", HIGH, "Podľa verzie softvéru môže mať server známe chyby (" + r.cveTotal + "). Ak nie je opravený, útočník ich môže využiť na prienik. Nech to overí správca."));
             else if (r.cveFailed) a.add(unknown(q4));
             else if (r.cveAsked > 0) a.add(new Answer(q4, "NENAŠLI", OK, "K verzii softvéru, ktorú server ukazuje, sme nenašli známe chyby. Aj tak ho pravidelne aktualizujte."));
