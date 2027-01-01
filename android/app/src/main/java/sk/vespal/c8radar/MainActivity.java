@@ -138,7 +138,7 @@ public class MainActivity extends Activity {
         go = button("Skontrolovať zadarmo", CYAN, BG);
         go.setOnClickListener(v -> start());
         root.addView(go, gap(10));
-        TextView note = text("Bez registrácie · Nič neukladáme a nič aktívne neskenujeme · Verejné zdroje: Google a Cloudflare DNS, crt.sh, RDAP, endoflife.date, CISA", 12, MUTED, false);
+        TextView note = text("Bez registrácie · Nič neukladáme a nič aktívne neskenujeme · Verejné zdroje: Google a Cloudflare DNS, crt.sh, Shodan InternetDB, RDAP", 12, MUTED, false);
         note.setGravity(Gravity.CENTER);
         root.addView(note, gap(10));
 
@@ -176,9 +176,9 @@ public class MainActivity extends Activity {
         intro.addView(heading("Čo vám hrozí"), gap(20));
         intro.addView(text("Ukážka výsledku pre vymyslenú firmu vasafirma.sk", 13, MUTED, false));
         intro.addView(answer("Môže niekto posielať e-maily vo vašom mene?", "NIE", Scanner.OK, "Falošné e-maily z vašej adresy majú príjemcovia zahodiť alebo dať do spamu."), gap(8));
-        intro.addView(answer("Chýbajú webu základné ochrany?", "ÁNO", Scanner.HIGH, "Časť webu funguje bez šifrovania a v cudzej Wi-Fi sa dá odpočúvať."), gap(8));
+        intro.addView(answer("Sú na serveri otvorené rizikové služby?", "ÁNO", Scanner.CRIT, "Útočník cez ne môže skúšať heslá a dostať sa k údajom."), gap(8));
         intro.addView(answer("Existujú domény podobné vašej?", "ÁNO", Scanner.MED, "Niekto z nich môže písať vašim zákazníkom. Overte, komu patria."), gap(8));
-        intro.addView(answer("Beží web na zastaranom softvéri?", "MOŽNO", Scanner.HIGH, "Do zastaraného softvéru sa útočníci dostávajú najľahšie."), gap(8));
+        intro.addView(answer("Má server známe bezpečnostné chyby?", "MOŽNO", Scanner.CRIT, "Cez neaktualizovaný softvér sa dá dostať dnu aj bez hesla."), gap(8));
         intro.addView(answer("Dajú sa zneužiť zabudnuté adresy vášho webu?", "ÁNO", Scanner.HIGH, "Podvodník môže na starej adrese zobraziť falošnú stránku pod vaším menom."), gap(8));
         intro.addView(answer("Môže vám vypadnúť web alebo doména?", "NIE", Scanner.OK, "Certifikát platí a registrácia domény čoskoro nekončí."), gap(8));
     }
@@ -205,7 +205,7 @@ public class MainActivity extends Activity {
     /* karty, na ktorých počas kontroly naskakujú zelené fajky */
     private void addChecks(LinearLayout root) {
         Object[][] items = {
-                {"web", R.drawable.ic_server, "Web", "Ochrany stránky a zastaraný softvér."},
+                {"ports", R.drawable.ic_server, "Server", "Otvorené porty a známe zraniteľnosti."},
                 {"mail", R.drawable.ic_mail, "E-mail", "Či sa dá poslať správa vo vašom mene."},
                 {"dns", R.drawable.ic_dns, "DNS", "Ochrana záznamov vašej domény."},
                 {"cert", R.drawable.ic_cert, "Certifikát", "Či web beží bezpečne cez HTTPS."},
@@ -586,7 +586,7 @@ public class MainActivity extends Activity {
         last = r;
         input.setText(r.domain);
         /* fajku nedostane časť, ktorú sa nepodarilo overiť */
-        if (r.webFailed) cardState("web", false, false);
+        if (r.portsFailed) cardState("ports", false, false);
         if (r.lookFailed) cardState("look", false, false);
         if (r.spoof == null) cardState("mail", false, false);
         checkStatus.setVisibility(View.GONE);
@@ -654,13 +654,23 @@ public class MainActivity extends Activity {
         body.addView(fixButton(r), gap(14));
         results.addView(foldable("RadarC8Security – ako to opraviť", LILAC, 0xFF1E1638, body, false), gap(20));
 
-        if (r.webUrl != null && r.software != null) {
-            results.addView(heading("Čo web o sebe prezrádza"), gap(20));
-            LinearLayout c = card();
-            c.addView(text(r.webUrl, 15, TEXT, true));
-            c.addView(text(r.software.isEmpty() ? "Softvér ani verziu neukazuje, to je správne." : "•  " + String.join("\n•  ", r.software), 14, MUTED, false), gap(6));
-            c.addView(text("Otvorili sme len túto verejnú stránku ako bežný návštevník. Otvorené porty ani heslá neskúšame.", 13, MUTED, false), gap(8));
-            results.addView(c, gap(8));
+        if (!r.hosts.isEmpty()) {
+            results.addView(heading("Server: porty a zraniteľnosti"), gap(20));
+            for (Scanner.Host h : r.hosts) {
+                LinearLayout c = card();
+                c.addView(text(h.ip, 16, TEXT, true));
+                StringBuilder ports = new StringBuilder();
+                for (int p : h.ports) ports.append(ports.length() > 0 ? ", " : "").append(p).append(Scanner.RISKY.containsKey(p) ? " ⚠" : "");
+                c.addView(text("Otvorené porty: " + (h.ports.isEmpty() ? "–" : ports), 14, MUTED, false), gap(4));
+                List<String> v = h.vulns;
+                c.addView(text("Známe zraniteľnosti: " + (v.isEmpty() ? "žiadne" : v.size()), 14, MUTED, false), gap(4));
+                if (!v.isEmpty()) {
+                    TextView all = text(String.join(", ", v), 13, CYAN, false);
+                    all.setTextIsSelectable(true);
+                    c.addView(foldable("Zoznam CVE", CYAN, PANEL, all, false), gap(6));
+                }
+                results.addView(c, gap(8));
+            }
         }
         if (!r.looks.isEmpty()) {
             LinearLayout list = column();
@@ -718,14 +728,14 @@ public class MainActivity extends Activity {
 
     /* ---------- Opravíme to za Vás ---------- */
     private View fixButton(Scanner.Result r) {
-        TextView b = button("Opravíme to za Vás", PURPLE, 0xFFFFFFFF);
+        TextView b = button("Opravíme to za Vás\nzadarmo", PURPLE, 0xFFFFFFFF);
         b.setOnClickListener(v -> writeToUs(r));
         return b;
     }
 
     private void writeToUs(Scanner.Result r) {
         String subject = "RadarC8 – oprava domény " + r.domain;
-        String body = "Dobrý deň,\n\nmám záujem o opravu nálezov pre doménu " + r.domain + " (skóre " + r.score() + " %).\n\nĎakujem";
+        String body = "Dobrý deň,\n\nmám záujem o bezplatnú opravu nálezov pre doménu " + r.domain + " (skóre " + r.score() + " %).\n\nĎakujem";
         Intent mail = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + EMAIL + "?subject=" + Uri.encode(subject) + "&body=" + Uri.encode(body)));
         mail.putExtra(Intent.EXTRA_EMAIL, new String[]{EMAIL});
         mail.putExtra(Intent.EXTRA_SUBJECT, subject);

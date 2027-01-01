@@ -14,13 +14,12 @@ final class Texts {
             "DKIM zapnite v nastaveniach poskytovateľa pošty (Google Workspace, Microsoft 365, hosting) a pridajte záznam, ktorý vám vygeneruje.",
             "DMARC začnite s p=none, sledujte reporty a až potom sprísnite na quarantine a neskôr reject.",
             "Pošlite skúšobný e-mail a skontrolujte, že prišiel a nespadol do spamu."};
-    private static final String[] WEB = {"Ochrana a aktualizácia webu",
-            "Pred zmenou si spravte zálohu webu aj databázy.",
-            "Na hostingu zapnite presmerovanie z HTTP na HTTPS.",
-            "Aktualizujte redakčný systém, témy a pluginy. Nepoužívané odstráňte.",
-            "V administrácii hostingu prepnite PHP na podporovanú verziu a hneď overte, že web, objednávky a formuláre fungujú.",
-            "Ochranné hlavičky pridajte na serveri alebo cez Cloudflare, po jednej, a web po každej vyskúšajte.",
-            "Ak server spravuje poskytovateľ hostingu, pošlite mu tento report."};
+    private static final String[] PORTS = {"Zatvorenie rizikových portov a záplatovanie servera",
+            "Pri zdieľanom hostingu pošlite report poskytovateľovi – server spravuje on.",
+            "Vo firewalle servera alebo routera zakážte prístup z internetu na porty zo zoznamu.",
+            "Vzdialenú plochu, databázy a zdieľanie súborov sprístupňujte len cez VPN.",
+            "Pozor: ak server spravujete na diaľku, najprv si overte iný prístup, aby ste sa nezamkli vonku.",
+            "Aktualizujte systém, webový server a redakčný systém vrátane doplnkov."};
     private static final String[] SUBS = {"Zabudnuté a osirelé subdomény",
             "Spíšte si subdomény z výsledkov vyššie a ku každej zistite, na čo slúži a kto ju spravuje.",
             "Nepotrebnú službu vypnite a jej záznam (A alebo CNAME) zmažte z DNS.",
@@ -50,13 +49,13 @@ final class Texts {
             "Zrušte účty ľudí, ktorí už vo firme nepracujú."};
 
     static List<String[]> guides(Scanner.Result r) {
-        boolean mail = false, web = false, subs = false, fake = false, cert = false;
+        boolean mail = false, ports = false, subs = false, fake = false, cert = false;
         synchronized (r.findings) {
             for (Scanner.Finding f : r.findings) {
                 boolean bad = f.sev != Scanner.OK;
                 boolean real = bad && f.sev != Scanner.INFO;
                 if (bad && f.area.equals("E-mail")) mail = true;
-                if (real && f.area.equals("Web")) web = true;
+                if (real && f.area.equals("Server")) ports = true;
                 if (bad && f.area.equals("Subdomény") && (f.sev != Scanner.INFO || f.title.contains("neexistujúcu"))) subs = true;
                 if (bad && f.area.equals("Falošné domény")) fake = true;
                 if (real && (f.area.equals("Certifikáty") || f.area.equals("Doména") || f.area.equals("DNS"))) cert = true;
@@ -64,7 +63,7 @@ final class Texts {
         }
         List<String[]> out = new ArrayList<>();
         if (mail) out.add(MAIL);
-        if (web) out.add(WEB);
+        if (ports) out.add(PORTS);
         if (subs) out.add(SUBS);
         if (fake) out.add(FAKE);
         if (cert) out.add(CERT);
