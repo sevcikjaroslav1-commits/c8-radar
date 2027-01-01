@@ -19,6 +19,13 @@ import android.net.NetworkCapabilities;
 import android.net.RouteInfo;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.CancellationSignal;
+import android.os.ParcelFileDescriptor;
+import android.print.PageRange;
+import android.print.PrintAttributes;
+import android.print.PrintDocumentAdapter;
+import android.print.PrintDocumentInfo;
+import android.print.PrintManager;
 import android.text.SpannableString;
 import android.text.TextUtils;
 import android.text.InputType;
@@ -40,6 +47,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.net.DatagramSocket;
 import java.net.Inet4Address;
@@ -630,9 +638,13 @@ public class MainActivity extends Activity {
         for (int s : new int[]{Scanner.CRIT, Scanner.HIGH, Scanner.MED, Scanner.LOW, Scanner.OK})
             if (r.count(s) > 0) counts.addView(chip(r.count(s) + "× " + Scanner.SEV_LABEL[s], s));
         head.addView(counts, gap(14));
-        LinearLayout actions = row();
-        TextView share = small("Zdieľať report", CYAN, CYAN, BG);
-        share.setOnClickListener(v -> share(r));
+        Date when = new Date();
+        Shapes.Flow actions = new Shapes.Flow(this, dp(10));
+        TextView report = small("Report (PDF)", CYAN, CYAN, BG);
+        report.setOnClickListener(v -> printReport(r, when));
+        actions.addView(report);
+        TextView share = small("Zdieľať", PANEL, 0xFF334155, TEXT);
+        share.setOnClickListener(v -> share(r, when));
         actions.addView(share);
         TextView again = small("Nová kontrola", PANEL, 0xFF334155, TEXT);
         again.setOnClickListener(v -> {
@@ -640,9 +652,7 @@ public class MainActivity extends Activity {
             input.requestFocus();
             input.selectAll();
         });
-        LinearLayout.LayoutParams al = wrap();
-        al.leftMargin = dp(10);
-        actions.addView(again, al);
+        actions.addView(again);
         head.addView(actions, gap(14));
         results.addView(head, gap(8));
 
@@ -808,20 +818,55 @@ public class MainActivity extends Activity {
         d.show();
     }
 
-    private void share(Scanner.Result r) {
-        StringBuilder s = new StringBuilder("RadarC8 – bezpečnostný report\nDoména: " + r.domain + "\nOrientačné skóre: " + r.score() + " %\nServer: " + Scanner.serverTitle(r) + ". " + r.serverText + "\n");
-        for (Scanner.Finding f : r.findings) {
-            s.append("\n[").append(Scanner.SEV_LABEL[f.sev]).append("] ").append(f.title).append('\n').append(f.detail).append('\n');
-            if (f.fix != null) s.append("Ako opraviť: ").append(f.fix).append('\n');
-            if (f.recValue != null) s.append("DNS ").append(f.recType).append(' ').append(f.recName).append(": ").append(f.recValue).append('\n');
+    /* ---------- report ---------- */
+    private byte[] pdf(Scanner.Result r, Date when) throws IOException {
+        return new Report(r, when, EMAIL + (Scanner.shodan ? " · https://sevcikjaroslav1-commits.github.io/c8-radar/" : ""), regular, semi, title).pdf();
+    }
+
+    /* ukáže náhľad v systémovom okne, odkiaľ sa dá vytlačiť alebo uložiť ako PDF */
+    private void printReport(Scanner.Result r, Date when) {
+        try {
+            byte[] data = pdf(r, when);
+            String name = Report.fileName(r.domain);
+            ((PrintManager) getSystemService(Context.PRINT_SERVICE)).print(name, new PrintDocumentAdapter() {
+                @Override
+                public void onLayout(PrintAttributes old, PrintAttributes now, CancellationSignal cancel, LayoutResultCallback callback, Bundle extras) {
+                    if (cancel.isCanceled()) callback.onLayoutCancelled();
+                    else callback.onLayoutFinished(new PrintDocumentInfo.Builder(name).setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT).build(), old == null || !old.equals(now));
+                }
+
+                @Override
+                public void onWrite(PageRange[] ranges, ParcelFileDescriptor to, CancellationSignal cancel, WriteResultCallback callback) {
+                    try (FileOutputStream out = new FileOutputStream(to.getFileDescriptor())) {
+                        out.write(data);
+                        callback.onWriteFinished(new PageRange[]{PageRange.ALL_PAGES});
+                    } catch (IOException e) {
+                        callback.onWriteFailed(e.getMessage());
+                    }
+                }
+            }, new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build());
+        } catch (Exception e) {
+            /* telefón bez tlačovej služby: PDF sa dá aspoň poslať alebo otvoriť inde */
+            share(r, when);
         }
-        s.append(Scanner.shodan ? "\nNeviete si rady? Poradíme pri oprave zadarmo." : "\nNeviete si rady? Poradíme Vám pri oprave.").append("\nRadarC8 · ").append(EMAIL).append(Scanner.shodan ? "\nhttps://sevcikjaroslav1-commits.github.io/c8-radar/?d=" + r.domain : "")
-                .append("\n\nVýsledok je orientačný. Report je určený pre majiteľa domény, bez súhlasu RadarC8 ho nemožno použiť na platené služby.\n");
-        Intent i = new Intent(Intent.ACTION_SEND);
-        i.setType("text/plain");
-        i.putExtra(Intent.EXTRA_SUBJECT, "RadarC8 report " + r.domain);
-        i.putExtra(Intent.EXTRA_TEXT, s.toString());
-        startActivity(Intent.createChooser(i, "Zdieľať report"));
+    }
+
+    private void share(Scanner.Result r, Date when) {
+        try {
+            try (FileOutputStream out = new FileOutputStream(ReportProvider.file(this))) {
+                out.write(pdf(r, when));
+            }
+            Uri uri = ReportProvider.uri(this, Report.fileName(r.domain));
+            Intent i = new Intent(Intent.ACTION_SEND);
+            i.setType("application/pdf");
+            i.putExtra(Intent.EXTRA_SUBJECT, "RadarC8 report " + r.domain);
+            i.putExtra(Intent.EXTRA_STREAM, uri);
+            i.setClipData(ClipData.newRawUri(null, uri));
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(i, "Zdieľať report"));
+        } catch (Exception e) {
+            Toast.makeText(this, "Report sa nepodarilo vytvoriť.", Toast.LENGTH_LONG).show();
+        }
     }
 
     private void copy(String value) {
