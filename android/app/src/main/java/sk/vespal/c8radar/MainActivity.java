@@ -715,11 +715,11 @@ public class MainActivity extends Activity {
         body.addView(text("Návody krok za krokom podľa toho, čo Radar našiel. Pred každou zmenou si odložte pôvodné nastavenie.", 13, MUTED, false), gap(8));
         for (String[] g : Texts.guides(r)) {
             LinearLayout list = column();
-            /* všetky návody: prvé dva kroky pre každého, celé len pre správcu */
-            boolean locked = Scanner.lockGuides && !Scanner.shodan && g.length > 3;
+            /* všetky návody: prvý krok pre každého, celé len pre správcu */
+            boolean locked = Scanner.lockGuides && !Scanner.shodan && g.length > 2;
             for (int i = 1; i < g.length; i++) {
                 /* upozornenia ostávajú čitateľné vždy */
-                boolean show = !locked || i <= 2 || g[i].startsWith("Pozor");
+                boolean show = !locked || i == 1 || g[i].startsWith("Pozor");
                 list.addView(show ? text(i + ".  " + g[i], 14, MUTED, false) : blurred(i + ".  " + g[i], 1), gap(8));
             }
             if (locked) list.addView(lockRow(r), gap(10));
@@ -796,11 +796,11 @@ public class MainActivity extends Activity {
         c.addView(d, gap(4));
         if (f.locked()) {
             TextView lead = text("Ako opraviť: " + f.lead(), 14, TEXT, false);
-            lead.setMaxLines(2);
+            lead.setMaxLines(1);
             lead.setEllipsize(android.text.TextUtils.TruncateAt.END);
             c.addView(lead, gap(8));
             String[] g = Texts.guide(f.area);
-            c.addView(blurred(String.join(" ", java.util.Arrays.copyOfRange(g, 2, g.length)), 3), gap(2));
+            c.addView(blurred(String.join(" ", java.util.Arrays.copyOfRange(g, 2, g.length)), 4), gap(2));
             c.addView(lockRow(r), gap(10));
             return c;
         }
