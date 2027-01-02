@@ -159,8 +159,8 @@ final class Report {
         /* položku držíme pokope; ak je dlhšia ako strana, rozdelí sa */
         boolean locked = f != null && f.locked();
         String how = fix == null ? null : L.t("Ako opraviť: " + fix);
-        /* zamknutá oprava: čitateľný je len prvý riadok, rovnako ako v appke */
-        if (locked && how != null) how = TextUtils.ellipsize(how, paint(INK, 9.5f, regular), W - 2 * M - 4, TextUtils.TruncateAt.END).toString();
+        /* zamknutá oprava: čitateľný je len prvý riadok, strana je širšia ako telefón, preto len polovica */
+        if (locked && how != null) how = TextUtils.ellipsize(how, paint(INK, 9.5f, regular), (W - 2 * M) / 2f, TextUtils.TruncateAt.END).toString();
         float h = 17 + (chip != null ? 18 : 0) + height(head, 11, semi);
         if (body != null && !body.isEmpty()) h += height(body, 9.5f, regular);
         if (how != null) h += height(how, 9.5f, regular);
