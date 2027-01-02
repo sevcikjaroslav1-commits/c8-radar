@@ -62,7 +62,7 @@ public class Scanner {
 
         /** Pri vážnejšom náleze ukážeme len začiatok opravy. Končiaci certifikát či doménu nezamykáme, tam ide o čas. Ani opravu na jednu vetu. */
         boolean locked() {
-            if (!lockGuides || shodan || sev > MED || (fix == null && recValue == null)) return false;
+            if (!lockGuides || shodan || sev > LOW || (fix == null && recValue == null)) return false;
             if (area.equals("Certifikáty") || area.equals("Doména") || area.equals("DNS")) return false;
             boolean simple = recValue == null && fix.length() <= 100 && !fix.contains(". ") && !area.equals("Služby") && !area.equals("Server");
             return !simple;
