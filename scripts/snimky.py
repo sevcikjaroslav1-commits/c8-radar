@@ -52,6 +52,15 @@ if n: tap(n); time.sleep(8); shot('5-report'); say('OKNO TLAČE', sh('dumpsys','
 n=find('Zdieľať')
 if n: tap(n); time.sleep(3); shot('6-zdielat'); say('ZDIEĽANIE',texts()[:12]); sh('input','keyevent','4')
 check('vespal.sk','vespal')
+n=find('RadarC8Security')
+for _ in range(14):
+    if n: break
+    sh('input','swipe','540','900','540','1700','500'); time.sleep(1); n=find('RadarC8Security')
+if n:
+    tap(n); up(900); shot('4-navody'); 
+    for k in ('pošt','Pošt','SPF','hlavičk','web'):
+        g=next((x for x in nodes() if k in x.get('text','') and len(x['text'])<60),None)
+        if g: tap(g); up(600); shot('4-navod-otvoreny'); say('NAVOD',texts()); break
 def top():
     for _ in range(22): sh('input','swipe','540','700','540','2000','200')
     time.sleep(2)

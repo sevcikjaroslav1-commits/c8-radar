@@ -8,6 +8,7 @@ import android.graphics.pdf.PdfDocument;
 import android.text.Layout;
 import android.text.StaticLayout;
 import android.text.TextPaint;
+import android.text.TextUtils;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -156,10 +157,13 @@ final class Report {
 
     private void item(String chip, int sev, String head, String body, String fix, Scanner.Finding f) {
         /* položku držíme pokope; ak je dlhšia ako strana, rozdelí sa */
+        boolean locked = f != null && f.locked();
+        String how = fix == null ? null : L.t("Ako opraviť: " + fix);
+        /* zamknutá oprava: čitateľný je len prvý riadok, rovnako ako v appke */
+        if (locked && how != null) how = TextUtils.ellipsize(how, paint(INK, 9.5f, regular), W - 2 * M - 4, TextUtils.TruncateAt.END).toString();
         float h = 17 + (chip != null ? 18 : 0) + height(head, 11, semi);
         if (body != null && !body.isEmpty()) h += height(body, 9.5f, regular);
-        if (fix != null) h += height("Ako opraviť: " + fix, 9.5f, regular);
-        boolean locked = f != null && f.locked();
+        if (how != null) h += height(how, 9.5f, regular);
         if (locked) h += 42;
         else if (f != null && f.recValue != null) h += 34 + height(f.recValue, 9, Typeface.MONOSPACE);
         room(h < BOTTOM - M ? h : 48);
@@ -173,7 +177,7 @@ final class Report {
         }
         text(head, 11, INK, semi, 0, 2);
         if (body != null && !body.isEmpty()) text(body, 9.5f, BODY, regular, 0, 2);
-        if (fix != null) text("Ako opraviť: " + fix, 9.5f, INK, regular, 0, 2);
+        if (how != null) text(how, 9.5f, INK, regular, 0, 2);
         if (locked) lock();
         else if (f != null && f.recValue != null) record(f);
         y += 7;
