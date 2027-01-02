@@ -1,0 +1,155 @@
+start [('English', '[933,160][1059,276]')]
+snímka v1-en
+otvorene [('English', '[933,160][1059,276]'), ('Slovensky', '[933,279][1059,405]')]
+snímka v2-en-otvorene
+spat zatvori [('English', '[933,160][1059,276]')] True
+klik mimo zatvori [('English', '[933,160][1059,276]')] True
+klik na zvolenu [('English', '[933,160][1059,276]')]
+po prepnuti [('Slovensky', '[933,160][1059,276]')]
+snímka v3-sk
+otvorene [('Slovensky', '[933,160][1059,276]'), ('English', '[933,279][1059,405]')]
+snímka v4-sk-otvorene
+po restarte [('Slovensky', '[933,160][1059,276]')] SK: True
+vespal.sk čas 15 s
+snímka 2-vespal-skore
+snímka 3-vespal-1
+snímka 3-vespal-2
+snímka 3-vespal-3
+snímka 3-vespal-4
+snímka 3-vespal-5
+snímka 3-vespal-6
+snímka 3-vespal-7
+snímka 3-vespal-8
+snímka 3-vespal-9
+snímka 3-vespal-10
+vespal.sk
+Dobré zabezpečenie
+Orientačné skóre 92 % · 2. 1. 2027 12:53
+Otvorené porty v tomto čísle nie sú.
+Základ je v poriadku, treba doladiť drobnosti.
+4× NÍZKE
+7× OK
+Report (PDF)
+Zdieľať
+Nová kontrola
+Čo vám hrozí
+NIE
+Môže niekto posielať e-maily vo vašom mene?
+E-maily, ktoré sa falošne tvária ako z vašej adresy, majú príjemcovia zahodiť alebo dať do spamu.
+NENAŠLI
+Vidno z internetu firemné prihlásenia?
+Podľa verejných názvov sme nenašli vzdialený prístup, databázu ani router. Otvorené porty sme neskúšali.
+ČIASTOČNE
+Chýbajú webu základné ochrany?
+Web je šifrovaný, ale neposiela prehliadaču všetky ochrany. Útočník má o niečo ľahšiu cestu, napríklad pri podvrhnutí stránky.
+ÁNO
+Existujú domény podobné vašej?
+Našli sme ich 2, z toho s e-mailom 1. Ak nie sú vaše, môže z nich niekto písať vašim zákazníkom. Nemusí ísť o podvod, overte, komu patria.
+NEVIDNO
+Má server známe bezpečnostné chyby?
+Server presnú verziu svojho softvéru neukazuje, čo je správne. Či je aktuálny, si overte u správcu.
+Beží web na zastaranom softvéri?
+Web svoj softvér a verziu neukazuje, čo je správne. Či je aktuálny, si overte u správcu.
+MOŽNO
+Dajú sa zneužiť zabudnuté adresy vášho webu?
+Našli sme adresy, ktoré vyzerajú ako testovacie alebo staré. Bývajú slabšie chránené a útočník ich skúša ako prvé. Overte, či ich ešte potrebujete.
+OVERTE SI
+Môže vám vypadnúť web alebo doména?
+Certifikát teraz platí, ale dátum, dokedy máte zaplatenú doménu, nie je verejný. Pozrite si ho u registrátora a zapnite automatické predlžovanie.
+Bez vlastného servera
+Web aj pošta bežia u poskytovateľa. O server sa stará on. Porty riešte s ním.
+Podľa verejných údajov. Výsledok je orientačný.
+Opravíme to za Vás
+Výsledky kontroly
+Najzávažnejšie hore. Pred každou zmenou si spravte zálohu.
+NÍZKE
+Chýba CAA záznam
+DNS · Certifikát pre vašu doménu môže vydať ktorákoľvek certifikačná autorita.
+Ako opraviť: Každý riadok pridajte ako samostatný CAA záznam. Najprv si u hostingu overte, že nepoužíva ešte inú certifikačnú autoritu, inak sa certifikát neobnoví.
+Záznam na pridanie do DNS
+Typ: CAA
+Názov: @ (vespal.sk)
+0 issue "letsencrypt.org"
+Kopírovať hodnotu
+Chýbajú doplnkové ochrany webu (3 z 3)
+Web · Content-Security-Policy (bráni vloženiu cudzieho kódu), X-Frame-Options (bráni podvrhnutiu stránky v cudzom okne), X-Content-Type-Options (bráni zámene typu súboru).
+Ako opraviť: Pridajte tieto hlavičky na serveri alebo cez Cloudflare. Content-Security-Policy najprv vyskúšajte, zlé nastavenie môže pokaziť časti webu.
+1× podobná doména s e-mailovým serverom
+Falošné domény · Z takej domény sa dajú posielať falošné faktúry a phishing. Ak nie sú vaše, preverte ich v zozname nižšie.
+Ako opraviť: Najprv overte, komu patria – nemusí ísť o podvod. Ak vás niekto napodobňuje, nahláste to registrátorovi a upozornite zákazníkov.
+1× možná zabudnutá subdoména
+Subdomény · admin.vespal.sk. Zistené len podľa názvu, môžu byť v poriadku. Testovacie, staré a administračné adresy bývajú slabšie chránené.
+Ako opraviť: Overte, či ich ešte potrebujete. Nepotrebné vypnite a zmažte z DNS, ostatné aktualizujte a chráňte silným heslom a dvojfaktorom.
+INFO
+Dátum expirácie domény sa nedá overiť
+Doména · Pre túto koncovku nie sú údaje verejne dostupné. Overte si dátum u registrátora a zapnite automatické predlžovanie.
+OK
+SPF je nastavený
+E-mail · v=spf1 a mx include:_spf.m1.websupport.sk ~all
+DNSSEC je zapnutý
+DNS · DNS odpovede sú podpísané.
+DKIM podpis nájdený
+E-mail · Selektor: mail
+DMARC chráni (p=quarantine)
+E-mail · v=DMARC1; p=quarantine;
+SSL certifikát je platný
+Certifikáty · Certifikát pre vespal.sk platí do 7. 2. 2027 (35 dní).
+Web presmeruje na zabezpečené HTTPS
+Web · Kto zadá adresu bez https, dostane sa na šifrovanú stránku.
+Nenašli sme verejne viditeľné firemné prihlásenia
+Služby · Hľadali sme podľa bežných názvov a verejných záznamov. Otvorené porty sme neskúšali.
+RadarC8Security – ako to opraviť  ▼
+Čo web o sebe prezrádza
+https://vespal.sk/
+Softvér ani verziu neukazuje, to je správne.
+Otvorili sme len túto verejnú stránku ako bežný návštevník. Heslá ani porty sami neskúšame.
+Podobné domény (2)  ▼
+Čo skontrolujeme
+✓
+Služby
+Firemné prihlásenia viditeľné z internetu.
+Web
+Ochrany stránky a zastaraný softvér.
+E-mail
+Či sa dá poslať správa vo vašom mene.
+DNS
+Ochrana záznamov vašej domény.
+Certifikát
+Či web beží bezpečne cez HTTPS.
+Expirácia
+Kedy vyprší registrácia domény.
+Falošné domény
+Napodobeniny názvu vašej firmy.
+Subdomény
+Zabudnuté a osirelé adresy.
+Návody
+Ako nájdené problémy opraviť.
+📶 Moja sieť  ›
+🛡️ Ako sa chrániť pred útokom  ▼
+=======
+vysledok po prepnuti [] True
+snímka v5-vysledok-en
+snímka 7-report-zamknuty
+snímka 7-report-zamknuty-b
+snímka 7-report-zamknuty-c
+logo RadarC8 [458,180][695,256]
+krátke podržanie, dialóg: False
+dialóg: False
+po zlom hesle: False
+dialóg: False
+po správnom hesle: False
+snímka 8-spravca
+snímka 9-odomknute-1
+snímka 9-odomknute-2
+snímka 9-odomknute-3
+snímka 9-odomknute-4
+snímka 9-odomknute-5
+snímka 9-odomknute-6
+snímka 9-odomknute-7
+snímka 9-odomknute-8
+snímka 9-odomknute-9
+snímka 10-report-cely
+snímka 10-report-cely-b
+snímka 10-report-cely-c
+po reštarte: True
+PÁDY 
