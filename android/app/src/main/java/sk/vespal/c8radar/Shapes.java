@@ -20,7 +20,7 @@ final class Shapes {
     static class Flag extends View {
         private final boolean uk;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path shield = new Path(), hills = new Path();
+        private final Path shield = new Path(), hills = new Path(), edge = new Path();
         private final float d;
 
         Flag(Context c, boolean uk) {
@@ -37,13 +37,17 @@ final class Shapes {
 
         @Override
         protected void onDraw(Canvas canvas) {
-            float fw = 22 * d, fh = uk ? 11 * d : 14.7f * d, x = (getWidth() - fw) / 2, y = (getHeight() - fh) / 2 - 2 * d;
+            float fw = 28 * d, fh = 18.7f * d;
             canvas.save();
-            canvas.translate(x, y);
-            canvas.clipRect(0, 0, fw, fh);
+            canvas.translate((getWidth() - fw) / 2, (getHeight() - fh) / 2);
+            edge.reset();
+            edge.addRoundRect(new RectF(0, 0, fw, fh), 3 * d, 3 * d, Path.Direction.CW);
+            canvas.clipPath(edge);
             p.setStyle(Paint.Style.FILL);
             if (uk) {
-                canvas.scale(fw / 60f, fh / 30f);
+                /* vlajka je širšia, boky sa orežú na rovnakú veľkosť ako slovenská */
+                canvas.scale(fh / 30f, fh / 30f);
+                canvas.translate((fw * 30f / fh - 60) / 2, 0);
                 canvas.drawColor(0xFF012169);
                 p.setStyle(Paint.Style.STROKE);
                 p.setColor(0xFFFFFFFF); p.setStrokeWidth(6);
@@ -67,12 +71,6 @@ final class Shapes {
                 p.setColor(0xFF0B4EA2); canvas.drawPath(hills, p);
             }
             canvas.restore();
-            if (isSelected()) {
-                p.setStyle(Paint.Style.FILL);
-                p.setColor(0xFF22D3EE);
-                float lw = 16 * d, ly = y + fh + 4 * d;
-                canvas.drawRoundRect(new RectF((getWidth() - lw) / 2, ly, (getWidth() + lw) / 2, ly + 2 * d), d, d, p);
-            }
         }
     }
 

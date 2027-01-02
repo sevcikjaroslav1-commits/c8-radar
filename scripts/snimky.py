@@ -22,9 +22,18 @@ if w: tap(w)
 for c in ('enter','clock -e hhmm 1000','battery -e level 100 -e plugged false','network -e wifi show -e level 4 -e fully true -e mobile hide','notifications -e visible false'): sh('am','broadcast','-a','com.android.systemui.demo','-e','command',*c.split())
 # obrázky do obchodu po slovensky: prepnúť vlajkou
 sh('am','force-stop',PKG); sh('monkey','-p',PKG,'-c','android.intent.category.LAUNCHER','1'); time.sleep(6)
-n=next((x for x in nodes() if x.get('content-desc')=='Slovensky'),None)
-if n: tap(n); time.sleep(4)
-say('SK zapnuté:',bool(find('Skontrolovať zadarmo')))
+def flags(): return [(n['content-desc'],n['bounds']) for n in nodes() if n.get('content-desc') in ('Slovensky','English')]
+def pick(name):
+    n=next((x for x in nodes() if x.get('content-desc')==name),None)
+    if n: tap(n)
+    time.sleep(2)
+say('start',flags()); shot('v1-en'); pick('English'); say('otvorene',flags()); shot('v2-en-otvorene')
+sh('input','keyevent','4'); time.sleep(1); say('spat zatvori',flags(), bool(find('RadarC8')))
+pick('English'); sh('input','tap','400','1700'); time.sleep(1); say('klik mimo zatvori',flags(), bool(find('Check for free')))
+pick('English'); pick('English'); say('klik na zvolenu',flags())
+pick('English'); pick('Slovensky'); time.sleep(3); say('po prepnuti',flags()); shot('v3-sk'); pick('Slovensky'); say('otvorene',flags()); shot('v4-sk-otvorene')
+sh('input','keyevent','4'); time.sleep(1)
+sh('am','force-stop',PKG); sh('monkey','-p',PKG,'-c','android.intent.category.LAUNCHER','1'); time.sleep(6); say('po restarte',flags(),'SK:',bool(find('Skontrolovať zadarmo')))
 def check(domain,tag):
     sh('am','force-stop',PKG); sh('monkey','-p',PKG,'-c','android.intent.category.LAUNCHER','1'); time.sleep(6)
     if tag=='c8': shot('1-uvod')
@@ -43,10 +52,11 @@ def check(domain,tag):
         if i<10: shot(f'3-{tag}-{i+1}')
         if find('Podmienky používania'): break
     say('\n'.join(seen)); say('=======')
-check('example.com','vespal')
+check('vespal.sk','vespal')
 def top():
     for _ in range(40): sh('input','swipe','540','700','540','2000','200')
     time.sleep(2)
+top(); pick('Slovensky'); pick('English'); time.sleep(3); say('vysledok po prepnuti',flags(),bool(find('%'))); shot('v5-vysledok-en'); top(); pick('English'); pick('Slovensky'); time.sleep(3)
 def pdf(name):
     top(); up(900); n=find('Report (PDF)')
     if n: tap(n); time.sleep(8); shot(name); up(1300); shot(name+'-b'); up(900); shot(name+'-c'); sh('input','keyevent','4'); time.sleep(2)

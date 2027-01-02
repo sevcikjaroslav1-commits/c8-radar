@@ -43,6 +43,7 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.PopupWindow;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -116,20 +117,16 @@ public class MainActivity extends Activity {
         TextView name = title(Scanner.shodan ? "RadarC7S" : "RadarC8", 20, TEXT);
         name.setPadding(dp(10), 0, 0, 0);
         logo.addView(name);
-        /* RadarC8 v strede, malé vlajky jazyka vpravo */
+        /* RadarC8 v strede, vpravo len vlajka zvoleného jazyka */
         FrameLayout header = new FrameLayout(this);
         header.addView(logo, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
-        LinearLayout flags = row();
-        for (boolean uk : new boolean[]{false, true}) {
-            Shapes.Flag f = new Shapes.Flag(this, uk);
-            f.setSelected(uk == L.en);
-            f.setAlpha(uk == L.en ? 1f : 0.4f);
-            f.setContentDescription(uk ? "English" : "Slovensky");
-            f.setOnClickListener(v -> setLanguage(uk));
-            flags.addView(f, new LinearLayout.LayoutParams(dp(36), dp(40)));
-        }
-        header.addView(flags, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.END | Gravity.CENTER_VERTICAL));
-        root.addView(header, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        Shapes.Flag flag = flag(L.en);
+        flag.setOnClickListener(v -> chooseLanguage(flag));
+        header.addView(flag, new FrameLayout.LayoutParams(dp(48), dp(44), Gravity.END | Gravity.CENTER_VERTICAL));
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        hp.leftMargin = hp.rightMargin = -dp(8);
+        root.setClipToPadding(false);
+        root.addView(header, hp);
         TextView free = centered(text("Bezplatná kontrola domény", 12, MUTED, false));
         free.setLetterSpacing(0.04f);
         root.addView(free, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -820,6 +817,45 @@ public class MainActivity extends Activity {
     }
 
     /* ---------- jazyk ---------- */
+    private PopupWindow languages;
+
+    @Override
+    protected void onDestroy() {
+        if (languages != null) languages.dismiss();
+        super.onDestroy();
+    }
+
+    private Shapes.Flag flag(boolean uk) {
+        Shapes.Flag f = new Shapes.Flag(this, uk);
+        f.setContentDescription(uk ? "English" : "Slovensky");
+        return f;
+    }
+
+    /** Cez zvolenú vlajku sa otvorí okienko: hore zvolená, pod ňou druhá. Klik mimo ho zatvorí. */
+    private void chooseLanguage(View anchor) {
+        LinearLayout box = column();
+        box.setBackground(box(PANEL, CYAN, 12));
+        for (boolean uk : new boolean[]{L.en, !L.en}) {
+            Shapes.Flag f = flag(uk);
+            f.setOnClickListener(v -> {
+                languages.dismiss();
+                setLanguage(uk);
+            });
+            box.addView(f, new LinearLayout.LayoutParams(dp(48), dp(uk == L.en ? 44 : 48)));
+            if (uk == L.en) {
+                View line = new View(this);
+                line.setBackgroundColor(0xFF334155);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
+                lp.leftMargin = lp.rightMargin = dp(9);
+                box.addView(line, lp);
+            }
+        }
+        languages = new PopupWindow(box, dp(48), ViewGroup.LayoutParams.WRAP_CONTENT, true);
+        languages.setBackgroundDrawable(new ColorDrawable(0));
+        languages.setOutsideTouchable(true);
+        languages.showAsDropDown(anchor, 0, -anchor.getHeight());
+    }
+
     private void setLanguage(boolean english) {
         if (L.en == english) return;
         L.set(this, english);
