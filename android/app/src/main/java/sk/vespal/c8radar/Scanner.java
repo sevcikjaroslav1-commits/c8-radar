@@ -60,12 +60,10 @@ public class Scanner {
 
         Finding fix(String f) { fix = f; return this; }
 
-        /** Pri vážnejšom náleze ukážeme len začiatok opravy. Končiaci certifikát či doménu nezamykáme, tam ide o čas. Ani opravu na jednu vetu. */
+        /** Pri vážnejšom náleze ukážeme len začiatok opravy. Končiaci certifikát či doménu nezamykáme, tam ide o čas. */
         boolean locked() {
-            if (!lockGuides || shodan || sev > LOW || (fix == null && recValue == null)) return false;
-            if (area.equals("Certifikáty") || area.equals("Doména") || area.equals("DNS")) return false;
-            boolean simple = recValue == null && fix.length() <= 100 && !fix.contains(". ") && !area.equals("Služby") && !area.equals("Server");
-            return !simple;
+            if (!lockGuides || shodan || sev > MED || (fix == null && recValue == null)) return false;
+            return !area.equals("Certifikáty") && !area.equals("Doména") && !area.equals("DNS");
         }
 
         /** Popis nálezu; pri zamknutom bez rady k hodnote, ktorú nevidno. */
